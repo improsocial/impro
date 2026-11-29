@@ -182,6 +182,7 @@ export function smallPostTemplate({
             ${postHeaderTextTemplate({
               author: post.author,
               timestamp: post.indexedAt,
+              enableHandleLink: !onClickHeader,
             })}
             ${postContextMenuButtonTemplate({
               post,

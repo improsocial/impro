@@ -166,6 +166,26 @@ describe("smallPostTemplate - header clicks", () => {
     assert.equal(onClickHeader.mock.callCount(), 0);
   });
 
+  it("should call onClickHeader instead of linking when clicking the handle", () => {
+    const onClickHeader = mock.fn();
+    const container = renderWithHeaderHandler(onClickHeader);
+    const handle = container.querySelector(
+      "[data-testid='post-author-handle']",
+    );
+    assert.equal(handle.closest("a"), null);
+    const event = click(handle);
+    assert.equal(onClickHeader.mock.callCount(), 1);
+    assert(event.defaultPrevented);
+  });
+
+  it("should link the handle to the profile without onClickHeader", () => {
+    const container = renderWithHeaderHandler(null);
+    const handle = container.querySelector(
+      "[data-testid='post-author-handle']",
+    );
+    assert.equal(handle.tagName, "A");
+  });
+
   it("should not call onClickHeader when clicking the context menu button", () => {
     const onClickHeader = mock.fn();
     const container = renderWithHeaderHandler(onClickHeader);

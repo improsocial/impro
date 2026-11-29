@@ -12,6 +12,7 @@ export function postHeaderTextTemplate({
   includeTime = true,
   includeHandle = true,
   enableProfileLink = true,
+  enableHandleLink = enableProfileLink,
   includePronouns = false,
 }) {
   return html`<div class="post-header-text">
@@ -29,7 +30,7 @@ export function postHeaderTextTemplate({
       ? pronounBadgeTemplate({ profile: author })
       : ""}
     ${includeHandle
-      ? enableProfileLink
+      ? enableHandleLink
         ? html`<a
             href="${linkToProfile(author)}"
             class="post-username"

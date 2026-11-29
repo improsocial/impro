@@ -1479,6 +1479,35 @@ test.describe("Post thread view", () => {
       await expect(page).toHaveURL(/\/post\/abc123$/);
     });
 
+    test("should collapse a reply when clicking its handle", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      mockServer.setThreadViewPref({ lab_treeViewEnabled: true });
+      setupReplyChain(mockServer, 3);
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/profile/author1.bsky.social/post/abc123");
+
+      const view = page.locator("#post-detail-view");
+      const tree = view.locator('[data-testid="post-thread-tree"]');
+      const rows = tree.locator('[data-testid="thread-tree-reply"]');
+      await expect(rows).toHaveCount(4, { timeout: 10000 });
+
+      await rows
+        .first()
+        .locator(
+          '[data-testid="small-post-header"] [data-testid="post-author-handle"]',
+        )
+        .click();
+
+      const collapsed = tree.locator('[data-testid="thread-tree-collapsed"]');
+      await expect(collapsed).toHaveAttribute("data-depth", "1");
+      await expect(rows).toHaveCount(1);
+      await expect(page).toHaveURL(/\/post\/abc123$/);
+    });
+
     test("should collapse the parent branch when clicking a reply's elbow", async ({
       page,
     }) => {
