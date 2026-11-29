@@ -4,10 +4,7 @@ import { Signal, effect } from "/js/signals.js";
 import { formatRelativeTime, whenElementVisible } from "/js/utils.js";
 import { confirmModal } from "/js/modals/confirm.modal.js";
 import { sidebarPaneTemplate } from "/js/templates/sidebarPane.template.js";
-import {
-  avatarPlaceholderTemplate,
-  avatarTemplate,
-} from "/js/templates/avatar.template.js";
+import { avatarTemplate } from "/js/templates/avatar.template.js";
 import "/js/components/container-link.js";
 
 const TREND_LIMIT = 3;
@@ -91,18 +88,11 @@ function trendingSkeletonTemplate() {
     class="trending-row trending-row-skeleton"
     data-testid="trending-skeleton"
   >
-    <div class="trending-heading">
-      <div class="trending-title">
-        &#8203;
-        <span class="skeleton-animate trending-skeleton-bar"></span>
-      </div>
+    <div class="trending-title">
+      &#8203;
+      <span class="skeleton-animate trending-skeleton-bar"></span>
     </div>
     <div class="trending-meta">
-      <div class="trending-avatars">
-        ${Array.from({ length: TREND_AVATAR_LIMIT }, () =>
-          avatarPlaceholderTemplate(),
-        )}
-      </div>
       <div class="trending-meta-text">
         &#8203;
         <span
