@@ -2,7 +2,11 @@ import { test, expect } from "../../base.js";
 import { login } from "../../helpers.js";
 import { userProfile } from "../../testData.js";
 import { MockServer } from "../../mockServer.js";
-import { createPost } from "../../../shared/factories.js";
+import {
+  createPost,
+  createNotification,
+  createProfile,
+} from "../../../shared/factories.js";
 
 test.describe("Hidden reply authoring flow", () => {
   const ownPostUri = `at://${userProfile.did}/app.bsky.feed.post/own1`;
@@ -163,5 +167,105 @@ test.describe("Hidden reply authoring flow", () => {
     expect(body.swapRecord).toBe("bafypriorgate");
     expect(body.record.allow).toEqual(allow);
     expect(body.record.hiddenReplies).toEqual([]);
+  });
+
+  function setupNotification(mockServer, threadgateRecord) {
+    mockServer.addPosts([makeOwnPost(threadgateRecord), reply]);
+    mockServer.threadgateRecords.set("own1", {
+      cid: "bafypriorgate",
+      value: threadgateRecord,
+    });
+    mockServer.addNotifications([
+      createNotification({
+        reason: "reply",
+        author: createProfile({
+          did: "did:plc:replier",
+          handle: "replier.bsky.social",
+          displayName: "Replier",
+        }),
+        uri: replyUri,
+        reasonSubject: ownPostUri,
+        record: reply.record,
+        indexedAt: new Date().toISOString(),
+      }),
+    ]);
+  }
+
+  test("hides a reply for everyone from notifications", async ({ page }) => {
+    const mockServer = new MockServer();
+    setupNotification(mockServer, {
+      $type: "app.bsky.feed.threadgate",
+      post: ownPostUri,
+      allow,
+      hiddenReplies: [],
+      createdAt: "2024-01-01T00:00:00.000Z",
+    });
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/notifications");
+
+    const view = page.locator("#notifications-view");
+    const replyPost = view
+      .locator('[data-testid="small-post"]')
+      .filter({ hasText: "A reply to hide" });
+    await expect(replyPost).toBeVisible({ timeout: 10000 });
+    await expect(
+      replyPost.locator('[data-testid="hidden-reply-label"]'),
+    ).not.toBeAttached();
+
+    await replyPost.locator('[data-testid="post-context-menu-button"]').click();
+    const menuItem = page.locator(
+      '[data-testid="menu-action-post-toggle-reply-hidden"]',
+    );
+    await expect(menuItem).toHaveAttribute("data-teststate", "shown");
+    await menuItem.click();
+    await page.locator('[data-testid="modal-confirm-button"]').click();
+
+    await expect(
+      replyPost.locator('[data-testid="hidden-reply-label"]'),
+    ).toBeVisible();
+    await expect.poll(() => mockServer.putThreadgateCalls.length).toBe(1);
+    const body = mockServer.putThreadgateCalls[0];
+    expect(body.record.allow).toEqual(allow);
+    expect(body.record.hiddenReplies).toEqual([replyUri]);
+  });
+
+  test("shows a hidden reply for everyone from notifications", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    setupNotification(mockServer, {
+      $type: "app.bsky.feed.threadgate",
+      post: ownPostUri,
+      allow,
+      hiddenReplies: [replyUri],
+      createdAt: "2024-01-01T00:00:00.000Z",
+    });
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/notifications");
+
+    const view = page.locator("#notifications-view");
+    const replyPost = view
+      .locator('[data-testid="small-post"]')
+      .filter({ hasText: "A reply to hide" });
+    await expect(
+      replyPost.locator('[data-testid="hidden-reply-label"]'),
+    ).toBeVisible({ timeout: 10000 });
+
+    await replyPost.locator('[data-testid="post-context-menu-button"]').click();
+    const menuItem = page.locator(
+      '[data-testid="menu-action-post-toggle-reply-hidden"]',
+    );
+    await expect(menuItem).toHaveAttribute("data-teststate", "hidden");
+    await menuItem.click();
+
+    await expect(
+      replyPost.locator('[data-testid="hidden-reply-label"]'),
+    ).not.toBeAttached();
+    await expect.poll(() => mockServer.putThreadgateCalls.length).toBe(1);
+    expect(mockServer.putThreadgateCalls[0].record.hiddenReplies).toEqual([]);
   });
 });

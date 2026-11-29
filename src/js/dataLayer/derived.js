@@ -1246,13 +1246,27 @@ export class Derived extends ReactiveStore {
       const parentPost = parentPostUri
         ? this.$hydratedPosts.get(parentPostUri)
         : null;
-      return { ...notification, post: replyPost, parentPost };
+      return {
+        ...notification,
+        post: this._withThreadgateHiddenState(replyPost),
+        parentPost,
+      };
     }
     if (notification.reason === "subscribed-post") {
       const post = this.$hydratedPosts.get(notification.uri);
       return { ...notification, post };
     }
     return notification;
+  }
+
+  _withThreadgateHiddenState(post) {
+    const rootUri = post?.record?.reply?.root?.uri;
+    if (!rootUri) return post;
+    const rootPost = this.$hydratedPosts.get(rootUri);
+    if (!rootPost) return post;
+    const hiddenReplies = rootPost.threadgate?.record?.hiddenReplies ?? [];
+    // NOTE: LEXICON DEVIATION
+    return { ...post, isHiddenByThreadgate: hiddenReplies.includes(post.uri) };
   }
 
   _hydrateFeed(feedURI, feed, pluginFilteredFeedItems) {
