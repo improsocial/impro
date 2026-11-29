@@ -13,6 +13,6 @@ export function profileLinkIconTemplate({ iconUrl }) {
           }}
         />`
       : ""}
-    <app-icon icon="globe-earth-line"></app-icon>
+    <app-icon icon="link-line"></app-icon>
   </span>`;
 }
