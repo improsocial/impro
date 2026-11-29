@@ -210,6 +210,7 @@ html {
   --avatar-size-convo: 50px;
   --avatar-size-sidebar: 52px;
   --avatar-size-sidebar-account: 40px;
+  --avatar-size-sidebar-account-expanded: 34px;
   --avatar-size-chat-info-panel: 88px;
   --avatar-size-profile: 100px;
 
@@ -280,7 +281,7 @@ html {
   --post-thread-reply-prompt-height: 50px;
   --message-input-min-height: 70px;
   --sidebar-max-width: 300px;
-  --sidebar-item-width: 250px;
+  --sidebar-item-width: 225px;
   --right-column-width: 377px;
   --safe-area-inset-bottom: 0px; /* this needs to be in px because it's used in calc */
 
@@ -1733,6 +1734,7 @@ tab-bar.is-scroll-frozen {
   .sidebar-nav-item {
     justify-content: flex-start;
     padding-right: 2em !important;
+    font-size: 19px;
   }
 
   .sidebar-nav-label {
@@ -1951,7 +1953,7 @@ tab-bar.is-scroll-frozen {
 
 .sidebar-nav-icon {
   position: relative;
-  height: 38px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2032,8 +2034,8 @@ plugin-blob-image .blob-image-fallback {
     width: 44px;
     height: 44px;
     padding: 0;
-    margin-top: 3px;
-    margin-bottom: 3px;
+    margin-top: 4px;
+    margin-bottom: 4px;
   }
 
   .sidebar-compose-button {
@@ -2052,10 +2054,6 @@ plugin-blob-image .blob-image-fallback {
 }
 
 @media (min-width: 1200px) {
-  .sidebar-nav-icon {
-    height: 44px;
-  }
-
   .sidebar-compose-button {
     align-self: stretch;
     width: auto;
@@ -2076,9 +2074,9 @@ plugin-blob-image .blob-image-fallback {
 .sidebar-account-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 10px 14px 10px calc(24px + var(--avatar-size-sidebar-account));
+  padding: 8px 12px 8px calc(20px + var(--avatar-size-sidebar-account-expanded));
   border: none;
   border-radius: var(--sidebar-nav-item-border-radius);
   background: transparent;
@@ -2097,8 +2095,8 @@ plugin-blob-image .blob-image-fallback {
 
 .sidebar-account-row app-icon {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .sidebar-account-info {
@@ -2118,10 +2116,12 @@ plugin-blob-image .blob-image-fallback {
 .sidebar-account-name {
   font-size: 15px;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .sidebar-account-handle {
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.25;
   color: var(--text-color-muted);
 }
 
@@ -2144,7 +2144,7 @@ plugin-blob-image .blob-image-fallback {
 .sidebar-account-avatar {
   position: absolute;
   top: 50%;
-  left: 14px;
+  left: 10px;
   transform: translateY(-50%);
   display: flex;
   border-radius: var(--avatar-border-radius);
@@ -2172,6 +2172,13 @@ plugin-blob-image .blob-image-fallback {
 
   .sidebar-account {
     display: block;
+  }
+}
+
+@media (min-width: 1200px) {
+  .sidebar-account-avatar .avatar-image-frame {
+    width: var(--avatar-size-sidebar-account-expanded);
+    height: var(--avatar-size-sidebar-account-expanded);
   }
 }
 
