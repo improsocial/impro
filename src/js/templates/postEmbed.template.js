@@ -18,7 +18,12 @@ import "/js/components/plugin-rich-text.js";
 import "/js/components/app-icon.js";
 import { postHeaderTextTemplate } from "/js/templates/postHeaderText.template.js";
 import { authorBadgesTemplate } from "/js/templates/labelBadges.template.js";
-import { linkToPost, linkToFeed, linkToStarterPack } from "/js/navigation.js";
+import {
+  linkToPost,
+  linkToFeed,
+  linkToStarterPack,
+  getPermalinkForList,
+} from "/js/navigation.js";
 import { moderationWarningTemplate } from "/js/templates/moderationWarning.template.js";
 import "/js/components/container-link.js";
 import {
@@ -661,9 +666,7 @@ function listTemplate({ list }) {
   const avatarUrl = cdnImageUrl(list.avatar) ?? LIST_AVATAR_FALLBACK_URL;
   return html`<div class="list-embed embed-card">
     <a
-      href="https://bsky.app/profile/${list.creator.handle}/lists/${getRKey(
-        list,
-      )}"
+      href="${getPermalinkForList(list)}"
       target="_blank"
       @click=${(e) => e.stopPropagation()}
     >

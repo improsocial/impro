@@ -58,6 +58,26 @@ describe("authorBadgesTemplate", () => {
     assert(badge.getAttribute("href").includes(mockLabeler.creator.handle));
   });
 
+  it("should link to the labeler did when its handle is invalid", () => {
+    const container = renderTemplate({
+      badgeLabels: [
+        {
+          labelDefinition: mockLabelDefinition,
+          labeler: {
+            ...mockLabeler,
+            creator: { ...mockLabeler.creator, handle: "handle.invalid" },
+          },
+        },
+      ],
+      did: mockDid,
+    });
+    const badge = container.querySelector("[data-testid='label-badge']");
+    assert.deepEqual(
+      badge.getAttribute("href"),
+      "/profile/did:plc:testlabeler",
+    );
+  });
+
   it("should render labeler avatar image", () => {
     const container = renderTemplate({
       badgeLabels: mockBadgeLabels,

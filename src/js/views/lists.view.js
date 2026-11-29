@@ -8,7 +8,7 @@ import {
   onPageShow,
 } from "/js/router.js";
 import { showToast } from "/js/toasts.js";
-import { parseUri } from "/js/dataHelpers.js";
+import { linkToList } from "/js/navigation.js";
 import "/js/components/create-list-dialog.js";
 
 export default async function listsView({
@@ -78,8 +78,7 @@ export default async function listsView({
         const list = await dataLayer.mutations.createList(listData);
         showToast("List created");
         successCallback();
-        const { rkey } = parseUri(list.uri);
-        window.router.go(`/profile/${currentUser.handle}/lists/${rkey}`);
+        window.router.go(linkToList({ uri: list.uri, creator: currentUser }));
       } catch (error) {
         errorCallback(error);
       }

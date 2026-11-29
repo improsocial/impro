@@ -87,7 +87,9 @@ export function linkToStarterPack(starterPack) {
 }
 
 export function linkToSearchPostsByProfile(profile) {
-  const searchString = `from:@${profile.handle} `;
+  const searchString = hasValidHandle(profile)
+    ? `from:@${profile.handle} `
+    : `from:${profile.did} `;
   const query = new URLSearchParams();
   query.set("q", searchString);
   query.set("tab", "top");
@@ -113,6 +115,19 @@ export function getPermalinkForPost(post) {
 
 export function getPermalinkForProfile(profile) {
   return getPermalinkOrigin() + linkToProfile(profile);
+}
+
+export function getPermalinkForFeed(feedGenerator) {
+  return getPermalinkOrigin() + linkToFeed(feedGenerator);
+}
+
+export function getPermalinkForFeedUri(feedUri) {
+  const { repo, rkey } = parseUri(feedUri);
+  return `${getPermalinkOrigin()}/profile/${encodePathSegment(repo)}/feed/${encodePathSegment(rkey)}`;
+}
+
+export function getPermalinkForList(list) {
+  return getPermalinkOrigin() + linkToList(list);
 }
 
 export function getPermalinkForStarterPack(starterPack) {

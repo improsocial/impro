@@ -19,8 +19,12 @@ import {
   getPermalinkForStarterPack,
   linkToCommunityPlugin,
   linkToPluginSettings,
+  linkToSearchPostsByProfile,
   getPermalinkForPost,
   getPermalinkForProfile,
+  getPermalinkForFeed,
+  getPermalinkForFeedUri,
+  getPermalinkForList,
   getPermalinkForCommunityPlugin,
   validateReturnToParam,
   linkToLogin,
@@ -285,6 +289,16 @@ describe("linkToStarterPack", () => {
       "https://bsky.app/starter-pack/alice.bsky.social/3kpack",
     );
   });
+
+  it("should build a bsky.app permalink with the creator did when the handle is invalid", () => {
+    assert.deepEqual(
+      getPermalinkForStarterPack({
+        ...starterPack,
+        creator: { did: "did:plc:alice", handle: "handle.invalid" },
+      }),
+      "https://bsky.app/starter-pack/did:plc:alice/3kpack",
+    );
+  });
 });
 
 describe("linkToFeed", () => {
@@ -373,15 +387,48 @@ describe("path segment encoding", () => {
   });
 });
 
+describe("linkToSearchPostsByProfile", () => {
+  it("should search by handle", () => {
+    assert.deepEqual(
+      linkToSearchPostsByProfile({
+        did: "did:plc:alice",
+        handle: "alice.bsky.social",
+      }),
+      "/search?q=from%3A%40alice.bsky.social+&tab=top",
+    );
+  });
+
+  it("should search by did when the handle is invalid", () => {
+    assert.deepEqual(
+      linkToSearchPostsByProfile({
+        did: "did:plc:alice",
+        handle: "handle.invalid",
+      }),
+      "/search?q=from%3Adid%3Aplc%3Aalice+&tab=top",
+    );
+  });
+});
+
 describe("getPermalinkForPost", () => {
   it("should return bsky.app permalink for post", () => {
     const post = {
       uri: "at://did:plc:alice/app.bsky.feed.post/abc123",
-      author: { handle: "alice.bsky.social" },
+      author: { did: "did:plc:alice", handle: "alice.bsky.social" },
     };
     assert.deepEqual(
       getPermalinkForPost(post),
       "https://bsky.app/profile/alice.bsky.social/post/abc123",
+    );
+  });
+
+  it("falls back to the author did when the handle is invalid", () => {
+    const post = {
+      uri: "at://did:plc:alice/app.bsky.feed.post/abc123",
+      author: { did: "did:plc:alice", handle: "handle.invalid" },
+    };
+    assert.deepEqual(
+      getPermalinkForPost(post),
+      "https://bsky.app/profile/did:plc:alice/post/abc123",
     );
   });
 });
@@ -400,6 +447,65 @@ describe("getPermalinkForProfile", () => {
     assert.deepEqual(
       getPermalinkForProfile(profile),
       "https://bsky.app/profile/did:plc:alice",
+    );
+  });
+});
+
+describe("getPermalinkForFeed", () => {
+  const feedGenerator = {
+    uri: "at://did:plc:alice/app.bsky.feed.generator/trending",
+    creator: { did: "did:plc:alice", handle: "alice.bsky.social" },
+  };
+
+  it("should return bsky.app permalink for a feed", () => {
+    assert.deepEqual(
+      getPermalinkForFeed(feedGenerator),
+      "https://bsky.app/profile/alice.bsky.social/feed/trending",
+    );
+  });
+
+  it("falls back to the creator did when the handle is invalid", () => {
+    assert.deepEqual(
+      getPermalinkForFeed({
+        ...feedGenerator,
+        creator: { did: "did:plc:alice", handle: "handle.invalid" },
+      }),
+      "https://bsky.app/profile/did:plc:alice/feed/trending",
+    );
+  });
+});
+
+describe("getPermalinkForFeedUri", () => {
+  it("should return bsky.app permalink for a feed uri", () => {
+    assert.deepEqual(
+      getPermalinkForFeedUri(
+        "at://did:plc:alice/app.bsky.feed.generator/trending",
+      ),
+      "https://bsky.app/profile/did:plc:alice/feed/trending",
+    );
+  });
+});
+
+describe("getPermalinkForList", () => {
+  const list = {
+    uri: "at://did:plc:alice/app.bsky.graph.list/3klist",
+    creator: { did: "did:plc:alice", handle: "alice.bsky.social" },
+  };
+
+  it("should return bsky.app permalink for a list", () => {
+    assert.deepEqual(
+      getPermalinkForList(list),
+      "https://bsky.app/profile/alice.bsky.social/lists/3klist",
+    );
+  });
+
+  it("falls back to the creator did when the handle is invalid", () => {
+    assert.deepEqual(
+      getPermalinkForList({
+        ...list,
+        creator: { did: "did:plc:alice", handle: "handle.invalid" },
+      }),
+      "https://bsky.app/profile/did:plc:alice/lists/3klist",
     );
   });
 });

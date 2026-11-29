@@ -7,6 +7,7 @@ import {
   formatLargeNumber,
 } from "/js/utils.js";
 import { cdnImageUrl } from "/js/dataHelpers.js";
+import { getPermalinkForFeed, getPermalinkForFeedUri } from "/js/navigation.js";
 import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import "/js/components/infinite-scroll-container.js";
 import { headerTemplate } from "/js/templates/header.template.js";
@@ -122,7 +123,9 @@ export default async function feedDetailView({
                 avatarTemplate: () => feedAvatarSkeletonTemplate(),
               }),
           rightItemTemplate: () => {
-            const feedLink = `https://bsky.app/profile/${feedAuthorHandle || handleOrDid}/feed/${rkey}`;
+            const feedLink = feedGenerator
+              ? getPermalinkForFeed(feedGenerator)
+              : getPermalinkForFeedUri(feedUri);
             return html`<button
                 class="context-menu-button"
                 @click=${function (e) {

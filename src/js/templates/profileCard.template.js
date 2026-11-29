@@ -38,10 +38,6 @@ import "/js/components/profile-links.js";
 import { handleTemplate } from "/js/templates/handle.template.js";
 import "/js/components/animated-button.js";
 
-function getBlueskyLinkForProfile(profile) {
-  return `https://bsky.app/profile/${profile.handle}`;
-}
-
 function profileStatsTemplate({ profile }) {
   return html` <div class="profile-stats" data-testid="profile-stats">
     <a href="${linkToProfileFollowers(profile)}" class="profile-stat">
@@ -218,7 +214,7 @@ function profileContextMenuTemplate({
         data-testid="menu-action-profile-open-in-bsky"
         icon="open-line"
         @click=${() => {
-          window.open(getBlueskyLinkForProfile(profile), "_blank");
+          window.open(getPermalinkForProfile(profile), "_blank");
         }}
       >
         Open in bsky.app

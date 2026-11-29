@@ -11,7 +11,7 @@ import {
 } from "/js/utils.js";
 import { fillableIconTemplate } from "/js/templates/fillableIcon.template.js";
 import "/js/components/app-icon.js";
-import { getRKey, canReplyToPost, getVideoFromPost } from "/js/dataHelpers.js";
+import { canReplyToPost, getVideoFromPost } from "/js/dataHelpers.js";
 import { SignInModal } from "/js/modals/signIn.modal.js";
 import { openContextMenu } from "/js/components/context-menu.js";
 import "/js/components/context-menu-item.js";
@@ -19,11 +19,6 @@ import "/js/components/context-menu-item-group.js";
 import "/js/components/animated-button.js";
 import "/js/components/animated-count.js";
 import "/js/components/plugin-slot.js";
-
-function getBlueskyLinkForPost(post) {
-  const rkey = getRKey(post);
-  return `https://bsky.app/profile/${post.author.handle}/post/${rkey}`;
-}
 
 function shareMenuTemplate({ post, onClickDownloadVideo }) {
   const video = getVideoFromPost(post);
@@ -33,7 +28,7 @@ function shareMenuTemplate({ post, onClickDownloadVideo }) {
         data-testid="menu-action-post-open-in-bsky"
         icon="open-line"
         @click=${() => {
-          window.open(getBlueskyLinkForPost(post), "_blank");
+          window.open(getPermalinkForPost(post), "_blank");
         }}
       >
         Open in bsky.app

@@ -490,8 +490,8 @@ export default async function starterPackDetailView({
     const deleted =
       await starterPackInteractionHandler.handleDelete(starterPack);
     if (!deleted) return;
-    const fallbackRoute = starterPack.creator?.handle
-      ? `/profile/${starterPack.creator.handle}`
+    const fallbackRoute = starterPack.creator
+      ? linkToProfile(starterPack.creator)
       : "/";
     window.router.back({ fallbackRoute });
   }

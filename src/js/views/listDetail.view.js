@@ -26,7 +26,11 @@ import {
   bindPageTitle,
   onPageShow,
 } from "/js/router.js";
-import { linkToStarterPack } from "/js/navigation.js";
+import {
+  linkToProfile,
+  linkToStarterPack,
+  getPermalinkForList,
+} from "/js/navigation.js";
 import { FEED_PAGE_SIZE } from "/js/config.js";
 import { showToast } from "/js/toasts.js";
 import "/js/components/infinite-scroll-container.js";
@@ -141,7 +145,6 @@ export default async function listDetailView({
     const currentUser = dataLayer.derived.$currentUser.get();
     const list = dataLayer.derived.$lists.get(listUri);
     const listCreator = list?.creator;
-    const listCreatorHandle = listCreator?.handle;
     const preferences = dataLayer.derived.$preferences.get();
     const isPinned = preferences?.isFeedPinned(listUri) ?? false;
     const feed = dataLayer.derived.$hydratedFeeds.get(listUri);
@@ -158,7 +161,7 @@ export default async function listDetailView({
       : null;
     const showOptOut = isAuthenticated && !isCurrentUserList && isReference;
     const isOptedOut = !!list?.viewer?.referenceListOptOut;
-    const listPermalink = `https://bsky.app/profile/${listCreatorHandle || handleOrDid}/lists/${rkey}`;
+    const listPermalink = list ? getPermalinkForList(list) : null;
     render(
       html`<div id="list-detail-view">
         ${headerTemplate({
@@ -463,9 +466,7 @@ export default async function listDetailView({
   async function handleDeleteList(list) {
     const deleted = await listInteractionHandler.handleDeleteList(list);
     if (!deleted) return;
-    const fallbackRoute = list.creator?.handle
-      ? `/profile/${list.creator.handle}`
-      : "/";
+    const fallbackRoute = list.creator ? linkToProfile(list.creator) : "/";
     window.router.back({ fallbackRoute });
   }
 
