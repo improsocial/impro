@@ -1960,6 +1960,12 @@ tab-bar.is-scroll-frozen {
   flex-shrink: 0;
 }
 
+@media (max-width: 799px) {
+  .sidebar-nav-icon {
+    height: 40px;
+  }
+}
+
 app-icon {
   display: inline-flex;
   width: 1em;
