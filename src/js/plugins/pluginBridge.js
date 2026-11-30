@@ -342,7 +342,7 @@ export class PluginBridge {
     try {
       source = await this._provider.getSource(pluginId, version, repo);
     } catch (error) {
-      logger.error(
+      logger.warn(
         `failed to load "${pluginId}": could not fetch main.js`,
         error,
       );
@@ -352,7 +352,7 @@ export class PluginBridge {
     try {
       cssText = await this._provider.getStyles(pluginId, version, repo);
     } catch (error) {
-      logger.error(
+      logger.warn(
         `failed to load "${pluginId}": could not fetch styles.css`,
         error,
       );
@@ -382,7 +382,7 @@ export class PluginBridge {
         this._pluginStylesLoader.mountFonts(pluginId, descriptors);
       } catch (error) {
         this._pluginStylesLoader.unmount(pluginId);
-        logger.error(
+        logger.warn(
           `failed to load "${pluginId}": could not load fonts`,
           error,
         );
@@ -443,7 +443,7 @@ export class PluginBridge {
       .then(
         (value) => sendResult({ value }),
         (error) => {
-          logger.error(
+          logger.warn(
             `"${pluginInstance.pluginId}" host method "${message.method}" threw:`,
             error,
           );

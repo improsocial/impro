@@ -332,8 +332,8 @@ describe("PluginBridge:host calls", () => {
       throw new Error("nope");
     });
     const instance = makeFakeInstance("p1");
-    const originalError = console.error;
-    console.error = () => {};
+    const originalWarn = console.warn;
+    console.warn = () => {};
     try {
       bridge._handleHostCall(instance, {
         method: "explode",
@@ -343,7 +343,7 @@ describe("PluginBridge:host calls", () => {
       await Promise.resolve();
       await Promise.resolve();
     } finally {
-      console.error = originalError;
+      console.warn = originalWarn;
     }
     const message = instance.worker.posted.find(
       (entry) => entry.type === "hostResult",
@@ -576,26 +576,26 @@ describe("PluginBridge:loadPlugin error paths", () => {
   it("throws a source error when getSource rejects", async () => {
     const provider = makeProvider({ source: new Error("404") });
     const { bridge } = makeBridge({ provider });
-    const originalError = console.error;
-    console.error = () => {};
+    const originalWarn = console.warn;
+    console.warn = () => {};
     try {
       const error = await expectError(bridge.loadPlugin("p1", "1.0.0"));
       assert.deepEqual(error.message, "Could not fetch plugin source");
     } finally {
-      console.error = originalError;
+      console.warn = originalWarn;
     }
   });
 
   it("throws a styles fetch error when getStyles rejects", async () => {
     const provider = makeProvider({ styles: new Error("net") });
     const { bridge } = makeBridge({ provider });
-    const originalError = console.error;
-    console.error = () => {};
+    const originalWarn = console.warn;
+    console.warn = () => {};
     try {
       const error = await expectError(bridge.loadPlugin("p1", "1.0.0"));
       assert.deepEqual(error.message, "Failed to load plugin styles");
     } finally {
-      console.error = originalError;
+      console.warn = originalWarn;
     }
   });
 
