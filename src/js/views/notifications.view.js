@@ -55,6 +55,7 @@ import {
 } from "/js/config.js";
 import "/js/components/infinite-scroll-container.js";
 import "/js/components/container-link.js";
+import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 import { showToast } from "/js/toasts.js";
 import { STARTER_PACK_AVATAR_FALLBACK_URL } from "/js/avatarFallbacks.js";
@@ -997,46 +998,48 @@ export default async function notificationsView({
             }),
         })}
         <main>
-          <div class="notifications-feed" ?hidden=${activeTab !== "all"}>
-            ${(() => {
-              if (notificationsRequestStatus.error && !groupedNotifications) {
-                return notificationsErrorTemplate({
-                  error: notificationsRequestStatus.error,
+          <pull-to-refresh .onRefresh=${() => reloadTabs()}>
+            <div class="notifications-feed" ?hidden=${activeTab !== "all"}>
+              ${(() => {
+                if (notificationsRequestStatus.error && !groupedNotifications) {
+                  return notificationsErrorTemplate({
+                    error: notificationsRequestStatus.error,
+                  });
+                }
+                return notificationsTemplate({
+                  groupedNotifications,
+                  currentUser,
+                  hasMore,
+                  loadMore: loadMoreNotifications,
+                  loadMoreError: state.$loadMoreError.get(),
+                  renderSkeletonItem: notificationSkeletonTemplate,
                 });
-              }
-              return notificationsTemplate({
-                groupedNotifications,
-                currentUser,
-                hasMore,
-                loadMore: loadMoreNotifications,
-                loadMoreError: state.$loadMoreError.get(),
-                renderSkeletonItem: notificationSkeletonTemplate,
-              });
-            })()}
-          </div>
-          <div class="notifications-feed" ?hidden=${activeTab !== "mentions"}>
-            ${(() => {
-              if (
-                mentionNotificationsRequestStatus.error &&
-                !groupedMentionNotifications
-              ) {
-                return notificationsErrorTemplate({
-                  error: mentionNotificationsRequestStatus.error,
+              })()}
+            </div>
+            <div class="notifications-feed" ?hidden=${activeTab !== "mentions"}>
+              ${(() => {
+                if (
+                  mentionNotificationsRequestStatus.error &&
+                  !groupedMentionNotifications
+                ) {
+                  return notificationsErrorTemplate({
+                    error: mentionNotificationsRequestStatus.error,
+                  });
+                }
+                if (!groupedMentionNotifications && activeTab !== "mentions") {
+                  return "";
+                }
+                return notificationsTemplate({
+                  groupedNotifications: groupedMentionNotifications,
+                  currentUser,
+                  hasMore: mentionHasMore,
+                  loadMore: loadMoreMentionNotifications,
+                  loadMoreError: state.$mentionLoadMoreError.get(),
+                  renderSkeletonItem: postSkeletonTemplate,
                 });
-              }
-              if (!groupedMentionNotifications && activeTab !== "mentions") {
-                return "";
-              }
-              return notificationsTemplate({
-                groupedNotifications: groupedMentionNotifications,
-                currentUser,
-                hasMore: mentionHasMore,
-                loadMore: loadMoreMentionNotifications,
-                loadMoreError: state.$mentionLoadMoreError.get(),
-                renderSkeletonItem: postSkeletonTemplate,
-              });
-            })()}
-          </div>
+              })()}
+            </div>
+          </pull-to-refresh>
         </main>
         ${isAuthenticated
           ? floatingComposeButtonTemplate({

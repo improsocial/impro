@@ -36,6 +36,7 @@ import "/js/components/add-to-lists-dialog.js";
 import "/js/components/add-to-starter-packs-dialog.js";
 import "/js/components/go-live-dialog.js";
 import "/js/components/edit-live-dialog.js";
+import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 
 export default async function profileView({
@@ -597,23 +598,25 @@ export default async function profileView({
                 <app-icon icon="search-line"></app-icon>
               </button>`
             : null}
-          ${(() => {
-            if (profileRequestStatus.error) {
-              return profileErrorTemplate({
-                error: profileRequestStatus.error,
-              });
-            } else if (isLoaded) {
-              return profileTemplate({
-                profile,
-                isLabeler,
-                labelerInfo,
-                currentUser,
-                activeTab,
-              });
-            } else {
-              return profileSkeletonTemplate();
-            }
-          })()}
+          <pull-to-refresh .onRefresh=${() => refreshProfile()}>
+            ${(() => {
+              if (profileRequestStatus.error) {
+                return profileErrorTemplate({
+                  error: profileRequestStatus.error,
+                });
+              } else if (isLoaded) {
+                return profileTemplate({
+                  profile,
+                  isLabeler,
+                  labelerInfo,
+                  currentUser,
+                  activeTab,
+                });
+              } else {
+                return profileSkeletonTemplate();
+              }
+            })()}
+          </pull-to-refresh>
         </main>
         ${isAuthenticated
           ? floatingComposeButtonTemplate({
@@ -735,6 +738,25 @@ export default async function profileView({
         console.warn(`Failed to preload ${feed.feedType} feed`, error);
       }
     }
+  }
+
+  async function reloadActiveTab() {
+    const activeTab = state.$activeTab.get();
+    if (activeTab === "labeler-settings") {
+      await dataLayer.requests.loadLabelerInfo(profileDid);
+    } else if (activeTab === "feeds") {
+      await loadActorFeeds({ reload: true });
+    } else if (activeTab === "lists") {
+      await loadActorLists({ reload: true });
+    } else if (activeTab === "starter-packs") {
+      await loadActorStarterPacks({ reload: true });
+    } else {
+      await loadAuthorFeed({ reload: true });
+    }
+  }
+
+  async function refreshProfile() {
+    await Promise.all([loadProfile(), reloadActiveTab()]);
   }
 
   async function loadProfile() {

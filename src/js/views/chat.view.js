@@ -25,6 +25,7 @@ import "/js/components/infinite-scroll-container.js";
 import { paginatedListTemplate } from "/js/templates/paginatedList.template.js";
 import "/js/components/container-link.js";
 import "/js/components/app-icon.js";
+import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 import { Signal } from "/js/signals.js";
 import { showToast } from "/js/toasts.js";
@@ -269,25 +270,27 @@ export default async function chatView({
           `,
         })}
         <main class="chat-main">
-          ${(() => {
-            if (convosRequestStatus.error && !convos) {
-              return convosErrorTemplate({
-                error: convosRequestStatus.error,
-              });
-            } else if (convos && currentUser) {
-              const acceptedConvos = convos.filter(
-                (convo) => convo.status === "accepted",
-              );
-              return convosTemplate({
-                currentUser,
-                convos: acceptedConvos,
-                hasMore,
-                loadMoreError,
-              });
-            } else {
-              return convoSkeletonTemplate();
-            }
-          })()}
+          <pull-to-refresh .onRefresh=${() => loadPageData()}>
+            ${(() => {
+              if (convosRequestStatus.error && !convos) {
+                return convosErrorTemplate({
+                  error: convosRequestStatus.error,
+                });
+              } else if (convos && currentUser) {
+                const acceptedConvos = convos.filter(
+                  (convo) => convo.status === "accepted",
+                );
+                return convosTemplate({
+                  currentUser,
+                  convos: acceptedConvos,
+                  hasMore,
+                  loadMoreError,
+                });
+              } else {
+                return convoSkeletonTemplate();
+              }
+            })()}
+          </pull-to-refresh>
         </main>
         <button
           class="fab new-chat-fab"

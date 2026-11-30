@@ -27,6 +27,7 @@ import {
   getFeedTypeFromUri,
 } from "/js/dataHelpers.js";
 import { TabScrollMemory, StickyFixer } from "/js/utils.js";
+import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 
 const requestIdle =
@@ -333,29 +334,33 @@ export default async function homeView({
           `,
         })}
         <main>
-          ${!isAuthenticated ? welcomeCardTemplate() : ""}
-          ${!pinnedItems && pinnedItemsRequestStatus.error
-            ? pinnedItemsErrorTemplate()
-            : // show the selected feed's skeleton while pinned items are loading
-              repeat(
-                pinnedItems ?? [{ uri: currentFeedUri }],
-                (item) => item.uri,
-                (item) => {
-                  const isMaterialized =
-                    item.uri === currentFeedUri ||
-                    state.$materializedFeedUris.has(item.uri);
-                  return html`<div
-                    class="feed-container"
-                    ?hidden=${currentFeedUri !== item.uri}
-                  >
-                    ${!pinnedItems
-                      ? postFeedTemplate({ feed: null })
-                      : isMaterialized
-                        ? feedContentsTemplate({ item, currentUser })
-                        : null}
-                  </div>`;
-                },
-              )}
+          <pull-to-refresh
+            .onRefresh=${() => loadCurrentFeed({ reload: true })}
+          >
+            ${!isAuthenticated ? welcomeCardTemplate() : ""}
+            ${!pinnedItems && pinnedItemsRequestStatus.error
+              ? pinnedItemsErrorTemplate()
+              : // show the selected feed's skeleton while pinned items are loading
+                repeat(
+                  pinnedItems ?? [{ uri: currentFeedUri }],
+                  (item) => item.uri,
+                  (item) => {
+                    const isMaterialized =
+                      item.uri === currentFeedUri ||
+                      state.$materializedFeedUris.has(item.uri);
+                    return html`<div
+                      class="feed-container"
+                      ?hidden=${currentFeedUri !== item.uri}
+                    >
+                      ${!pinnedItems
+                        ? postFeedTemplate({ feed: null })
+                        : isMaterialized
+                          ? feedContentsTemplate({ item, currentUser })
+                          : null}
+                    </div>`;
+                  },
+                )}
+          </pull-to-refresh>
         </main>
         ${isAuthenticated
           ? floatingComposeButtonTemplate({

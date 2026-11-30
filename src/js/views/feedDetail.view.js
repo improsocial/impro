@@ -10,6 +10,7 @@ import { cdnImageUrl } from "/js/dataHelpers.js";
 import { getPermalinkForFeed, getPermalinkForFeedUri } from "/js/navigation.js";
 import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import "/js/components/infinite-scroll-container.js";
+import "/js/components/pull-to-refresh.js";
 import { headerTemplate } from "/js/templates/header.template.js";
 import { fillableIconTemplate } from "/js/templates/fillableIcon.template.js";
 import "/js/components/app-icon.js";
@@ -185,19 +186,21 @@ export default async function feedDetailView({
           },
         })}
         <main>
-          <div class="feed-container">
-            ${postFeedTemplate({
-              feed,
-              currentUser,
-              isAuthenticated,
-              feedGenerator,
-              hiddenPostUris,
-              onLoadMore: () => loadFeed(),
-              postInteractionHandler,
-              pluginService,
-              showEndMessage: true,
-            })}
-          </div>
+          <pull-to-refresh .onRefresh=${() => loadFeed({ reload: true })}>
+            <div class="feed-container">
+              ${postFeedTemplate({
+                feed,
+                currentUser,
+                isAuthenticated,
+                feedGenerator,
+                hiddenPostUris,
+                onLoadMore: () => loadFeed(),
+                postInteractionHandler,
+                pluginService,
+                showEndMessage: true,
+              })}
+            </div>
+          </pull-to-refresh>
         </main>
       </div>`,
       root,

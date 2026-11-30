@@ -1,5 +1,5 @@
 import { test, expect } from "../../base.js";
-import { login } from "../../helpers.js";
+import { login, enableStandaloneMode, pullToRefresh } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import {
   createConvo,
@@ -848,5 +848,37 @@ test.describe("Chat view", () => {
 
       await expect(page).toHaveURL(/\/login(\?|$)/, { timeout: 10000 });
     });
+  });
+
+  test("should reload conversations when pulled to refresh", async ({
+    page,
+  }) => {
+    const alice = createProfile({
+      did: "did:plc:alice1",
+      handle: "alice.bsky.social",
+      displayName: "Alice",
+    });
+    const bob = createProfile({
+      did: "did:plc:bob1",
+      handle: "bob.bsky.social",
+      displayName: "Bob",
+    });
+    const mockServer = new MockServer();
+    mockServer.addConvos([createConvo({ id: "convo-1", otherMember: alice })]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/messages");
+
+    const view = page.locator("#chat-view");
+    await expect(view.locator(".convo-item")).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    mockServer.addConvos([createConvo({ id: "convo-2", otherMember: bob })]);
+    await pullToRefresh(view);
+
+    await expect(view.locator(".convo-item")).toHaveCount(2);
   });
 });

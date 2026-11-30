@@ -4,6 +4,8 @@ import {
   stubShareSheet,
   disableShareSheet,
   getSharedData,
+  enableStandaloneMode,
+  pullToRefresh,
 } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import { createFeedGenerator, createPost } from "../../../shared/factories.js";
@@ -470,5 +472,39 @@ test.describe("Feed Detail view", () => {
       );
       await expect(view.locator(".pin-feed-button")).toHaveCount(0);
     });
+  });
+
+  test("should reload the feed when pulled to refresh", async ({ page }) => {
+    const mockServer = new MockServer();
+    const feed = createFeedGenerator({
+      uri: "at://did:plc:creator1/app.bsky.feed.generator/trending",
+      displayName: "Trending",
+      creatorHandle: "creator1.bsky.social",
+    });
+    const post1 = createPost({
+      uri: "at://did:plc:author1/app.bsky.feed.post/post1",
+      text: "First trending post",
+    });
+    const post2 = createPost({
+      uri: "at://did:plc:author2/app.bsky.feed.post/post2",
+      text: "Second trending post",
+    });
+    mockServer.addFeedGenerators([feed]);
+    mockServer.addFeedItems(feed.uri, [post1]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/profile/creator1.bsky.social/feed/trending");
+
+    const view = page.locator("#feed-detail-view");
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    mockServer.addFeedItems(feed.uri, [post2, post1]);
+    await pullToRefresh(view);
+
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(2);
   });
 });

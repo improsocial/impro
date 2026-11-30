@@ -26,6 +26,7 @@ import "/js/components/context-menu.js";
 import "/js/components/context-menu-item.js";
 import "/js/components/context-menu-item-group.js";
 import "/js/components/starter-pack-wizard-dialog.js";
+import "/js/components/pull-to-refresh.js";
 import { STARTER_PACK_AVATAR_FALLBACK_URL } from "/js/avatarFallbacks.js";
 import { handleTemplate } from "/js/templates/handle.template.js";
 
@@ -351,62 +352,72 @@ export default async function starterPackDetailView({
           : !isLoaded
             ? notFoundTemplate({ onRetry: () => loadPageData() })
             : html`<main>
-                ${starterPackHeaderTemplate({
-                  starterPack,
-                  isOwner,
-                  isAuthenticated,
-                  isFollowingAll,
-                  onFollowAll: () => handleFollowAll(starterPack),
-                })}
-                <div
-                  class="starter-pack-detail-tab-bar"
-                  data-scroll-lock-sticky
+                <pull-to-refresh
+                  .onRefresh=${() => refreshStarterPack(listUri)}
                 >
-                  <tab-bar
-                    .tabs=${tabs}
-                    active-tab=${activeTab}
-                    full-width
-                    @tab-click=${(event) => handleTabClick(event.detail)}
-                  ></tab-bar>
-                </div>
-                <div
-                  class="starter-pack-tab-content"
-                  data-testid="starter-pack-tab-content"
-                  data-teststate=${activeTab}
-                >
-                  <div class="feed-container" ?hidden=${activeTab !== "people"}>
-                    ${profileListTemplate({
-                      profiles: members,
-                      hasMore: false,
-                      emptyMessage: "This starter pack has no members.",
-                      showEndMessage: true,
-                      isAuthenticated,
-                      currentUserDid: currentUser?.did ?? null,
-                      profileInteractionHandler,
-                      pluginService,
-                    })}
+                  ${starterPackHeaderTemplate({
+                    starterPack,
+                    isOwner,
+                    isAuthenticated,
+                    isFollowingAll,
+                    onFollowAll: () => handleFollowAll(starterPack),
+                  })}
+                  <div
+                    class="starter-pack-detail-tab-bar"
+                    data-scroll-lock-sticky
+                  >
+                    <tab-bar
+                      .tabs=${tabs}
+                      active-tab=${activeTab}
+                      full-width
+                      @tab-click=${(event) => handleTabClick(event.detail)}
+                    ></tab-bar>
                   </div>
-                  ${feeds.length > 0
-                    ? html`<div ?hidden=${activeTab !== "feeds"}>
-                        ${feedGeneratorListTemplate({
-                          feedGenerators: feeds,
-                          currentUserDid: currentUser?.did ?? null,
-                        })}
-                      </div>`
-                    : ""}
-                  <div class="feed-container" ?hidden=${activeTab !== "posts"}>
-                    ${postFeedTemplate({
-                      feed,
-                      currentUser,
-                      isAuthenticated,
-                      hiddenPostUris,
-                      onLoadMore: () => loadFeed(listUri),
-                      postInteractionHandler,
-                      pluginService,
-                      showEndMessage: true,
-                    })}
+                  <div
+                    class="starter-pack-tab-content"
+                    data-testid="starter-pack-tab-content"
+                    data-teststate=${activeTab}
+                  >
+                    <div
+                      class="feed-container"
+                      ?hidden=${activeTab !== "people"}
+                    >
+                      ${profileListTemplate({
+                        profiles: members,
+                        hasMore: false,
+                        emptyMessage: "This starter pack has no members.",
+                        showEndMessage: true,
+                        isAuthenticated,
+                        currentUserDid: currentUser?.did ?? null,
+                        profileInteractionHandler,
+                        pluginService,
+                      })}
+                    </div>
+                    ${feeds.length > 0
+                      ? html`<div ?hidden=${activeTab !== "feeds"}>
+                          ${feedGeneratorListTemplate({
+                            feedGenerators: feeds,
+                            currentUserDid: currentUser?.did ?? null,
+                          })}
+                        </div>`
+                      : ""}
+                    <div
+                      class="feed-container"
+                      ?hidden=${activeTab !== "posts"}
+                    >
+                      ${postFeedTemplate({
+                        feed,
+                        currentUser,
+                        isAuthenticated,
+                        hiddenPostUris,
+                        onLoadMore: () => loadFeed(listUri),
+                        postInteractionHandler,
+                        pluginService,
+                        showEndMessage: true,
+                      })}
+                    </div>
                   </div>
-                </div>
+                </pull-to-refresh>
               </main>`}
       </div>`,
       root,
@@ -515,6 +526,14 @@ export default async function starterPackDetailView({
       { type: "list", uri: listUri },
       { reload, limit: FEED_PAGE_SIZE + 1 },
     );
+  }
+
+  async function refreshStarterPack(listUri) {
+    await Promise.all([
+      dataLayer.requests.loadStarterPack(starterPackUri),
+      dataLayer.requests.loadAllListMembers(listUri),
+      loadFeed(listUri, { reload: true }),
+    ]);
   }
 
   async function loadPageData() {

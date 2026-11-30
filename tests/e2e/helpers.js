@@ -98,3 +98,37 @@ export async function disableShareSheet(page) {
 export async function getSharedData(page) {
   return page.evaluate(() => window.__sharedData);
 }
+
+export async function enableStandaloneMode(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "standalone", {
+      value: true,
+      configurable: true,
+    });
+  });
+}
+
+export async function pullToRefresh(view) {
+  await view.locator(".pull-to-refresh-content").evaluate((content) => {
+    const dispatch = (type, clientY) => {
+      const touch = new Touch({
+        identifier: 1,
+        target: content,
+        clientX: 100,
+        clientY,
+      });
+      content.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          touches: type === "touchend" ? [] : [touch],
+          changedTouches: [touch],
+        }),
+      );
+    };
+    dispatch("touchstart", 100);
+    dispatch("touchmove", 110);
+    dispatch("touchmove", 300);
+    dispatch("touchend", 300);
+  });
+}

@@ -1,5 +1,5 @@
 import { test, expect } from "../../base.js";
-import { login } from "../../helpers.js";
+import { login, enableStandaloneMode, pullToRefresh } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import { createPost } from "../../../shared/factories.js";
 
@@ -178,5 +178,33 @@ test.describe("Hashtag view", () => {
 
     await view.locator('[data-testid="tab-top"]').click();
     await expect.poll(getScrollY).toBe(topScrollY);
+  });
+
+  test("should reload posts when pulled to refresh", async ({ page }) => {
+    const mockServer = new MockServer();
+    const post1 = createPost({
+      uri: "at://did:plc:author1/app.bsky.feed.post/abc123",
+      text: "Hello world #javascript",
+    });
+    const post2 = createPost({
+      uri: "at://did:plc:author2/app.bsky.feed.post/def456",
+      text: "Learning #javascript today",
+    });
+    mockServer.addSearchPosts([post1]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/hashtag/javascript");
+
+    const view = page.locator("#hashtag-view");
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    mockServer.addSearchPosts([post2]);
+    await pullToRefresh(view);
+
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(2);
   });
 });

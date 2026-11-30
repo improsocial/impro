@@ -8,6 +8,7 @@ import {
   onPageShow,
 } from "/js/router.js";
 import { BOOKMARKS_PAGE_SIZE } from "/js/config.js";
+import "/js/components/pull-to-refresh.js";
 
 export default async function bookmarksView({
   root,
@@ -43,15 +44,17 @@ export default async function bookmarksView({
       html`<div id="bookmarks-view">
         ${headerTemplate({ title: "Saved Posts" })}
         <main>
-          ${postFeedTemplate({
-            feed: bookmarks,
-            currentUser,
-            isAuthenticated,
-            onLoadMore: () => loadBookmarks(),
-            postInteractionHandler,
-            emptyMessage: "No saved posts yet!",
-            pluginService,
-          })}
+          <pull-to-refresh .onRefresh=${() => loadBookmarks({ reload: true })}>
+            ${postFeedTemplate({
+              feed: bookmarks,
+              currentUser,
+              isAuthenticated,
+              onLoadMore: () => loadBookmarks(),
+              postInteractionHandler,
+              emptyMessage: "No saved posts yet!",
+              pluginService,
+            })}
+          </pull-to-refresh>
         </main>
       </div>`,
       root,

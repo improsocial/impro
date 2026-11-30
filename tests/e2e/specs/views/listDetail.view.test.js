@@ -4,6 +4,8 @@ import {
   stubShareSheet,
   disableShareSheet,
   getSharedData,
+  enableStandaloneMode,
+  pullToRefresh,
 } from "../../helpers.js";
 import { MockServer, MockConstellation } from "../../mockServer.js";
 import { LIST_AVATAR_FALLBACK_URL } from "../../../../src/js/avatarFallbacks.js";
@@ -1326,5 +1328,48 @@ test.describe("List Detail view", () => {
 
     await view.locator('[data-testid="tab-people"]').click();
     await expect.poll(getScrollY).toBe(peopleScrollY);
+  });
+
+  test("should reload posts and members when pulled to refresh", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    setupList(mockServer);
+    const post1 = createPost({
+      uri: "at://did:plc:author1/app.bsky.feed.post/p1",
+      text: "List post one",
+    });
+    const post2 = createPost({
+      uri: "at://did:plc:author2/app.bsky.feed.post/p2",
+      text: "List post two",
+    });
+    const member1 = createProfile({
+      did: "did:plc:member1",
+      handle: "member1.bsky.social",
+    });
+    const member2 = createProfile({
+      did: "did:plc:member2",
+      handle: "member2.bsky.social",
+    });
+    mockServer.addListFeedItems(LIST_URI, [post1]);
+    mockServer.addListMembers(LIST_URI, [member1]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/profile/creator1.bsky.social/lists/mylist");
+
+    const view = page.locator("#list-detail-view");
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    mockServer.addListFeedItems(LIST_URI, [post2, post1]);
+    mockServer.addListMembers(LIST_URI, [member1, member2]);
+    await pullToRefresh(view);
+
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(2);
+    await view.locator('[data-testid="tab-people"]').click();
+    await expect(view.locator(".profile-list-item")).toHaveCount(2);
   });
 });

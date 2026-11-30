@@ -1,5 +1,10 @@
 import { test, expect } from "../../base.js";
-import { login, disableShareSheet } from "../../helpers.js";
+import {
+  login,
+  disableShareSheet,
+  enableStandaloneMode,
+  pullToRefresh,
+} from "../../helpers.js";
 import { userProfile } from "../../testData.js";
 import { MockServer } from "../../mockServer.js";
 import {
@@ -3277,5 +3282,46 @@ test.describe("Profile view", () => {
         ).toHaveCount(0);
       }
     });
+  });
+
+  test("should reload the profile and active tab when pulled to refresh", async ({
+    page,
+  }) => {
+    const post1 = createPost({
+      uri: "at://did:plc:otheruser1/app.bsky.feed.post/p1",
+      author: otherUser,
+      text: "First profile post",
+    });
+    const post2 = createPost({
+      uri: "at://did:plc:otheruser1/app.bsky.feed.post/p2",
+      author: otherUser,
+      text: "Second profile post",
+    });
+    const mockServer = new MockServer();
+    mockServer.addProfile(otherUser);
+    mockServer.addAuthorFeedPosts(otherUser.did, "posts_and_author_threads", [
+      post1,
+    ]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+    await login(page);
+    await page.goto(`/profile/${otherUser.did}`);
+
+    const view = page.locator("#profile-view");
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    mockServer.addProfile({ ...otherUser, followersCount: 121 });
+    mockServer.addAuthorFeedPosts(otherUser.did, "posts_and_author_threads", [
+      post2,
+      post1,
+    ]);
+    await pullToRefresh(view);
+
+    await expect(view.locator('[data-testid="profile-stats"]')).toContainText(
+      "121 followers",
+    );
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(2);
   });
 });

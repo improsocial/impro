@@ -2,6 +2,7 @@ import { html, render } from "/js/lib/lit-html.js";
 import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import { headerTemplate } from "/js/templates/header.template.js";
 import "/js/components/tab-bar.js";
+import "/js/components/pull-to-refresh.js";
 import { HASHTAG_FEED_PAGE_SIZE } from "/js/config.js";
 import { pageEffect, bindPageTitle, onPageShow } from "/js/router.js";
 import { Signal, ReactiveStore } from "/js/signals.js";
@@ -79,25 +80,29 @@ export default async function hashtagView({
               ></tab-bar>
             `,
           })}
-          ${sortOptions.map((sort) => {
-            const feed = dataLayer.derived.$hydratedHashtagFeeds.get(
-              `${hashtag}-${sort.value}`,
-            );
-            return html`<div
-              class="feed-container"
-              ?hidden=${currentSort !== sort.value}
-            >
-              ${postFeedTemplate({
-                feed,
-                currentUser,
-                isAuthenticated,
-                postInteractionHandler,
-                enableFeedFeedback: false,
-                onLoadMore: () => loadCurrentFeed(),
-                pluginService,
-              })}
-            </div>`;
-          })}
+          <pull-to-refresh
+            .onRefresh=${() => loadCurrentFeed({ reload: true })}
+          >
+            ${sortOptions.map((sort) => {
+              const feed = dataLayer.derived.$hydratedHashtagFeeds.get(
+                `${hashtag}-${sort.value}`,
+              );
+              return html`<div
+                class="feed-container"
+                ?hidden=${currentSort !== sort.value}
+              >
+                ${postFeedTemplate({
+                  feed,
+                  currentUser,
+                  isAuthenticated,
+                  postInteractionHandler,
+                  enableFeedFeedback: false,
+                  onLoadMore: () => loadCurrentFeed(),
+                  pluginService,
+                })}
+              </div>`;
+            })}
+          </pull-to-refresh>
         </main>
       </div>`,
       root,

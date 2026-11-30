@@ -1,5 +1,5 @@
 import { test, expect } from "../../base.js";
-import { login } from "../../helpers.js";
+import { login, enableStandaloneMode, pullToRefresh } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import { userProfile } from "../../testData.js";
 import { createPost, createThreadViewPost } from "../../../shared/factories.js";
@@ -3347,5 +3347,40 @@ test.describe("Post thread view", () => {
         view.locator('[data-testid="post-number-badge"]'),
       ).toHaveCount(0);
     });
+  });
+
+  test("should reload the thread when pulled to refresh", async ({ page }) => {
+    const reply = createPost({
+      uri: "at://did:plc:replier1/app.bsky.feed.post/reply1",
+      text: "A fresh reply",
+      reply: {
+        parent: { uri: mainPost.uri, cid: mainPost.cid },
+        root: { uri: mainPost.uri, cid: mainPost.cid },
+      },
+    });
+    const mockServer = new MockServer();
+    mockServer.addPosts([mainPost]);
+    mockServer.setPostThread(postUri, createThreadViewPost({ post: mainPost }));
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/profile/author1.bsky.social/post/abc123");
+
+    const view = page.locator("#post-detail-view");
+    await expect(view.locator('[data-testid="large-post"]')).toBeVisible({
+      timeout: 10000,
+    });
+
+    mockServer.setPostThread(
+      postUri,
+      createThreadViewPost({
+        post: mainPost,
+        replies: [createThreadViewPost({ post: reply })],
+      }),
+    );
+    await pullToRefresh(view);
+
+    await expect(view).toContainText("A fresh reply");
   });
 });

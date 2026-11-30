@@ -1543,6 +1543,50 @@ header {
   margin-right: 8px;
 }
 
+pull-to-refresh {
+  display: block;
+}
+
+.pull-to-refresh-indicator {
+  position: relative;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pull-to-refresh-indicator .pull-to-refresh-progress,
+.pull-to-refresh-indicator .loading-spinner {
+  position: absolute;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+}
+
+.pull-to-refresh-progress {
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--highlight-color) calc(var(--pull-progress, 0) * 1turn),
+    light-dark(var(--lighter-gray), var(--light-gray)) 0
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    #000 calc(100% - 2px)
+  );
+}
+
+.pull-to-refresh-indicator .loading-spinner,
+.pull-to-refresh-indicator.is-refreshing .pull-to-refresh-progress {
+  display: none;
+}
+
+.pull-to-refresh-indicator.is-refreshing .loading-spinner {
+  display: block;
+}
+
 .header > .header-row.has-bottom-row {
   padding-bottom: 0;
 }

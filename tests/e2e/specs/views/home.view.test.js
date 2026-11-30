@@ -1,5 +1,5 @@
 import { test, expect } from "../../base.js";
-import { login } from "../../helpers.js";
+import { enableStandaloneMode, login, pullToRefresh } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import {
   createFeedGenerator,
@@ -1779,6 +1779,60 @@ test.describe("Home view", () => {
       await expect(feedItem).toHaveCount(1, { timeout: 10000 });
       const badges = feedItem.locator('[data-testid="post-number-badge"]');
       await expect(badges).toHaveText(["1/4", "2/4", "3/4"]);
+    });
+  });
+
+  test.describe("Pull to refresh", () => {
+    const firstPost = createPost({
+      uri: "at://did:plc:author1/app.bsky.feed.post/post1",
+      text: "Hello from the timeline",
+    });
+    const newPost = createPost({
+      uri: "at://did:plc:author1/app.bsky.feed.post/post2",
+      text: "A brand new post",
+    });
+
+    test("should reload the feed when pulled", async ({ page }) => {
+      const mockServer = new MockServer();
+      mockServer.addTimelinePosts([firstPost]);
+      await mockServer.setup(page);
+      await enableStandaloneMode(page);
+
+      await login(page);
+      await page.goto("/");
+
+      const view = page.locator("#home-view");
+      await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(1, {
+        timeout: 10000,
+      });
+
+      mockServer.addTimelinePosts([newPost]);
+      await pullToRefresh(view);
+
+      await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(2);
+    });
+
+    test("should not respond to pulls outside a standalone PWA", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      mockServer.addTimelinePosts([firstPost]);
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/");
+
+      const view = page.locator("#home-view");
+      await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(1, {
+        timeout: 10000,
+      });
+
+      mockServer.setTimelineDelay(1500);
+      await pullToRefresh(view);
+
+      expect(
+        await view.locator(".pull-to-refresh-indicator.is-refreshing").count(),
+      ).toBe(0);
     });
   });
 });

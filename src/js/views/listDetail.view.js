@@ -39,6 +39,7 @@ import "/js/components/context-menu-item.js";
 import "/js/components/context-menu-item-group.js";
 import "/js/components/edit-list-details-dialog.js";
 import "/js/components/manage-list-members-dialog.js";
+import "/js/components/pull-to-refresh.js";
 import { LIST_AVATAR_FALLBACK_URL } from "/js/avatarFallbacks.js";
 import { handleTemplate } from "/js/templates/handle.template.js";
 
@@ -313,133 +314,144 @@ export default async function listDetailView({
               </div>
             </main>`
           : html`<main>
-              <div class="list-detail-header" data-testid="list-detail-header">
-                ${list.avatar
-                  ? html`<img
-                      class="list-detail-avatar"
-                      src=${cdnImageUrl(list.avatar)}
-                      alt=${list.name}
-                    />`
-                  : html`<img
-                      class="list-detail-avatar"
-                      src=${LIST_AVATAR_FALLBACK_URL}
-                      alt=${list.name}
-                    />`}
-                <div class="list-detail-header-text">
-                  <div class="list-detail-name" data-testid="list-detail-name">
-                    ${list.name}
-                  </div>
-                  ${listCreator
-                    ? html`<div
-                        class="list-detail-creator"
-                        data-testid="list-detail-creator"
-                      >
-                        ${isModeration
-                          ? "Moderation list"
-                          : isReference
-                            ? starterPackUri
-                              ? html`<a
-                                  href=${linkToStarterPack({
-                                    uri: starterPackUri,
-                                    creator: listCreator,
-                                  })}
-                                  data-testid="list-detail-starter-pack-link"
-                                  >Starter pack</a
-                                >`
-                              : "Starter pack"
-                            : "List"}
-                        by
-                        ${isCurrentUserList
-                          ? "you"
-                          : handleTemplate(listCreator.handle)}
-                      </div>`
-                    : ""}
-                </div>
-              </div>
-              ${list.description
-                ? html`<div
-                    class="list-detail-description"
-                    data-testid="list-detail-description"
-                  >
-                    ${richTextTemplate({
-                      text: list.description,
-                      facets: list.descriptionFacets ?? [],
-                    })}
-                  </div>`
-                : ""}
-              ${isCurate
-                ? html`<div class="list-detail-tab-bar" data-scroll-lock-sticky>
-                    <tab-bar
-                      .tabs=${[
-                        { value: "posts", label: "Posts" },
-                        { value: "people", label: "People" },
-                      ]}
-                      active-tab=${activeTab}
-                      full-width
-                      @tab-click=${(event) => handleTabClick(event.detail)}
-                    ></tab-bar>
-                  </div>`
-                : html`<hr />`}
-              <div
-                class="list-tab-content"
-                data-testid="list-tab-content"
-                data-teststate=${activeTab}
-              >
-                ${isCurate
-                  ? html`<div
-                      class="feed-container"
-                      ?hidden=${activeTab !== "posts"}
+              <pull-to-refresh .onRefresh=${() => refreshList(list)}>
+                <div
+                  class="list-detail-header"
+                  data-testid="list-detail-header"
+                >
+                  ${list.avatar
+                    ? html`<img
+                        class="list-detail-avatar"
+                        src=${cdnImageUrl(list.avatar)}
+                        alt=${list.name}
+                      />`
+                    : html`<img
+                        class="list-detail-avatar"
+                        src=${LIST_AVATAR_FALLBACK_URL}
+                        alt=${list.name}
+                      />`}
+                  <div class="list-detail-header-text">
+                    <div
+                      class="list-detail-name"
+                      data-testid="list-detail-name"
                     >
-                      ${postFeedTemplate({
-                        feed,
-                        currentUser,
-                        isAuthenticated,
-                        hiddenPostUris,
-                        onLoadMore: () => loadFeed(),
-                        postInteractionHandler,
-                        pluginService,
-                        showEndMessage: true,
+                      ${list.name}
+                    </div>
+                    ${listCreator
+                      ? html`<div
+                          class="list-detail-creator"
+                          data-testid="list-detail-creator"
+                        >
+                          ${isModeration
+                            ? "Moderation list"
+                            : isReference
+                              ? starterPackUri
+                                ? html`<a
+                                    href=${linkToStarterPack({
+                                      uri: starterPackUri,
+                                      creator: listCreator,
+                                    })}
+                                    data-testid="list-detail-starter-pack-link"
+                                    >Starter pack</a
+                                  >`
+                                : "Starter pack"
+                              : "List"}
+                          by
+                          ${isCurrentUserList
+                            ? "you"
+                            : handleTemplate(listCreator.handle)}
+                        </div>`
+                      : ""}
+                  </div>
+                </div>
+                ${list.description
+                  ? html`<div
+                      class="list-detail-description"
+                      data-testid="list-detail-description"
+                    >
+                      ${richTextTemplate({
+                        text: list.description,
+                        facets: list.descriptionFacets ?? [],
                       })}
-                      ${feed?.feed?.length === 0 && isCurrentUserList
-                        ? html`<button
-                            class="rounded-button rounded-button-primary list-empty-add-people-button"
-                            data-testid="list-empty-add-people-button"
-                            @click=${() => handleAddPeople(list)}
-                          >
-                            <app-icon icon="user-plus-line"></app-icon> Add
-                            people to list
-                          </button>`
-                        : ""}
                     </div>`
                   : ""}
+                ${isCurate
+                  ? html`<div
+                      class="list-detail-tab-bar"
+                      data-scroll-lock-sticky
+                    >
+                      <tab-bar
+                        .tabs=${[
+                          { value: "posts", label: "Posts" },
+                          { value: "people", label: "People" },
+                        ]}
+                        active-tab=${activeTab}
+                        full-width
+                        @tab-click=${(event) => handleTabClick(event.detail)}
+                      ></tab-bar>
+                    </div>`
+                  : html`<hr />`}
                 <div
-                  class="feed-container"
-                  ?hidden=${isCurate && activeTab === "posts"}
+                  class="list-tab-content"
+                  data-testid="list-tab-content"
+                  data-teststate=${activeTab}
                 >
-                  ${profileListTemplate({
-                    profiles: members,
-                    hasMore: hasMoreMembers,
-                    onLoadMore: () => loadMembers(),
-                    emptyMessage: "This list has no members.",
-                    showEndMessage: true,
-                    isAuthenticated,
-                    currentUserDid: currentUser?.did ?? null,
-                    profileInteractionHandler,
-                    pluginService,
-                    ...(isModeration ? { rightItemTemplate: null } : {}),
-                  })}
-                  ${members?.length === 0 && isCurrentUserList
-                    ? html`<button
-                        class="rounded-button rounded-button-primary list-empty-add-people-button"
-                        data-testid="list-empty-add-people-button"
-                        @click=${() => handleAddPeople(list)}
+                  ${isCurate
+                    ? html`<div
+                        class="feed-container"
+                        ?hidden=${activeTab !== "posts"}
                       >
-                        <app-icon icon="user-plus-line"></app-icon> Add people
-                        to list
-                      </button>`
+                        ${postFeedTemplate({
+                          feed,
+                          currentUser,
+                          isAuthenticated,
+                          hiddenPostUris,
+                          onLoadMore: () => loadFeed(),
+                          postInteractionHandler,
+                          pluginService,
+                          showEndMessage: true,
+                        })}
+                        ${feed?.feed?.length === 0 && isCurrentUserList
+                          ? html`<button
+                              class="rounded-button rounded-button-primary list-empty-add-people-button"
+                              data-testid="list-empty-add-people-button"
+                              @click=${() => handleAddPeople(list)}
+                            >
+                              <app-icon icon="user-plus-line"></app-icon> Add
+                              people to list
+                            </button>`
+                          : ""}
+                      </div>`
                     : ""}
+                  <div
+                    class="feed-container"
+                    ?hidden=${isCurate && activeTab === "posts"}
+                  >
+                    ${profileListTemplate({
+                      profiles: members,
+                      hasMore: hasMoreMembers,
+                      onLoadMore: () => loadMembers(),
+                      emptyMessage: "This list has no members.",
+                      showEndMessage: true,
+                      isAuthenticated,
+                      currentUserDid: currentUser?.did ?? null,
+                      profileInteractionHandler,
+                      pluginService,
+                      ...(isModeration ? { rightItemTemplate: null } : {}),
+                    })}
+                    ${members?.length === 0 && isCurrentUserList
+                      ? html`<button
+                          class="rounded-button rounded-button-primary list-empty-add-people-button"
+                          data-testid="list-empty-add-people-button"
+                          @click=${() => handleAddPeople(list)}
+                        >
+                          <app-icon icon="user-plus-line"></app-icon> Add people
+                          to list
+                        </button>`
+                      : ""}
+                  </div>
                 </div>
-              </div>
+              </pull-to-refresh>
             </main>`}
       </div>`,
       root,
@@ -520,6 +532,14 @@ export default async function listDetailView({
 
   async function loadMembers({ reload = false } = {}) {
     await dataLayer.requests.loadListMembers(listUri, { reload });
+  }
+
+  async function refreshList(list) {
+    await Promise.all([
+      dataLayer.requests.loadList(listUri),
+      loadMembers({ reload: true }),
+      isCurateList(list) ? loadFeed({ reload: true }) : null,
+    ]);
   }
 
   async function loadPageData() {

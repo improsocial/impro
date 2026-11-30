@@ -40,6 +40,7 @@ import "/js/components/context-menu-item-group.js";
 import "/js/components/context-menu-label.js";
 import "/js/components/hidden-replies-section.js";
 import "/js/components/plugin-slot.js";
+import "/js/components/pull-to-refresh.js";
 import { linkToPostFromUri } from "/js/navigation.js";
 import { Signal, ReactiveStore, SignalSet } from "/js/signals.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
@@ -1100,23 +1101,27 @@ export default async function postThreadView({
             : null,
         })}
         <main>
-          ${(() => {
-            const loadError = postThreadRequestStatus.error;
-            if (loadError && (!postThread || isNotFoundError(loadError))) {
-              return postThreadErrorTemplate({ error: loadError });
-            } else if (postThread) {
-              return threadTemplate({
-                postThread,
-                currentUser,
-                hasFollowedInView,
-                loadError,
-                threadView,
-                collapsedUris,
-              });
-            } else {
-              return threadSkeletonTemplate();
-            }
-          })()}
+          <pull-to-refresh
+            .onRefresh=${() => dataLayer.requests.loadPostThread(postUri)}
+          >
+            ${(() => {
+              const loadError = postThreadRequestStatus.error;
+              if (loadError && (!postThread || isNotFoundError(loadError))) {
+                return postThreadErrorTemplate({ error: loadError });
+              } else if (postThread) {
+                return threadTemplate({
+                  postThread,
+                  currentUser,
+                  hasFollowedInView,
+                  loadError,
+                  threadView,
+                  collapsedUris,
+                });
+              } else {
+                return threadSkeletonTemplate();
+              }
+            })()}
+          </pull-to-refresh>
         </main>
       </div>`,
       root,

@@ -4,6 +4,8 @@ import {
   stubShareSheet,
   disableShareSheet,
   getSharedData,
+  enableStandaloneMode,
+  pullToRefresh,
 } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import { userProfile } from "../../testData.js";
@@ -712,5 +714,33 @@ test.describe("Starter Pack Detail view", () => {
 
     await view.locator('[data-testid="tab-posts"]').click();
     await expect.poll(getScrollY).toBe(postsScrollY);
+  });
+
+  test("should reload members and posts when pulled to refresh", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    setupPack(mockServer);
+    const [memberOne, memberTwo] = setupMembers(mockServer);
+    mockServer.addListMembers(LIST_URI, [memberOne]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    const view = await openPack(page);
+    const handles = view.locator('[data-testid="profile-list-item-handle"]');
+    await expect(handles).toHaveCount(1, { timeout: 10000 });
+
+    mockServer.addListMembers(LIST_URI, [memberOne, memberTwo]);
+    mockServer.addListFeedItems(LIST_URI, [
+      createPost({
+        uri: "at://did:plc:member1/app.bsky.feed.post/p1",
+        text: "A post from a pack member",
+      }),
+    ]);
+    await pullToRefresh(view);
+
+    await expect(handles).toHaveCount(2);
+    await view.locator('[data-testid="tab-posts"]').click();
+    await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(1);
   });
 });

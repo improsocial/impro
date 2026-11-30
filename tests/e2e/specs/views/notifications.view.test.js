@@ -1,5 +1,5 @@
 import { test, expect } from "../../base.js";
-import { login } from "../../helpers.js";
+import { login, enableStandaloneMode, pullToRefresh } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import {
   createLiveStatusView,
@@ -3107,6 +3107,40 @@ test.describe("Notifications view", () => {
     await expect(liveAvatar.locator(".avatar-live")).toBeVisible();
     await expect(
       liveAvatar.locator('[data-testid="live-badge"]'),
+    ).toBeVisible();
+  });
+
+  test("should reload notifications when pulled to refresh", async ({
+    page,
+  }) => {
+    const { likedPosts, notifications } = createPagedLikeNotifications(1);
+    const mockServer = new MockServer();
+    mockServer.addPosts(likedPosts);
+    mockServer.addNotifications(notifications);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/notifications");
+
+    const view = page.locator("#notifications-view");
+    await expect(view.locator(".notification-item")).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    mockServer.notifications.unshift(
+      createNotification({
+        reason: "follow",
+        author: alice,
+        indexedAt: new Date().toISOString(),
+      }),
+    );
+    await pullToRefresh(view);
+
+    await expect(
+      view.locator(
+        '[data-testid="notification-item"][data-teststate="follow"]',
+      ),
     ).toBeVisible();
   });
 });

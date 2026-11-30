@@ -20,6 +20,7 @@ import { knownFollowersSummaryTemplate } from "/js/templates/knownFollowersSumma
 import { showToast } from "/js/toasts.js";
 import "/js/components/container-link.js";
 import "/js/components/infinite-scroll-container.js";
+import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 import { handleTemplate } from "/js/templates/handle.template.js";
 
@@ -223,20 +224,25 @@ export default async function chatRequestsView({
           backButtonFallbackRoute: "/messages",
         })}
         <main class="chat-requests-main">
-          ${(() => {
-            if (requestsStatus.error) {
-              return requestsErrorTemplate({
-                error: requestsStatus.error,
-              });
-            } else if (chatRequests) {
-              return requestsTemplate({
-                requests: chatRequests,
-                hasMore,
-              });
-            } else {
-              return requestSkeletonTemplate();
-            }
-          })()}
+          <pull-to-refresh
+            .onRefresh=${() =>
+              dataLayer.requests.loadConvoRequestList({ reload: true })}
+          >
+            ${(() => {
+              if (requestsStatus.error) {
+                return requestsErrorTemplate({
+                  error: requestsStatus.error,
+                });
+              } else if (chatRequests) {
+                return requestsTemplate({
+                  requests: chatRequests,
+                  hasMore,
+                });
+              } else {
+                return requestSkeletonTemplate();
+              }
+            })()}
+          </pull-to-refresh>
         </main>
       </div>`,
       root,

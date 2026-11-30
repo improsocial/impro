@@ -13,7 +13,7 @@ function isKeyboardOpen() {
   );
 }
 
-function hasTextSelection() {
+export function hasTextSelection() {
   const selection = document.getSelection();
   return selection !== null && !selection.isCollapsed;
 }
@@ -181,8 +181,8 @@ function trackDrag(
 const DEFAULT_DISMISS_THRESHOLD_PX = 75;
 const DEFAULT_FLICK_VELOCITY = 0.5;
 const RESISTANCE_FACTOR = 0.6;
-const SNAP_BACK_MS = 200;
-const SNAP_BACK_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
+export const SNAP_BACK_MS = 200;
+export const SNAP_BACK_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 const DIRECTION_TO_AXIS_SIGN = {
   down: { axis: "y", sign: 1 },

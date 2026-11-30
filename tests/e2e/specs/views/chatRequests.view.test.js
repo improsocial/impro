@@ -1,5 +1,5 @@
 import { test, expect } from "../../base.js";
-import { login } from "../../helpers.js";
+import { login, enableStandaloneMode, pullToRefresh } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import {
   createConvo,
@@ -595,5 +595,31 @@ test.describe("Chat requests view", () => {
 
       await expect(page).toHaveURL(/\/login(\?|$)/, { timeout: 10000 });
     });
+  });
+
+  test("should reload requests when pulled to refresh", async ({ page }) => {
+    const mockServer = new MockServer();
+    const requester = createRequester();
+    const directRequest = createConvo({
+      id: "convo-req-1",
+      otherMember: requester,
+      status: "request",
+    });
+    mockServer.addConvos([directRequest]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/messages/inbox");
+
+    const view = page.locator("#chat-requests-view");
+    await expect(view.locator(".chat-request-item")).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    mockServer.addConvos([createGroupInvite({ requester })]);
+    await pullToRefresh(view);
+
+    await expect(view.locator(".chat-request-item")).toHaveCount(2);
   });
 });
