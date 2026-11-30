@@ -1137,7 +1137,7 @@ test.describe("Profile view", () => {
     await view.locator(".ellipsis-button").click();
 
     const menu = page.locator(".profile-context-menu");
-    await expect(menu.locator("context-menu-item")).toHaveCount(9, {
+    await expect(menu.locator("context-menu-item")).toHaveCount(8, {
       timeout: 5000,
     });
     await expect(
@@ -1148,9 +1148,6 @@ test.describe("Profile view", () => {
     ).toBeVisible();
     await expect(
       menu.locator('[data-testid="menu-action-profile-copy-link"]'),
-    ).toBeVisible();
-    await expect(
-      menu.locator('[data-testid="menu-action-profile-search-posts"]'),
     ).toBeVisible();
     await expect(
       menu.locator('[data-testid="menu-action-profile-mute"]'),
@@ -1341,7 +1338,7 @@ test.describe("Profile view", () => {
     await view.locator(".ellipsis-button").click();
 
     const menu = page.locator(".profile-context-menu");
-    await expect(menu.locator("context-menu-item")).toHaveCount(6, {
+    await expect(menu.locator("context-menu-item")).toHaveCount(5, {
       timeout: 5000,
     });
     await expect(
@@ -1352,9 +1349,6 @@ test.describe("Profile view", () => {
     ).toBeVisible();
     await expect(
       menu.locator('[data-testid="menu-action-profile-add-to-starter-packs"]'),
-    ).toBeVisible();
-    await expect(
-      menu.locator('[data-testid="menu-action-profile-search-posts"]'),
     ).toBeVisible();
     await expect(
       menu.locator('[data-testid="menu-action-profile-mute"]'),
@@ -1488,7 +1482,7 @@ test.describe("Profile view", () => {
     ).toBeVisible({ timeout: 5000 });
   });
 
-  test("should navigate to search page when clicking 'Search posts' on another user's profile", async ({
+  test("should navigate to search page when clicking the search button on another user's profile", async ({
     page,
   }) => {
     const mockServer = new MockServer();
@@ -1503,12 +1497,7 @@ test.describe("Profile view", () => {
       { timeout: 10000 },
     );
 
-    await view.locator(".ellipsis-button").click();
-
-    const menu = page.locator(".profile-context-menu");
-    await menu
-      .locator('[data-testid="menu-action-profile-search-posts"]')
-      .click();
+    await view.locator('[data-testid="profile-search-posts-button"]').click();
 
     await expect(page).toHaveURL(
       /\/search\?q=from%3A%40otheruser\.bsky\.social\+&tab=top/,
@@ -1516,7 +1505,7 @@ test.describe("Profile view", () => {
     );
   });
 
-  test("should navigate to search page when clicking 'Search posts' on own profile", async ({
+  test("should navigate to search page when clicking the search button on own profile", async ({
     page,
   }) => {
     const currentUserProfile = {
@@ -1538,12 +1527,7 @@ test.describe("Profile view", () => {
       { timeout: 10000 },
     );
 
-    await view.locator(".ellipsis-button").click();
-
-    const menu = page.locator(".profile-context-menu");
-    await menu
-      .locator('[data-testid="menu-action-profile-search-posts"]')
-      .click();
+    await view.locator('[data-testid="profile-search-posts-button"]').click();
 
     await expect(page).toHaveURL(
       /\/search\?q=from%3A%40testuser\.bsky\.social\+&tab=top/,
@@ -2733,6 +2717,9 @@ test.describe("Profile view", () => {
       await expect(
         view.locator('[data-testid="chat-button"]'),
       ).not.toBeVisible();
+      await expect(
+        view.locator('[data-testid="profile-search-posts-button"]'),
+      ).toHaveCount(0);
 
       // Open context menu — should only have non-authenticated items
       await view.locator(".ellipsis-button").click();

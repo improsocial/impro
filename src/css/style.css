@@ -1025,14 +1025,15 @@ plugin-slot {
   width: 30px;
 }
 
-.floating-back-button {
+.floating-back-button,
+.floating-search-button {
   position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
   border: none;
   cursor: pointer;
-  background: var(--overlay-color);
+  background: var(--overlay-color-medium);
   color: var(--off-white);
   border-radius: var(--icon-button-border-radius);
   top: 16px;
@@ -1042,8 +1043,14 @@ plugin-slot {
   z-index: var(--floating-back-button-z-index);
 }
 
+.floating-search-button {
+  left: auto;
+  right: 16px;
+}
+
 .back-button app-icon,
-.floating-back-button app-icon {
+.floating-back-button app-icon,
+.floating-search-button app-icon {
   width: 20px;
   height: 20px;
 }
@@ -2015,19 +2022,25 @@ plugin-blob-image .blob-image-fallback {
 }
 
 @media (min-width: 800px) and (max-width: 1199px) {
+  .sidebar > .sidebar-content {
+    padding-left: 14px;
+    padding-right: 14px !important;
+  }
+
   .sidebar-nav-item {
     align-self: center;
     width: 44px;
     height: 44px;
     padding: 0;
     margin-top: 4px;
+    margin-right: 0;
     margin-bottom: 4px;
   }
 
   .sidebar-compose-button {
     align-self: center;
     margin-left: 0;
-    margin-right: 8px;
+    margin-right: 0;
     width: 46px;
     height: 46px;
     padding: 0;
@@ -2171,6 +2184,7 @@ plugin-blob-image .blob-image-fallback {
 @media (min-width: 800px) and (max-width: 1199px) {
   .sidebar-account {
     align-self: center;
+    margin-right: 0;
   }
 
   .sidebar-account-row {

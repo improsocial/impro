@@ -4,7 +4,6 @@ import {
   linkToProfileFollowers,
   linkToProfileFollowing,
   linkToLabelerLikes,
-  linkToSearchPostsByProfile,
 } from "/js/navigation.js";
 import {
   cdnImageUrl,
@@ -244,15 +243,6 @@ function profileContextMenuTemplate({
     ${isAuthenticated
       ? html`
           <context-menu-item-group>
-            <context-menu-item
-              data-testid="menu-action-profile-search-posts"
-              icon="search-line"
-              @click=${() => {
-                router.go(linkToSearchPostsByProfile(profile));
-              }}
-            >
-              Search posts
-            </context-menu-item>
             <context-menu-item
               data-testid="menu-action-profile-add-to-lists"
               icon="checkbox-list-line"

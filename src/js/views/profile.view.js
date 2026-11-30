@@ -26,7 +26,10 @@ import "/js/components/app-icon.js";
 import { feedGeneratorListTemplate } from "/js/templates/feedGeneratorList.template.js";
 import { listListTemplate } from "/js/templates/listList.template.js";
 import { starterPackListTemplate } from "/js/templates/starterPackList.template.js";
-import { linkToStarterPack } from "/js/navigation.js";
+import {
+  linkToStarterPack,
+  linkToSearchPostsByProfile,
+} from "/js/navigation.js";
 import "/js/components/starter-pack-wizard-dialog.js";
 import "/js/components/edit-profile-dialog.js";
 import "/js/components/add-to-lists-dialog.js";
@@ -583,6 +586,17 @@ export default async function profileView({
           <button class="floating-back-button" @click=${() => router.back()}>
             <app-icon icon="arrow-left-line"></app-icon>
           </button>
+          ${isAuthenticated && isLoaded && !profileRequestStatus.error
+            ? html`<button
+                class="floating-search-button"
+                aria-label="Search posts"
+                data-testid="profile-search-posts-button"
+                @click=${() =>
+                  window.router.go(linkToSearchPostsByProfile(profile))}
+              >
+                <app-icon icon="search-line"></app-icon>
+              </button>`
+            : null}
           ${(() => {
             if (profileRequestStatus.error) {
               return profileErrorTemplate({
