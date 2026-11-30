@@ -3857,6 +3857,16 @@ streaming-video.is-paused .gif-play-toggle app-icon {
     );
     --secondary-button-color: var(--nested-surface-color);
   }
+
+  .quoted-post-link:hover > .quoted-post > * {
+    --embed-border-color: color-mix(
+      in srgb,
+      var(--text-color) 12%,
+      var(--quoted-post-hover-color)
+    );
+    --post-border-color: var(--embed-border-color);
+    --avatar-border-color: var(--embed-border-color);
+  }
 }
 
 .quoted-post .quoted-post-link {
