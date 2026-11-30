@@ -26,15 +26,22 @@ function setContentOrRemove(value) {
 const removeElement = { element: (element) => element.remove() };
 
 export function rewritePage(page, preview, pageUrl) {
-  const { type, title, description, image, largeImage } = preview;
+  const { type, pageTitle, title, description, images, card } = preview;
   const extraTags = [
     metaTag("property", "og:url", pageUrl),
     metaTag("property", "og:site_name", APP_NAME),
-    image?.alt ? metaTag("property", "og:image:alt", image.alt) : "",
   ].join("");
-  let rewriter = new HTMLRewriter()
+  const imageTags = images
+    .map(
+      (url) =>
+        metaTag("property", "og:image", url) +
+        metaTag("name", "twitter:image", url),
+    )
+    .join("");
+  return new HTMLRewriter()
     .on("title", {
-      element: (element) => element.setInnerContent(`${title} · ${APP_NAME}`),
+      element: (element) =>
+        element.setInnerContent(`${pageTitle} on ${APP_NAME}`),
     })
     .on('meta[property="og:type"]', {
       element: (element) => {
@@ -46,21 +53,14 @@ export function rewritePage(page, preview, pageUrl) {
       'meta[property="og:title"], meta[name="twitter:title"]',
       setContent(title),
     )
-    .on('meta[property="og:description"]', setContentOrRemove(description));
-  if (image) {
-    rewriter = rewriter
-      .on(
-        'meta[property="og:image"], meta[name="twitter:image"]',
-        setContent(image.url),
-      )
-      .on(
-        'meta[property="og:image:width"], meta[property="og:image:height"]',
-        removeElement,
-      )
-      .on(
-        'meta[name="twitter:card"]',
-        setContent(largeImage ? "summary_large_image" : "summary"),
-      );
-  }
-  return rewriter.transform(page);
+    .on('meta[property="og:description"]', setContentOrRemove(description))
+    .on('meta[property="og:image"]', {
+      element: (element) => element.replace(imageTags, { html: true }),
+    })
+    .on(
+      'meta[name="twitter:image"], meta[property="og:image:width"], meta[property="og:image:height"]',
+      removeElement,
+    )
+    .on('meta[name="twitter:card"]', setContentOrRemove(card))
+    .transform(page);
 }

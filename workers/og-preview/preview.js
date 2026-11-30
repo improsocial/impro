@@ -1,7 +1,17 @@
 const PUBLIC_API_URL = "https://public.api.bsky.app";
-const DESCRIPTION_MAX_LENGTH = 300;
-const HIDDEN_LABELS = new Set(["!hide", "!takedown", "!no-unauthenticated"]);
-const NO_IMAGE_LABELS = new Set(["porn", "sexual", "nudity", "graphic-media"]);
+const HIDE_EMBED_LABELS = new Set([
+  "nudity",
+  "porn",
+  "sexual",
+  "sexual-figurative",
+  "graphic-media",
+  "self-harm",
+  "sensitive",
+]);
+const PROFILE_REQUIRES_AUTH_DESCRIPTION =
+  "This profile requires authentication to view.";
+const POST_REQUIRES_AUTH_DESCRIPTION =
+  "This author has chosen to make their posts visible only to people who are signed in.";
 
 const PREVIEWER_USER_AGENT_PARTS = [
   "bot",
@@ -36,55 +46,94 @@ export function createPublicApiClient({ timeoutMs }) {
   };
 }
 
-function hasLabel(subjects, labelValues) {
+function hiddenByModerators(...subjects) {
   return subjects.some((subject) =>
-    (subject.labels ?? []).some((label) => labelValues.has(label.val)),
+    (subject.labels ?? []).some((label) => !label.neg && label.val === "!hide"),
   );
 }
 
-function clip(text) {
-  const characters = Array.from(text.trim());
-  if (characters.length <= DESCRIPTION_MAX_LENGTH) return characters.join("");
+function requiresAuth(actor) {
+  return (actor.labels ?? []).some(
+    (label) => label.src === actor.did && label.val === "!no-unauthenticated",
+  );
+}
+
+function embedHidden(post) {
   return (
-    characters
-      .slice(0, DESCRIPTION_MAX_LENGTH - 1)
-      .join("")
-      .trimEnd() + "…"
+    (post.labels ?? []).some(
+      (label) => !label.neg && HIDE_EMBED_LABELS.has(label.val),
+    ) ||
+    (post.record?.labels?.values ?? []).some((label) =>
+      HIDE_EMBED_LABELS.has(label.val),
+    )
   );
 }
 
 function displayTitle(actor) {
-  const displayName = actor.displayName?.trim();
-  return displayName ? `${displayName} (@${actor.handle})` : `@${actor.handle}`;
+  return actor.displayName
+    ? `${actor.displayName} (@${actor.handle})`
+    : `@${actor.handle}`;
 }
 
-function embedPicture(embed) {
-  if (!embed) return null;
-  if (embed.images?.length) {
-    return { url: embed.images[0].fullsize, alt: embed.images[0].alt || null };
+function mediaThumbs(media) {
+  if (media.$type === "app.bsky.embed.images#view") {
+    return media.images.map((image) => image.thumb);
   }
-  if (embed.thumbnail) return { url: embed.thumbnail, alt: embed.alt || null };
-  if (embed.external?.thumb) return { url: embed.external.thumb, alt: null };
-  if (embed.media) return embedPicture(embed.media);
-  return null;
+  if (media.$type === "app.bsky.embed.gallery#view") {
+    return media.items
+      .filter(
+        (item) =>
+          item.$type === "app.bsky.embed.gallery#viewImage" && item.thumbnail,
+      )
+      .map((item) => item.thumbnail);
+  }
+  if (media.$type === "app.bsky.embed.video#view" && media.thumbnail) {
+    return [media.thumbnail];
+  }
+  return [];
 }
 
-function avatarPicture(actor) {
-  return actor.avatar ? { url: actor.avatar, alt: null } : null;
+function postThumbs(post) {
+  const embed = post.embed;
+  if (!embed || embedHidden(post)) return [];
+  if (embed.$type === "app.bsky.embed.recordWithMedia#view") {
+    return mediaThumbs(embed.media);
+  }
+  return mediaThumbs(embed);
+}
+
+function avatarThumbnail(avatarUrl) {
+  return avatarUrl.replace(
+    "/img/avatar/plain/",
+    "/img/avatar_thumbnail/plain/",
+  );
 }
 
 async function profilePreview(actor, fetchJson) {
   const profile = await fetchJson("app.bsky.actor.getProfile", { actor });
-  if (!profile || hasLabel([profile], HIDDEN_LABELS)) return null;
-  const picture = hasLabel([profile], NO_IMAGE_LABELS)
-    ? null
-    : avatarPicture(profile);
-  return {
+  if (!profile || hiddenByModerators(profile)) return null;
+  const preview = {
     type: "profile",
+    pageTitle: `@${profile.handle}`,
     title: displayTitle(profile),
-    description: clip(profile.description ?? ""),
-    image: picture,
-    largeImage: false,
+  };
+  if (requiresAuth(profile)) {
+    return {
+      ...preview,
+      description: PROFILE_REQUIRES_AUTH_DESCRIPTION,
+      images: [],
+      card: null,
+    };
+  }
+  return {
+    ...preview,
+    description: profile.description || null,
+    images: profile.banner ? [profile.banner] : [],
+    card: profile.banner
+      ? "summary_large_image"
+      : profile.avatar
+        ? "summary"
+        : null,
   };
 }
 
@@ -95,17 +144,34 @@ async function postPreview(actor, rkey, fetchJson) {
     parentHeight: "0",
   });
   const post = data?.thread?.post;
-  if (!post || hasLabel([post, post.author], HIDDEN_LABELS)) return null;
-  const embeddedPicture = embedPicture(post.embed);
-  const picture = hasLabel([post, post.author], NO_IMAGE_LABELS)
-    ? null
-    : (embeddedPicture ?? avatarPicture(post.author));
-  return {
+  if (!post || hiddenByModerators(post, post.author)) return null;
+  const preview = {
     type: "article",
+    pageTitle: `@${post.author.handle}`,
     title: displayTitle(post.author),
-    description: clip(post.record?.text ?? ""),
-    image: picture,
-    largeImage: !!picture && picture === embeddedPicture,
+  };
+  if (requiresAuth(post.author)) {
+    return {
+      ...preview,
+      description: POST_REQUIRES_AUTH_DESCRIPTION,
+      images: [],
+      card: "summary",
+    };
+  }
+  const thumbs = postThumbs(post);
+  if (thumbs.length > 0) {
+    return {
+      ...preview,
+      description: post.record.text || null,
+      images: thumbs,
+      card: "summary_large_image",
+    };
+  }
+  return {
+    ...preview,
+    description: post.record.text || null,
+    images: post.author.avatar ? [avatarThumbnail(post.author.avatar)] : [],
+    card: "summary",
   };
 }
 

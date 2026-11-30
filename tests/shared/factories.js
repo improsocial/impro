@@ -478,6 +478,7 @@ export function createPost({
   recordEmbed,
   labels,
   authorLabels,
+  recordLabels,
   viewer,
   authorViewer,
   authorStatus,
@@ -507,6 +508,14 @@ export function createPost({
       langs: ["en"],
       ...(reply ? { reply } : {}),
       ...(recordEmbed ? { embed: recordEmbed } : {}),
+      ...(recordLabels
+        ? {
+            labels: {
+              $type: "com.atproto.label.defs#selfLabels",
+              values: recordLabels.map((val) => ({ val })),
+            },
+          }
+        : {}),
     },
     replyCount,
     repostCount,
