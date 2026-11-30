@@ -323,6 +323,8 @@ export function createList({
   uri,
   name,
   creatorHandle,
+  description,
+  avatar = "",
   purpose = "app.bsky.graph.defs#curatelist",
   referenceListOptOut,
 }) {
@@ -341,7 +343,8 @@ export function createList({
     },
     name,
     purpose,
-    avatar: "",
+    ...(description ? { description } : {}),
+    avatar,
     indexedAt: "2025-01-01T00:00:00.000Z",
     labels: [],
     viewer: referenceListOptOut ? { referenceListOptOut } : {},

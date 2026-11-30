@@ -5,8 +5,11 @@ import {
   previewForPath,
 } from "../../../../workers/og-preview/preview.js";
 import {
+  createFeedGenerator,
+  createList,
   createPost,
   createProfile,
+  createStarterPack,
   createThreadViewPost,
 } from "../../../shared/factories.js";
 
@@ -40,6 +43,22 @@ function imagesEmbed(count) {
 
 async function postPreviewOf(post) {
   return previewForPath("/profile/alice.test/post/3abc", postApi(post));
+}
+
+function api(handlers) {
+  return mock.fn(async (method, params) => handlers[method]?.(params) ?? null);
+}
+
+function aliceProfile(options) {
+  return createProfile({ did: DID, handle: "alice.test", ...options });
+}
+
+function creatorApi(profile, method, view) {
+  return api({
+    "app.bsky.actor.getProfile": ({ actor }) =>
+      actor === "alice.test" ? profile : null,
+    [method]: () => view,
+  });
 }
 
 async function profilePreviewOf(profile) {
@@ -361,13 +380,196 @@ describe("og preview", () => {
     });
   });
 
+  describe("feed previews", () => {
+    const feed = createFeedGenerator({
+      uri: `at://${DID}/app.bsky.feed.generator/cats`,
+      displayName: "Cats",
+      creatorHandle: "alice.test",
+      description: "All the cats",
+      avatar: "https://cdn.example/feed-avatar",
+    });
+
+    it("previews a feed with its name, creator and avatar, small", async () => {
+      const fetchJson = creatorApi(
+        aliceProfile(),
+        "app.bsky.feed.getFeedGenerator",
+        {
+          view: feed,
+        },
+      );
+      const preview = await previewForPath(
+        "/profile/alice.test/feed/cats",
+        fetchJson,
+      );
+      assert.deepEqual(preview, {
+        type: "website",
+        pageTitle: "Cats by @alice.test",
+        title: "Cats by @alice.test",
+        description: "All the cats",
+        images: ["https://cdn.example/feed-avatar"],
+        card: "summary",
+      });
+      assert.deepEqual(fetchJson.mock.calls[1].arguments, [
+        "app.bsky.feed.getFeedGenerator",
+        { feed: `at://${DID}/app.bsky.feed.generator/cats` },
+      ]);
+    });
+
+    it("has no picture or card without an avatar", async () => {
+      const fetchJson = creatorApi(
+        aliceProfile(),
+        "app.bsky.feed.getFeedGenerator",
+        {
+          view: { ...feed, avatar: "" },
+        },
+      );
+      const preview = await previewForPath(
+        "/profile/alice.test/feed/cats",
+        fetchJson,
+      );
+      assert.deepEqual(preview.images, []);
+      assert.equal(preview.card, null);
+    });
+
+    it("returns no preview when the creator requires sign-in", async () => {
+      const fetchJson = creatorApi(
+        aliceProfile({ labels: [label("!no-unauthenticated")] }),
+        "app.bsky.feed.getFeedGenerator",
+        { view: feed },
+      );
+      assert.equal(
+        await previewForPath("/profile/alice.test/feed/cats", fetchJson),
+        null,
+      );
+      assert.equal(fetchJson.mock.callCount(), 1);
+    });
+
+    it("returns no preview for a !hide feed", async () => {
+      const fetchJson = creatorApi(
+        aliceProfile(),
+        "app.bsky.feed.getFeedGenerator",
+        {
+          view: {
+            ...feed,
+            labels: [label("!hide", { src: "did:plc:labeler" })],
+          },
+        },
+      );
+      assert.equal(
+        await previewForPath("/profile/alice.test/feed/cats", fetchJson),
+        null,
+      );
+    });
+  });
+
+  describe("list previews", () => {
+    it("previews a list with its name, creator and description", async () => {
+      const list = createList({
+        uri: `at://${DID}/app.bsky.graph.list/friends`,
+        name: "Friends",
+        creatorHandle: "alice.test",
+        description: "My friends",
+      });
+      const fetchJson = creatorApi(aliceProfile(), "app.bsky.graph.getList", {
+        list,
+        items: [],
+      });
+      const preview = await previewForPath(
+        "/profile/alice.test/lists/friends",
+        fetchJson,
+      );
+      assert.deepEqual(preview, {
+        type: "website",
+        pageTitle: "Friends by @alice.test",
+        title: "Friends by @alice.test",
+        description: "My friends",
+        images: [],
+        card: null,
+      });
+      assert.equal(
+        fetchJson.mock.calls[1].arguments[1].list,
+        `at://${DID}/app.bsky.graph.list/friends`,
+      );
+    });
+
+    it("uses the list's avatar, small", async () => {
+      const list = createList({
+        uri: `at://${DID}/app.bsky.graph.list/friends`,
+        name: "Friends",
+        creatorHandle: "alice.test",
+        avatar: "https://cdn.example/list-avatar",
+      });
+      const fetchJson = creatorApi(aliceProfile(), "app.bsky.graph.getList", {
+        list,
+        items: [],
+      });
+      const preview = await previewForPath(
+        "/profile/alice.test/lists/friends",
+        fetchJson,
+      );
+      assert.deepEqual(preview.images, ["https://cdn.example/list-avatar"]);
+      assert.equal(preview.card, "summary");
+    });
+  });
+
+  describe("starter pack previews", () => {
+    const starterPack = createStarterPack({
+      uri: `at://${DID}/app.bsky.graph.starterpack/pack`,
+      name: "Cat people",
+      creatorHandle: "alice.test",
+      description: "Follow these cat people",
+    });
+
+    function starterPackApi(view) {
+      return api({
+        "app.bsky.graph.getStarterPack": ({ starterPack: uri }) =>
+          uri === "at://alice.test/app.bsky.graph.starterpack/pack"
+            ? { starterPack: view }
+            : null,
+      });
+    }
+
+    it("previews a starter pack with its name and description, without a picture", async () => {
+      const preview = await previewForPath(
+        "/profile/alice.test/starter-pack/pack",
+        starterPackApi(starterPack),
+      );
+      assert.deepEqual(preview, {
+        type: "website",
+        pageTitle: "Cat people",
+        title: "Cat people",
+        description: "Follow these cat people",
+        images: [],
+        card: null,
+      });
+    });
+
+    it("returns no preview when the creator requires sign-in", async () => {
+      const view = {
+        ...starterPack,
+        creator: {
+          ...starterPack.creator,
+          labels: [label("!no-unauthenticated")],
+        },
+      };
+      assert.equal(
+        await previewForPath(
+          "/profile/alice.test/starter-pack/pack",
+          starterPackApi(view),
+        ),
+        null,
+      );
+    });
+  });
+
   describe("paths", () => {
     for (const pathname of [
       "/",
       "/search",
       "/profile/alice.test/followers",
       "/profile/alice.test/post/3abc/likes",
-      "/profile/alice.test/feed/whats-hot",
+      "/profile/alice.test/feed/whats-hot/extra",
+      "/profile/alice.test/constructor/x",
     ]) {
       it(`returns no preview for ${pathname} without calling the API`, async () => {
         const fetchJson = mock.fn();

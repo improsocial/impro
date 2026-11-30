@@ -175,6 +175,78 @@ async function postPreview(actor, rkey, fetchJson) {
   };
 }
 
+async function publicCreator(actor, fetchJson) {
+  const profile = await fetchJson("app.bsky.actor.getProfile", { actor });
+  if (!profile || hiddenByModerators(profile) || requiresAuth(profile)) {
+    return null;
+  }
+  return profile;
+}
+
+function creationPreview(view, fallbackName) {
+  const title = `${view.displayName || view.name || fallbackName} by @${view.creator.handle}`;
+  return {
+    type: "website",
+    pageTitle: title,
+    title,
+    description: view.description || null,
+    images: view.avatar ? [view.avatar] : [],
+    card: view.avatar ? "summary" : null,
+  };
+}
+
+async function feedPreview(actor, rkey, fetchJson) {
+  const creator = await publicCreator(actor, fetchJson);
+  if (!creator) return null;
+  const data = await fetchJson("app.bsky.feed.getFeedGenerator", {
+    feed: `at://${creator.did}/app.bsky.feed.generator/${rkey}`,
+  });
+  const view = data?.view;
+  if (!view || hiddenByModerators(view)) return null;
+  return creationPreview(view, "Feed");
+}
+
+async function listPreview(actor, rkey, fetchJson) {
+  const creator = await publicCreator(actor, fetchJson);
+  if (!creator) return null;
+  const data = await fetchJson("app.bsky.graph.getList", {
+    list: `at://${creator.did}/app.bsky.graph.list/${rkey}`,
+    limit: "1",
+  });
+  const view = data?.list;
+  if (!view || hiddenByModerators(view)) return null;
+  return creationPreview(view, "List");
+}
+
+async function starterPackPreview(actor, rkey, fetchJson) {
+  const data = await fetchJson("app.bsky.graph.getStarterPack", {
+    starterPack: `at://${actor}/app.bsky.graph.starterpack/${rkey}`,
+  });
+  const starterPack = data?.starterPack;
+  if (
+    !starterPack ||
+    hiddenByModerators(starterPack, starterPack.creator) ||
+    requiresAuth(starterPack.creator)
+  ) {
+    return null;
+  }
+  return {
+    type: "website",
+    pageTitle: starterPack.record.name,
+    title: starterPack.record.name,
+    description: starterPack.record.description || null,
+    images: [],
+    card: null,
+  };
+}
+
+const RECORD_PREVIEWS = {
+  post: postPreview,
+  feed: feedPreview,
+  lists: listPreview,
+  "starter-pack": starterPackPreview,
+};
+
 export async function previewForPath(pathname, fetchJson) {
   const segments = pathname
     .split("/")
@@ -182,8 +254,8 @@ export async function previewForPath(pathname, fetchJson) {
     .map((segment) => decodeURIComponent(segment));
   if (segments[0] !== "profile") return null;
   if (segments.length === 2) return profilePreview(segments[1], fetchJson);
-  if (segments.length === 4 && segments[2] === "post") {
-    return postPreview(segments[1], segments[3], fetchJson);
+  if (segments.length === 4 && Object.hasOwn(RECORD_PREVIEWS, segments[2])) {
+    return RECORD_PREVIEWS[segments[2]](segments[1], segments[3], fetchJson);
   }
   return null;
 }
