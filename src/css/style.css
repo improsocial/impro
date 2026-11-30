@@ -1990,6 +1990,7 @@ plugin-blob-image .blob-image-fallback {
 
 .sidebar-compose-button {
   display: none;
+  flex-shrink: 0;
   margin-top: 12px;
   margin-left: 10px;
   width: fit-content;
