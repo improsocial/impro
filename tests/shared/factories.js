@@ -477,6 +477,7 @@ export function createPost({
   embed,
   recordEmbed,
   labels,
+  authorLabels,
   viewer,
   authorViewer,
   authorStatus,
@@ -495,7 +496,7 @@ export function createPost({
       ...(loggedOut
         ? {}
         : { viewer: { muted: false, blockedBy: false, ...authorViewer } }),
-      labels: [],
+      labels: authorLabels || [],
       createdAt: "2025-01-01T00:00:00.000Z",
       ...(authorStatus ? { status: authorStatus } : {}),
     },

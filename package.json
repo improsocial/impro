@@ -36,7 +36,8 @@
     "jsdom": "^27.0.0",
     "multiformats": "^14.0.5",
     "prettier": "^3.8.1",
-    "pretty-quick": "^4.2.2"
+    "pretty-quick": "^4.2.2",
+    "wrangler": "^4.169.1"
   },
   "allowScripts": {
     "canvas@3.2.3": true

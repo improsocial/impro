@@ -1,0 +1,22 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "impro-og-preview",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "env": {
+    "production": {
+      "routes": [
+        { "pattern": "impro.social/profile/*", "zone_name": "impro.social" },
+      ],
+    },
+    "dev": {
+      "routes": [
+        {
+          "pattern": "dev.impro.social/profile/*",
+          "zone_name": "impro.social",
+        },
+      ],
+    },
+  },
+}

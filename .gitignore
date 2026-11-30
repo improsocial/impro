@@ -8,3 +8,4 @@ CLAUDE.md
 .claude
 plugins-local/*
 !plugins-local/.gitkeep
+.wrangler
