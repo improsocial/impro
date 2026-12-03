@@ -64,8 +64,13 @@ describe("PluginRenderer:render with fresh roots", () => {
       tag: "plugin-posts-feed",
       attrs: { uris: "at://a" },
     });
+    const blobImage = renderer.createRoot().render({
+      tag: "plugin-blob-image",
+      attrs: { did: "did:plc:abc" },
+    });
     assert(profilesList.renderContext === renderContext);
     assert(postsFeed.renderContext === renderContext);
+    assert(blobImage.renderContext === renderContext);
     const plainDiv = renderer.createRoot().render({ tag: "div" });
     assert.deepEqual(plainDiv.renderContext, undefined);
   });

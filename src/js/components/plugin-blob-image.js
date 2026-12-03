@@ -1,6 +1,6 @@
 import { html, render } from "/js/lib/lit-html.js";
 import { Component } from "/js/components/component.js";
-import { Signal, ReactiveStore, effect } from "/js/signals.js";
+import { Signal, ReactiveStore, effect, untrack } from "/js/signals.js";
 import { buildCdnUrl } from "/js/dataHelpers.js";
 import { isValidDid } from "/js/utils.js";
 
@@ -18,6 +18,10 @@ function isValidCid(cid) {
   return typeof cid === "string" && CID_PATTERN.test(cid);
 }
 
+function isWebDid(did) {
+  return did.startsWith("did:web:");
+}
+
 class PluginBlobImage extends Component {
   static tagName = "plugin-blob-image";
   static get observedAttributes() {
@@ -27,6 +31,10 @@ class PluginBlobImage extends Component {
   connectedCallback() {
     if (this.initialized) return;
     this.initialized = true;
+    if (!this.renderContext) {
+      throw new Error("plugin-blob-image requires a renderContext property");
+    }
+    this.dataLayer = this.renderContext.dataLayer;
     this.state = new ReactiveStore("plugin-blob-image");
     this.state.$did = new Signal.State(this.getAttribute("did"));
     this.state.$cid = new Signal.State(this.getAttribute("cid"));
@@ -40,8 +48,12 @@ class PluginBlobImage extends Component {
         const cdnPrefix = this.state.$cdnPrefix.get();
         const alt = this.state.$alt.get() ?? "";
         const failed = this.state.$failed.get();
+        const isKnownDid =
+          isValidDid(did) &&
+          (!isWebDid(did) ||
+            !!this.dataLayer.derived.$hydratedProfiles.get(did));
         const src =
-          !failed && isValidDid(did) && isValidCid(cid)
+          !failed && isKnownDid && isValidCid(cid)
             ? safeBuildCdnUrl(cdnPrefix, did, cid)
             : null;
         if (src) {
@@ -58,6 +70,16 @@ class PluginBlobImage extends Component {
         }
       }),
     ];
+    this._loadWebDidProfile(this.state.$did.get());
+  }
+
+  _loadWebDidProfile(did) {
+    if (!isValidDid(did) || !isWebDid(did)) return;
+    // Fetch the profile from the appview instead of resolving it directly,
+    // to prevent plugins from sending requests to arbitrary web servers.
+    untrack(() => this.dataLayer.declarative.ensureProfiles([did])).catch(
+      () => {},
+    );
   }
 
   disconnectedCallback() {
@@ -75,6 +97,7 @@ class PluginBlobImage extends Component {
     this.state.$failed.set(false);
     if (name === "did") {
       this.state.$did.set(newValue);
+      this._loadWebDidProfile(newValue);
     } else if (name === "cid") {
       this.state.$cid.set(newValue);
     } else if (name === "cdn-prefix") {

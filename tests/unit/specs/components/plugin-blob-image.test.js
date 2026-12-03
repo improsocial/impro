@@ -1,7 +1,9 @@
-import { describe, it, beforeEach } from "node:test";
+import { describe, it, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import "/js/components/plugin-blob-image.js";
 import { CDN_URL } from "/js/config.js";
+import { makeTestDataLayer, waitFor } from "../../testHelpers.js";
+import { createProfile } from "../../../shared/factories.js";
 
 describe("plugin-blob-image", () => {
   const VALID_CID =
@@ -17,8 +19,12 @@ describe("plugin-blob-image", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
+  let dataLayer;
+  let getProfiles;
+
   function makeElement({ did, cid, alt, cdnPrefix }) {
     const element = document.createElement("plugin-blob-image");
+    element.renderContext = { dataLayer };
     if (did !== undefined) element.setAttribute("did", did);
     if (cid !== undefined) element.setAttribute("cid", cid);
     if (alt !== undefined) element.setAttribute("alt", alt);
@@ -29,6 +35,8 @@ describe("plugin-blob-image", () => {
 
   beforeEach(() => {
     document.body.innerHTML = "";
+    getProfiles = mock.fn(async () => []);
+    dataLayer = makeTestDataLayer({ api: { getProfiles } });
   });
 
   describe("input validation", () => {
@@ -204,6 +212,100 @@ describe("plugin-blob-image", () => {
       element.setAttribute("cid", VALID_CID.replace("bafk", "bafy"));
       await flush();
       assert(element.querySelector("img") !== null);
+    });
+  });
+
+  describe("did:web", () => {
+    const WEB_DID = "did:web:alice.example.com";
+
+    it("renders a did:web the host already has a profile for without a lookup", async () => {
+      dataLayer.dataStore.setDetailedProfile(createProfile({ did: WEB_DID }));
+      const element = makeElement({
+        did: WEB_DID,
+        cid: VALID_CID,
+        alt: ":x:",
+        cdnPrefix: "feed_thumbnail",
+      });
+      await flush();
+      assert(
+        element.querySelector("img").getAttribute("src").includes(WEB_DID),
+      );
+      assert.deepEqual(getProfiles.mock.callCount(), 0);
+    });
+
+    it("checks an unknown did:web with the appview and renders once found", async () => {
+      getProfiles.mock.mockImplementation(async (dids) =>
+        dids.map((did) => createProfile({ did })),
+      );
+      const element = makeElement({
+        did: WEB_DID,
+        cid: VALID_CID,
+        alt: ":x:",
+        cdnPrefix: "feed_thumbnail",
+      });
+      assert(element.querySelector("img") === null);
+      await flush();
+      await waitFor(() => element.querySelector("img") !== null);
+      assert.deepEqual(getProfiles.mock.calls[0].arguments[0], [WEB_DID]);
+      assert(
+        element.querySelector("img").getAttribute("src").includes(WEB_DID),
+      );
+    });
+
+    it("never builds a CDN URL for a did:web the appview doesn't know", async () => {
+      const element = makeElement({
+        did: "did:web:secret-data.evil.example",
+        cid: VALID_CID,
+        alt: ":x:",
+        cdnPrefix: "feed_thumbnail",
+      });
+      await waitFor(() => getProfiles.mock.callCount() === 1);
+      await flush();
+      assert(element.querySelector("img") === null);
+      assert(element.querySelector(".blob-image-fallback") !== null);
+    });
+
+    it("falls back when the appview lookup fails", async () => {
+      getProfiles.mock.mockImplementation(async () => {
+        throw new Error("network down");
+      });
+      const element = makeElement({
+        did: WEB_DID,
+        cid: VALID_CID,
+        alt: ":x:",
+        cdnPrefix: "feed_thumbnail",
+      });
+      await waitFor(() => getProfiles.mock.callCount() === 1);
+      await flush();
+      assert(element.querySelector("img") === null);
+      assert(element.querySelector(".blob-image-fallback") !== null);
+    });
+
+    it("checks a did:web set after mount", async () => {
+      const element = makeElement({
+        did: uniqueDid(),
+        cid: VALID_CID,
+        alt: ":x:",
+        cdnPrefix: "feed_thumbnail",
+      });
+      await flush();
+      assert.deepEqual(getProfiles.mock.callCount(), 0);
+
+      element.setAttribute("did", "did:web:unknown.example");
+      await waitFor(() => getProfiles.mock.callCount() === 1);
+      await flush();
+      assert(element.querySelector("img") === null);
+    });
+
+    it("doesn't look up did:plc", async () => {
+      makeElement({
+        did: uniqueDid(),
+        cid: VALID_CID,
+        alt: ":x:",
+        cdnPrefix: "feed_thumbnail",
+      });
+      await flush();
+      assert.deepEqual(getProfiles.mock.callCount(), 0);
     });
   });
 });

@@ -57,6 +57,7 @@ const ALLOWED_EVENTS = ["click", "change", "input"];
 const HOST_COMPONENT_TAGS = new Set([
   "plugin-profiles-list",
   "plugin-posts-feed",
+  "plugin-blob-image",
 ]);
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
