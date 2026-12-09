@@ -1,4 +1,4 @@
-// signal-polyfill@0.2.2 — https://github.com/proposal-signals/signal-polyfill
+// node_modules/signal-polyfill/dist/index.js
 var __defProp = Object.defineProperty;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField = (obj, key, value) => {
@@ -23,27 +23,13 @@ var __privateMethod = (obj, member, method) => {
   __accessCheck(obj, member, "access private method");
   return method;
 };
-/**
- * @license
- * Copyright Google LLC All Rights Reserved.
- *
- * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://angular.io/license
- */
 function defaultEquals(a, b) {
   return Object.is(a, b);
 }
-/**
- * @license
- * Copyright Google LLC All Rights Reserved.
- *
- * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://angular.io/license
- */
-let activeConsumer = null;
-let inNotificationPhase = false;
-let epoch = 1;
-const SIGNAL = /* @__PURE__ */ Symbol("SIGNAL");
+var activeConsumer = null;
+var inNotificationPhase = false;
+var epoch = 1;
+var SIGNAL = /* @__PURE__ */ Symbol("SIGNAL");
 function setActiveConsumer(consumer) {
   const prev = activeConsumer;
   activeConsumer = consumer;
@@ -55,7 +41,7 @@ function getActiveConsumer() {
 function isInNotificationPhase() {
   return inNotificationPhase;
 }
-const REACTIVE_NODE = {
+var REACTIVE_NODE = {
   version: 0,
   lastCleanEpoch: 0,
   dirty: false,
@@ -228,13 +214,6 @@ function assertProducerNode(node) {
   node.liveConsumerNode ?? (node.liveConsumerNode = []);
   node.liveConsumerIndexOfThis ?? (node.liveConsumerIndexOfThis = []);
 }
-/**
- * @license
- * Copyright Google LLC All Rights Reserved.
- *
- * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://angular.io/license
- */
 function computedGet(node) {
   producerUpdateValueVersion(node);
   producerAccessed(node);
@@ -250,10 +229,10 @@ function createComputed(computation) {
   computed[SIGNAL] = node;
   return computed;
 }
-const UNSET = /* @__PURE__ */ Symbol("UNSET");
-const COMPUTING = /* @__PURE__ */ Symbol("COMPUTING");
-const ERRORED = /* @__PURE__ */ Symbol("ERRORED");
-const COMPUTED_NODE = /* @__PURE__ */ (() => {
+var UNSET = /* @__PURE__ */ Symbol("UNSET");
+var COMPUTING = /* @__PURE__ */ Symbol("COMPUTING");
+var ERRORED = /* @__PURE__ */ Symbol("ERRORED");
+var COMPUTED_NODE = /* @__PURE__ */ (() => {
   return {
     ...REACTIVE_NODE,
     value: UNSET,
@@ -291,27 +270,13 @@ const COMPUTED_NODE = /* @__PURE__ */ (() => {
     }
   };
 })();
-/**
- * @license
- * Copyright Google LLC All Rights Reserved.
- *
- * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://angular.io/license
- */
 function defaultThrowError() {
   throw new Error();
 }
-let throwInvalidWriteToSignalErrorFn = defaultThrowError;
+var throwInvalidWriteToSignalErrorFn = defaultThrowError;
 function throwInvalidWriteToSignalError() {
   throwInvalidWriteToSignalErrorFn();
 }
-/**
- * @license
- * Copyright Google LLC All Rights Reserved.
- *
- * Use of this source code is governed by an MIT-style license that can be
- * found in the LICENSE file at https://angular.io/license
- */
 function createSignal(initialValue) {
   const node = Object.create(SIGNAL_NODE);
   node.value = initialValue;
@@ -335,7 +300,7 @@ function signalSetFn(node, newValue) {
     signalValueChanged(node);
   }
 }
-const SIGNAL_NODE = /* @__PURE__ */ (() => {
+var SIGNAL_NODE = /* @__PURE__ */ (() => {
   return {
     ...REACTIVE_NODE,
     equal: defaultEquals,
@@ -347,23 +312,7 @@ function signalValueChanged(node) {
   producerIncrementEpoch();
   producerNotifyConsumers(node);
 }
-/**
- * @license
- * Copyright 2024 Bloomberg Finance L.P.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-const NODE = Symbol("node");
+var NODE = Symbol("node");
 var Signal;
 ((Signal2) => {
   var _a, _brand, brand_fn, _b, _brand2, brand_fn2;
@@ -400,7 +349,7 @@ var Signal;
     }
   }
   _a = NODE;
-  _brand = new WeakSet();
+  _brand = /* @__PURE__ */ new WeakSet();
   brand_fn = function() {
   };
   Signal2.isState = (s) => typeof s === "object" && __privateIn(_brand, s);
@@ -432,7 +381,7 @@ var Signal;
     }
   }
   _b = NODE;
-  _brand2 = new WeakSet();
+  _brand2 = /* @__PURE__ */ new WeakSet();
   brand_fn2 = function() {
   };
   Signal2.isComputed = (c) => typeof c === "object" && __privateIn(_brand2, c);
@@ -557,10 +506,10 @@ var Signal;
       }
     }
     _a2 = NODE;
-    _brand3 = new WeakSet();
+    _brand3 = /* @__PURE__ */ new WeakSet();
     brand_fn3 = function() {
     };
-    _assertSignals = new WeakSet();
+    _assertSignals = /* @__PURE__ */ new WeakSet();
     assertSignals_fn = function(signals) {
       for (const signal of signals) {
         if (!(0, Signal2.isComputed)(signal) && !(0, Signal2.isState)(signal)) {
@@ -582,3 +531,30 @@ var Signal;
 export {
   Signal
 };
+/*! Bundled license information:
+
+signal-polyfill/dist/index.js:
+  (**
+   * @license
+   * Copyright Google LLC All Rights Reserved.
+   *
+   * Use of this source code is governed by an MIT-style license that can be
+   * found in the LICENSE file at https://angular.io/license
+   *)
+  (**
+   * @license
+   * Copyright 2024 Bloomberg Finance L.P.
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *     http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+*/

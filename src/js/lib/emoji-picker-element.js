@@ -1,5 +1,4 @@
-// v1.30.0 https://github.com/nolanlawson/emoji-picker-element
-
+// node_modules/emoji-picker-element/database.js
 function assertNonEmptyString(str) {
   if (typeof str !== "string" || !str) {
     throw new Error("expected a non-empty string, got: " + str);
@@ -775,6 +774,7 @@ var Database = class {
   }
 };
 
+// node_modules/emoji-picker-element/picker.js
 var allGroups = [
   [-1, "\u2728", "custom"],
   [0, "\u{1F600}", "smileys-emotion"],
@@ -2074,3 +2074,7 @@ function rescueElementPrototype(element) {
 if (!customElements.get("emoji-picker")) {
   customElements.define("emoji-picker", PickerElement);
 }
+export {
+  Database,
+  PickerElement as Picker
+};

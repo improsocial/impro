@@ -6,7 +6,7 @@
     "start": "rm -rf \"${BUILD_DIR:-build}\" && NODE_ENV=development ENVIRONMENT=development eleventy --serve",
     "start:tunnel": "node scripts/dev-tunnel.js",
     "build": "rm -rf \"${BUILD_DIR:-build}\" && NODE_ENV=production eleventy",
-    "bundle:lit-html": "esbuild ./clientLibs/litHtml.js --bundle --format=esm --outfile=src/js/lib/lit-html.js",
+    "vendor": "node scripts/vendor.js",
     "format": "pretty-quick --staged",
     "format:all": "prettier --write .",
     "test": "npm run test:unit",
@@ -23,7 +23,12 @@
   ],
   "license": "0BSD",
   "dependencies": {
-    "lit-html": "3.3.3"
+    "dompurify": "3.4.7",
+    "emoji-picker-element": "1.30.0",
+    "hls.js": "1.6.12",
+    "lit-html": "3.3.3",
+    "marked": "18.0.4",
+    "signal-polyfill": "0.2.2"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.2",
