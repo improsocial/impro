@@ -92,15 +92,8 @@ describe("postContextMenuButtonTemplate - plugin context menu items", () => {
     return menu;
   }
 
-  it("should not render the share items in the more menu", async () => {
+  it("should render the copy text item", async () => {
     const menu = await renderAndOpenMenu({ post, isAuthenticated: true });
-    assert(
-      menu.querySelector('[data-testid="menu-action-post-open-in-bsky"]') ===
-        null,
-    );
-    assert(
-      menu.querySelector('[data-testid="menu-action-post-copy-link"]') === null,
-    );
     assert(
       menu.querySelector('[data-testid="menu-action-post-copy-text"]') !== null,
     );

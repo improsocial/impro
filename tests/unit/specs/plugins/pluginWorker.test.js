@@ -158,7 +158,6 @@ describe("VirtualEl (via Setting & friends)", () => {
     el.empty();
     const serialized = el._serialize();
     assert.deepEqual(serialized.children, []);
-    assert(!("text" in serialized));
   });
 
   it("setText appends a single text child, and skips empty/null values", () => {

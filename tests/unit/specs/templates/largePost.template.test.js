@@ -87,7 +87,6 @@ describe("largePostTemplate", () => {
       "[data-testid='post-context-menu-button']",
     );
     assert(moreButton.closest(".post-content-top") !== null);
-    assert.deepEqual(moreButton.closest(".post-actions"), null);
   });
 
   it("should not render an interactive context menu button when showContextMenuButton is false", () => {

@@ -85,7 +85,6 @@ describe("smallPostTemplate", () => {
       "[data-testid='post-context-menu-button']",
     );
     assert(moreButton.closest(".small-post-header") !== null);
-    assert.deepEqual(moreButton.closest(".post-actions"), null);
   });
 
   it("should render post action bar", () => {

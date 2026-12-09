@@ -643,22 +643,12 @@ test.describe("Search view", () => {
     page,
   }) => {
     const mockServer = new MockServer();
-    const member1 = createProfile({
-      did: "did:plc:member1",
-      handle: "member1.bsky.social",
-    });
-    const member2 = createProfile({
-      did: "did:plc:member2",
-      handle: "member2.bsky.social",
-    });
     mockServer.addSearchStarterPacks([
       createStarterPack({
         uri: "at://did:plc:creator1/app.bsky.graph.starterpack/science",
         name: "Science Folks",
         creatorHandle: "creator1.bsky.social",
         description: "Scientists worth following",
-        list: true,
-        listItemsSample: [member1, member2],
       }),
       createStarterPack({
         uri: "at://did:plc:creator2/app.bsky.graph.starterpack/tech",

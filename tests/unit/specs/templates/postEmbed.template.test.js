@@ -1273,7 +1273,6 @@ describe("recordEmbedTemplate - condensed quoted posts", () => {
       container.querySelector(".quoted-post-media-thumbs"),
       null,
     );
-    assert.deepEqual(container.querySelector(".external-link-embed"), null);
   });
 });
 

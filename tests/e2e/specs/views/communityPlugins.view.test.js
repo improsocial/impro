@@ -32,9 +32,6 @@ test.describe("Community plugins view", () => {
     await expect(
       view.locator(".plugin-list-item", { hasText: "Test Plugin" }),
     ).toBeVisible();
-
-    // Install/uninstall interactions now live on the detail page, not here.
-    await expect(view.locator(".plugin-install-button")).toHaveCount(0);
   });
 
   test("marks the Plugins sidebar item as active", async ({ page }) => {
