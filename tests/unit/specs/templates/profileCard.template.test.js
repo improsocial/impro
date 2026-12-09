@@ -992,81 +992,86 @@ describe("profileCardTemplate - authentication states", () => {
     assert(editProfileCalled);
   });
 
-  it("should render enabled chat button when following and chat is allowed", () => {
+  function renderChatButton({ viewer, associated, profileChatStatus }) {
     const profile = {
       ...mockProfile,
-      viewer: { following: "at://follow", followedBy: false },
+      viewer,
+      ...(associated ? { associated } : {}),
     };
     const result = profileCardTemplate({
       profile,
       isAuthenticated: true,
       isCurrentUser: false,
-      profileChatStatus: { canChat: true },
+      profileChatStatus,
       onClickChat: () => {},
     });
     const container = document.createElement("div");
     render(result, container);
-    const button = container.querySelector("[data-testid='chat-button']");
+    return container.querySelector("[data-testid='chat-button']");
+  }
+
+  it("should render enabled chat button when chat is allowed, regardless of following", () => {
+    const button = renderChatButton({
+      viewer: { following: false, followedBy: false },
+      profileChatStatus: { canChat: true },
+    });
     assert(button !== null);
     assert.deepEqual(button.disabled, false);
   });
 
-  it("should render disabled chat button when following but chat status is not yet loaded", () => {
-    const profile = {
-      ...mockProfile,
-      viewer: { following: "at://follow", followedBy: false },
-    };
-    const result = profileCardTemplate({
-      profile,
-      isAuthenticated: true,
-      isCurrentUser: false,
-      profileChatStatus: null,
-      onClickChat: () => {},
-    });
-    const container = document.createElement("div");
-    render(result, container);
-    const button = container.querySelector("[data-testid='chat-button']");
-    assert(button !== null);
-    assert.deepEqual(button.disabled, true);
-  });
-
-  it("should render disabled chat button when following but chat is not allowed", () => {
-    const profile = {
-      ...mockProfile,
-      viewer: { following: "at://follow", followedBy: false },
-    };
-    const result = profileCardTemplate({
-      profile,
-      isAuthenticated: true,
-      isCurrentUser: false,
-      profileChatStatus: { canChat: false },
-      onClickChat: () => {},
-    });
-    const container = document.createElement("div");
-    render(result, container);
-    const button = container.querySelector("[data-testid='chat-button']");
-    assert(button !== null);
-    assert.deepEqual(button.disabled, true);
-  });
-
-  it("should not render chat button when not following the profile", () => {
-    const profile = {
-      ...mockProfile,
+  it("should render enabled chat button when an existing convo is returned", () => {
+    const button = renderChatButton({
       viewer: { following: false, followedBy: false },
-    };
-    const result = profileCardTemplate({
-      profile,
-      isAuthenticated: true,
-      isCurrentUser: false,
-      profileChatStatus: { canChat: true },
-      onClickChat: () => {},
+      profileChatStatus: { canChat: false, convo: { id: "convo-1" } },
     });
-    const container = document.createElement("div");
-    render(result, container);
-    assert.deepEqual(
-      container.querySelector("[data-testid='chat-button']"),
-      null,
-    );
+    assert(button !== null);
+    assert.deepEqual(button.disabled, false);
+  });
+
+  it("should not render chat button when chat is not allowed, even when following", () => {
+    const button = renderChatButton({
+      viewer: { following: "at://follow", followedBy: false },
+      profileChatStatus: { canChat: false },
+    });
+    assert.deepEqual(button, null);
+  });
+
+  it("should render disabled chat button while loading when the profile allows all incoming chats", () => {
+    const button = renderChatButton({
+      viewer: { following: false, followedBy: false },
+      associated: { chat: { allowIncoming: "all" } },
+      profileChatStatus: null,
+    });
+    assert(button !== null);
+    assert.deepEqual(button.disabled, true);
+  });
+
+  it("should render disabled chat button while loading when the profile follows the viewer", () => {
+    const button = renderChatButton({
+      viewer: { following: false, followedBy: "at://follow" },
+      associated: { chat: { allowIncoming: "following" } },
+      profileChatStatus: null,
+    });
+    assert(button !== null);
+    assert.deepEqual(button.disabled, true);
+  });
+
+  it("should not render chat button while loading when the profile only allows chats from accounts it follows", () => {
+    const button = renderChatButton({
+      viewer: { following: "at://follow", followedBy: false },
+      associated: { chat: { allowIncoming: "following" } },
+      profileChatStatus: null,
+    });
+    assert.deepEqual(button, null);
+  });
+
+  it("should not render chat button while loading when the profile disallows incoming chats", () => {
+    const button = renderChatButton({
+      viewer: { following: false, followedBy: "at://follow" },
+      associated: { chat: { allowIncoming: "none" } },
+      profileChatStatus: null,
+    });
+    assert.deepEqual(button, null);
   });
 
   it("should render stats for non-blocked profile", () => {

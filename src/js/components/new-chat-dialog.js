@@ -7,7 +7,7 @@ import { Signal, ReactiveStore, effect, untrack } from "/js/signals.js";
 import "/js/components/app-icon.js";
 import { profileListTemplate } from "/js/templates/profileList.template.js";
 import { avatarTemplate } from "/js/templates/avatar.template.js";
-import { getDisplayName } from "/js/dataHelpers.js";
+import { canBeMessaged, getDisplayName } from "/js/dataHelpers.js";
 import { classnames, graphemeCount } from "/js/utils.js";
 import { showToast } from "/js/toasts.js";
 import { alertModal } from "/js/modals/alert.modal.js";
@@ -34,21 +34,6 @@ const CREATE_GROUP_ERROR_TOASTS = {
   UserForbidsGroups:
     "One of the selected recipients does not allow group chats.",
 };
-
-function canBeMessaged(profile) {
-  const allowIncoming = profile.associated?.chat?.allowIncoming;
-  switch (allowIncoming) {
-    case "none":
-      return false;
-    case "all":
-      return true;
-    case "following":
-    case undefined:
-      return Boolean(profile.viewer?.followedBy);
-    default:
-      return false;
-  }
-}
 
 function canBeAddedToGroup(profile) {
   const allowGroupInvites = profile.associated?.chat?.allowGroupInvites;

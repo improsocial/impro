@@ -660,6 +660,21 @@ function sanitizeDisplayName(displayName) {
     .trim();
 }
 
+export function canBeMessaged(profile) {
+  const allowIncoming = profile.associated?.chat?.allowIncoming;
+  switch (allowIncoming) {
+    case "none":
+      return false;
+    case "all":
+      return true;
+    case "following":
+    case undefined:
+      return Boolean(profile.viewer?.followedBy);
+    default:
+      return false;
+  }
+}
+
 export function getDisplayName(profile) {
   if (profile.displayName) {
     return sanitizeDisplayName(profile.displayName);

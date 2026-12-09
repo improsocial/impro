@@ -905,19 +905,15 @@ test.describe("Profile view", () => {
     await expect(view.locator('[data-testid="chat-button"]')).not.toBeVisible();
   });
 
-  test("should show enabled chat button for followed users who can be messaged", async ({
+  test("should show enabled chat button for users who can be messaged without following them", async ({
     page,
   }) => {
-    const followedUser = {
-      ...otherUser,
-      viewer: { ...otherUser.viewer, following: "at://follow" },
-    };
     const mockServer = new MockServer();
-    mockServer.addProfile({ ...followedUser, canChat: true });
+    mockServer.addProfile({ ...otherUser, canChat: true });
     await mockServer.setup(page);
 
     await login(page);
-    await page.goto(`/profile/${followedUser.did}`);
+    await page.goto(`/profile/${otherUser.did}`);
 
     const view = page.locator("#profile-view");
     const chatButton = view.locator('[data-testid="chat-button"]');
@@ -925,7 +921,7 @@ test.describe("Profile view", () => {
     await expect(chatButton).toBeEnabled({ timeout: 10000 });
   });
 
-  test("should show disabled chat button for followed users who cannot be messaged", async ({
+  test("should hide chat button for followed users who cannot be messaged", async ({
     page,
   }) => {
     const followedUser = {
@@ -944,26 +940,7 @@ test.describe("Profile view", () => {
       "Other User",
       { timeout: 10000 },
     );
-    const chatButton = view.locator('[data-testid="chat-button"]');
-    await expect(chatButton).toBeVisible({ timeout: 10000 });
-    await expect(chatButton).toBeDisabled();
-  });
-
-  test("should hide chat button for users that are not followed", async ({
-    page,
-  }) => {
-    const mockServer = new MockServer();
-    mockServer.addProfile({ ...otherUser, canChat: true });
-    await mockServer.setup(page);
-
-    await login(page);
-    await page.goto(`/profile/${otherUser.did}`);
-
-    const view = page.locator("#profile-view");
-    await expect(view.locator('[data-testid="profile-name"]')).toContainText(
-      "Other User",
-      { timeout: 10000 },
-    );
+    await page.waitForLoadState("networkidle");
     await expect(view.locator('[data-testid="chat-button"]')).not.toBeVisible();
   });
 
@@ -1833,7 +1810,7 @@ test.describe("Profile view", () => {
       await page.goto(`/profile/${closedUser.did}`);
 
       const view = page.locator("#profile-view");
-      await expect(view.locator('[data-testid="chat-button"]')).toBeVisible({
+      await expect(view.locator('[data-testid="follow-button"]')).toBeVisible({
         timeout: 10000,
       });
       await expect(

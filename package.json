@@ -1,6 +1,6 @@
 {
   "name": "impro",
-  "version": "0.20.244",
+  "version": "0.20.245",
   "type": "module",
   "scripts": {
     "start": "rm -rf \"${BUILD_DIR:-build}\" && NODE_ENV=development ENVIRONMENT=development eleventy --serve",

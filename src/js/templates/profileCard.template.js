@@ -6,6 +6,7 @@ import {
   linkToLabelerLikes,
 } from "/js/navigation.js";
 import {
+  canBeMessaged,
   cdnImageUrl,
   getDisplayName,
   hasValidHandle,
@@ -428,6 +429,7 @@ export function profileCardTemplate({
   const isBlocking = !!profile.viewer?.blocking;
   const isBlockedBy = !!profile.viewer?.blockedBy;
   const canChat = profileChatStatus?.canChat || !!profileChatStatus?.convo;
+  const showChatButton = profileChatStatus ? canChat : canBeMessaged(profile);
   const canSubscribe = canSubscribeToActivity(profile);
   return html`<div class="profile-card">
     <div
@@ -498,7 +500,7 @@ export function profileCardTemplate({
                   })}
                 </button>`
               : ""}
-            ${isFollowing
+            ${showChatButton
               ? html`<button
                   class="rounded-button chat-button"
                   data-testid="chat-button"
