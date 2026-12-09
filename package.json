@@ -23,7 +23,7 @@
   ],
   "license": "0BSD",
   "dependencies": {
-    "dompurify": "3.4.7",
+    "dompurify": "3.5.1",
     "emoji-picker-element": "1.30.0",
     "hls.js": "1.6.12",
     "lit-html": "3.3.3",
