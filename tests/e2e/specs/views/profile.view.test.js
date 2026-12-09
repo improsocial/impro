@@ -2285,6 +2285,48 @@ test.describe("Profile view", () => {
       ).toBeVisible();
     });
 
+    test.describe("Unsubscribing", () => {
+      test.beforeEach(async ({ page }) => {
+        const mockServer = new MockServer();
+        mockServer.addProfile(labelerUser);
+        mockServer.addLabelerViews([labelerView]);
+        mockServer.addLabelerSubscription(labelerUser.did);
+        await mockServer.setup(page);
+
+        await login(page);
+        await page.goto(`/profile/${labelerUser.did}`);
+
+        await page
+          .locator(
+            '#profile-view [data-testid="subscribe-button"][data-teststate="subscribed"]',
+          )
+          .click({ timeout: 10000 });
+      });
+
+      test("should unsubscribe after confirming", async ({ page }) => {
+        await page.locator('[data-testid="modal-confirm-button"]').click();
+
+        await expect(
+          page.locator(
+            '#profile-view [data-testid="subscribe-button"][data-teststate="not-subscribed"]',
+          ),
+        ).toBeVisible();
+      });
+
+      test("should stay subscribed after cancelling", async ({ page }) => {
+        await page.locator('[data-testid="modal-cancel-button"]').click();
+
+        await expect(
+          page.locator('[data-testid="modal-cancel-button"]'),
+        ).not.toBeVisible();
+        await expect(
+          page.locator(
+            '#profile-view [data-testid="subscribe-button"][data-teststate="subscribed"]',
+          ),
+        ).toBeVisible();
+      });
+    });
+
     test("should list configurable labels in the labeler settings tab", async ({
       page,
     }) => {

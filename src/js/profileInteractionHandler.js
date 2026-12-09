@@ -168,8 +168,8 @@ export class ProfileInteractionHandler {
   }
 
   async handleSubscribe(profile, doSubscribe, labelerInfo) {
-    haptics.impactMedium();
     if (doSubscribe) {
+      haptics.impactMedium();
       try {
         await this.dataLayer.mutations.subscribeLabeler(profile, labelerInfo);
         showToast("Subscribed to labeler");
@@ -178,6 +178,15 @@ export class ProfileInteractionHandler {
         showToast("Failed to subscribe to labeler", { style: "error" });
       }
     } else {
+      const confirmed = await confirmModal(
+        `Are you sure you want to unsubscribe from ${getDisplayName(profile)}?`,
+        {
+          title: "Unsubscribe?",
+          confirmButtonText: "Unsubscribe",
+        },
+      );
+      if (!confirmed) return;
+      haptics.impactMedium();
       try {
         await this.dataLayer.mutations.unsubscribeLabeler(profile);
         showToast("Unsubscribed from labeler");
