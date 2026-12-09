@@ -134,31 +134,28 @@ describe("starter-pack-wizard-dialog", () => {
     assert.equal(query(element, "starter-pack-wizard-next").disabled, false);
   });
 
-  it("requires eight people before moving to the feeds step", async () => {
-    const element = createDialog(makeDataLayer({ follows: makeFollows(10) }));
+  it("moves to the feeds step without adding anyone", async () => {
+    const element = createDialog(makeDataLayer({ follows: makeFollows(2) }));
     element.open();
     await goToProfiles(element);
     assert.equal(wizardState(element), "profiles");
-    assert.equal(
-      query(element, "starter-pack-wizard-hint").textContent.trim(),
-      "Add 7 more people to continue",
-    );
-    assert.equal(query(element, "starter-pack-wizard-next").disabled, true);
-
-    await addProfiles(element, 7);
-    assert.equal(query(element, "starter-pack-wizard-hint"), null);
     assert.equal(query(element, "starter-pack-wizard-next").disabled, false);
     assert.equal(query(element, "starter-pack-wizard-count"), null);
-
-    await addProfiles(element, 1);
-    assert.equal(
-      query(element, "starter-pack-wizard-count").textContent.trim(),
-      "9/150",
-    );
 
     query(element, "starter-pack-wizard-next").click();
     await nextFrame();
     assert.equal(wizardState(element), "feeds");
+  });
+
+  it("shows the profile count once someone is added", async () => {
+    const element = createDialog(makeDataLayer({ follows: makeFollows(2) }));
+    element.open();
+    await goToProfiles(element);
+    await addProfiles(element, 1);
+    assert.equal(
+      query(element, "starter-pack-wizard-count").textContent.trim(),
+      "2/150",
+    );
   });
 
   it("keeps the current user locked in the selection", async () => {
@@ -335,8 +332,6 @@ describe("starter-pack-wizard-dialog", () => {
     });
     typeInto(element, "starter-pack-name-input", "Renamed");
     await goToProfiles(element);
-    assert.equal(query(element, "starter-pack-wizard-count"), null);
-    assert.equal(query(element, "starter-pack-wizard-next").disabled, true);
     await addProfiles(element, 4);
     query(element, "starter-pack-wizard-next").click();
     await nextFrame();

@@ -488,6 +488,7 @@ export default async function profileView({
                               <div>You haven't created a starter pack yet!</div>
                               ${createStarterPackButtonTemplate({
                                 label: "Create a starter pack",
+                                showPlusIcon: false,
                                 testId: "starter-pack-create-button",
                                 onClick: () =>
                                   handleCreateStarterPack({ currentUser }),
@@ -498,6 +499,7 @@ export default async function profileView({
                           ? html`<div class="starter-pack-create-footer">
                               ${createStarterPackButtonTemplate({
                                 label: "Create another",
+                                showPlusIcon: true,
                                 testId: "starter-pack-create-another",
                                 onClick: () =>
                                   handleCreateStarterPack({ currentUser }),
@@ -679,12 +681,18 @@ export default async function profileView({
     await loadActorStarterPacks({ reload: true });
   }
 
-  function createStarterPackButtonTemplate({ label, testId, onClick }) {
+  function createStarterPackButtonTemplate({
+    label,
+    showPlusIcon,
+    testId,
+    onClick,
+  }) {
     return html`<button
       class="rounded-button rounded-button-primary starter-pack-create-button"
       data-testid=${testId}
       @click=${onClick}
     >
+      ${showPlusIcon ? html`<app-icon icon="plus-line"></app-icon>` : ""}
       ${label}
     </button>`;
   }

@@ -13032,12 +13032,6 @@ label:has(toggle-switch[disabled]) {
   color: var(--text-color-secondary);
 }
 
-.starter-pack-wizard-hint {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--text-color-muted);
-}
-
 .starter-pack-wizard-next {
   width: 100%;
   padding: 12px;

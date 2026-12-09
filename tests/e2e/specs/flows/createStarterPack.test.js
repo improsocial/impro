@@ -67,7 +67,7 @@ test.describe("Profile → create starter pack flow", () => {
     const nextButton = wizard.locator(
       '[data-testid="starter-pack-wizard-next"]',
     );
-    await expect(nextButton).toBeDisabled();
+    await expect(nextButton).toBeEnabled();
     const allToggles = wizard.locator(
       '[data-testid="starter-pack-profile-toggle"]',
     );

@@ -19,7 +19,6 @@ const MAX_NAME_LENGTH = 50;
 const MAX_DESCRIPTION_LENGTH = 300;
 const MAX_PROFILES = 150;
 const MAX_FEEDS = 3;
-const MIN_PROFILES = 8;
 const MAX_SUMMARY_NAME_LENGTH = 28;
 const DISCOVER_FEED_URI = LOGGED_OUT_FEED_URI;
 
@@ -257,7 +256,6 @@ function wizardFooterTemplate({
   avatars,
   overlapAvatars,
   summary,
-  hint,
   buttonLabel,
   buttonTestState,
   buttonDisabled,
@@ -284,17 +282,7 @@ function wizardFooterTemplate({
       >
         ${avatars}
       </div>
-      <div class="starter-pack-wizard-summary">
-        ${summary}
-        ${hint
-          ? html`<div
-              class="starter-pack-wizard-hint"
-              data-testid="starter-pack-wizard-hint"
-            >
-              ${hint}
-            </div>`
-          : ""}
-      </div>
+      <div class="starter-pack-wizard-summary">${summary}</div>
     </div>
     <button
       class=${classnames(
@@ -370,7 +358,6 @@ function profilesStepTemplate({
       rightItemTemplate,
     });
   }
-  const missing = MIN_PROFILES - profiles.length;
   return {
     header: wizardHeaderTemplate({
       title: "Choose People",
@@ -398,7 +385,7 @@ function profilesStepTemplate({
     footer: wizardFooterTemplate({
       count: profiles.length,
       max: MAX_PROFILES,
-      showCount: profiles.length > MIN_PROFILES,
+      showCount: profiles.length > 1,
       avatars: profiles.slice(0, 6).map(
         (profile) =>
           html`<div class="starter-pack-wizard-avatar">
@@ -411,13 +398,9 @@ function profilesStepTemplate({
       ),
       overlapAvatars: true,
       summary: profilesSummaryText({ profiles, currentUserDid }),
-      hint:
-        missing > 0
-          ? `Add ${missing} more ${missing === 1 ? "person" : "people"} to continue`
-          : null,
       buttonLabel: "Next",
       buttonTestState: "next",
-      buttonDisabled: missing > 0 || saving,
+      buttonDisabled: saving,
       saving: false,
       onNext,
     }),
@@ -561,7 +544,6 @@ function feedsStepTemplate({
       ),
       overlapAvatars: false,
       summary,
-      hint: null,
       buttonLabel: feeds.length === 0 ? "Skip" : "Finish",
       buttonTestState: feeds.length === 0 ? "skip" : "finish",
       buttonDisabled: saving,
@@ -819,7 +801,6 @@ class StarterPackWizardDialog extends Component {
       }
       this._setStep("profiles");
     } else if (step === "profiles") {
-      if (this.state.$profiles.size < MIN_PROFILES) return;
       this._setStep("feeds");
     } else {
       this._submit();
