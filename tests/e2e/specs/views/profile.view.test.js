@@ -233,7 +233,7 @@ test.describe("Profile view", () => {
       displayName: "Long Bio",
       description: [
         "First line",
-        ...Array(30).fill("filler"),
+        ...Array(50).fill("filler"),
         "Last line",
       ].join("\n"),
     });
