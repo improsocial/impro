@@ -557,3 +557,78 @@ describe("postContextMenuButtonTemplate - translate menu action", () => {
     assert.deepEqual(capturedHrefs, []);
   });
 });
+
+describe("postContextMenuButtonTemplate - open in bsky.app", () => {
+  const originalOpen = window.open;
+  let openMock;
+
+  beforeEach(() => {
+    openMock = mock.fn();
+    window.open = openMock;
+  });
+
+  afterEach(() => {
+    window.open = originalOpen;
+    document.body
+      .querySelectorAll("context-menu")
+      .forEach((menu) => menu.remove());
+  });
+
+  function ensurePageVisible() {
+    if (!document.querySelector(".page-visible")) {
+      const pageVisible = document.createElement("div");
+      pageVisible.classList.add("page-visible");
+      document.body.appendChild(pageVisible);
+    }
+  }
+
+  async function clickOpenInBskyMenuItem(targetPost) {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    render(
+      postContextMenuButtonTemplate({
+        post: targetPost,
+        isAuthenticated: true,
+        currentUser: { did: "did:plc:test" },
+        pluginService: { getPostContextMenuItems: async () => [] },
+      }),
+      container,
+    );
+    ensurePageVisible();
+    container.querySelector('[data-testid="post-context-menu-button"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    document.body
+      .querySelector('[data-testid="menu-action-post-open-in-bsky"]')
+      .click();
+    container.remove();
+  }
+
+  it("should open the bsky.app link", async () => {
+    await clickOpenInBskyMenuItem(post);
+    assert.deepEqual(openMock.mock.callCount(), 1);
+    assert.deepEqual(openMock.mock.calls[0].arguments, [
+      "https://bsky.app/profile/testauthor.bsky.social/post/3testpost2k",
+      "_blank",
+    ]);
+  });
+
+  it("should open the bsky.app link by did when the author handle is invalid", async () => {
+    await clickOpenInBskyMenuItem({
+      ...post,
+      author: { ...post.author, handle: "handle.invalid" },
+    });
+    assert.deepEqual(openMock.mock.calls[0].arguments, [
+      "https://bsky.app/profile/did:plc:testauthor123/post/3testpost2k",
+      "_blank",
+    ]);
+  });
+
+  it("should show the item for posts without text", async () => {
+    await clickOpenInBskyMenuItem({
+      ...post,
+      record: { ...post.record, text: "" },
+    });
+    assert.deepEqual(openMock.mock.callCount(), 1);
+  });
+});

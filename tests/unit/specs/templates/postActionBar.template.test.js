@@ -478,43 +478,6 @@ describe("postActionBarTemplate - share menu", () => {
     container.remove();
   });
 
-  it("should open the bsky.app link from the share menu", () => {
-    const container = renderActionBar();
-    const menu = openShareMenu(container);
-    menu.querySelector('[data-testid="menu-action-post-open-in-bsky"]').click();
-    assert.deepEqual(openMock.mock.callCount(), 1);
-    assert.deepEqual(openMock.mock.calls[0].arguments, [
-      "https://bsky.app/profile/testauthor.bsky.social/post/3testpost2k",
-      "_blank",
-    ]);
-    container.remove();
-  });
-
-  it("should open the bsky.app link by did when the author handle is invalid", () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    render(
-      postActionBarTemplate({
-        post: {
-          ...post,
-          author: { ...post.author, handle: "handle.invalid" },
-        },
-        isAuthenticated: true,
-        currentUser: { did: "did:plc:test" },
-        pluginService: { getPostContextMenuItems: async () => [] },
-      }),
-      container,
-    );
-    ensurePageVisible();
-    const menu = openShareMenu(container);
-    menu.querySelector('[data-testid="menu-action-post-open-in-bsky"]').click();
-    assert.deepEqual(openMock.mock.calls[0].arguments, [
-      "https://bsky.app/profile/did:plc:testauthor123/post/3testpost2k",
-      "_blank",
-    ]);
-    container.remove();
-  });
-
   it("should copy the post permalink from the share menu", () => {
     const container = renderActionBar();
     const menu = openShareMenu(container);

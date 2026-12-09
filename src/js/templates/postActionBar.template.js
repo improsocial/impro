@@ -24,15 +24,6 @@ function shareMenuTemplate({ post, onClickDownloadVideo }) {
   const video = getVideoFromPost(post);
   return html`
     <context-menu-item-group>
-      <context-menu-item
-        data-testid="menu-action-post-open-in-bsky"
-        icon="open-line"
-        @click=${() => {
-          window.open(getPermalinkForPost(post), "_blank");
-        }}
-      >
-        Open in bsky.app
-      </context-menu-item>
       ${canShareUrl()
         ? html`
             <context-menu-item

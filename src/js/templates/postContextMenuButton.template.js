@@ -15,6 +15,7 @@ import {
   isThreadRootAuthor,
 } from "/js/dataHelpers.js";
 import { richTextToString } from "/js/facetHelpers.js";
+import { getPermalinkForPost } from "/js/navigation.js";
 import { openContextMenu } from "/js/components/context-menu.js";
 import "/js/components/context-menu-item.js";
 import "/js/components/context-menu-item-group.js";
@@ -82,9 +83,18 @@ function postContextMenuTemplate({
           </context-menu-item-group>
         `
       : null}
-    ${post.record?.text
-      ? html`
-          <context-menu-item-group>
+    <context-menu-item-group>
+      <context-menu-item
+        data-testid="menu-action-post-open-in-bsky"
+        icon="open-line"
+        @click=${() => {
+          window.open(getPermalinkForPost(post), "_blank");
+        }}
+      >
+        Open in bsky.app
+      </context-menu-item>
+      ${post.record?.text
+        ? html`
             <context-menu-item
               data-testid="menu-action-post-translate"
               icon="globe-earth-line"
@@ -109,9 +119,9 @@ function postContextMenuTemplate({
             >
               Copy post text
             </context-menu-item>
-          </context-menu-item-group>
-        `
-      : null}
+          `
+        : null}
+    </context-menu-item-group>
     ${isAuthenticated
       ? html`
           ${enableFeedFeedback
