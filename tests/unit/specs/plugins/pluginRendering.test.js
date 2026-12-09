@@ -1255,6 +1255,42 @@ describe("PluginRenderer:svg", () => {
     assert(!first.hasAttribute("width"));
   });
 
+  it("keeps styles when a patch adds a disallowed style attribute", () => {
+    const { bridge } = makeBridge();
+    const renderer = new PluginRenderer(bridge, "demo");
+    const root = renderer.createRoot();
+    const element = root.render({
+      type: "element",
+      tag: "svg",
+      styles: { "background-color": "red" },
+    });
+    root.render({
+      type: "element",
+      tag: "svg",
+      attrs: { style: {} },
+      styles: { "background-color": "red" },
+    });
+    assert.deepEqual(element.style.getPropertyValue("background-color"), "red");
+  });
+
+  it("keeps styles when a patch drops a disallowed style attribute", () => {
+    const { bridge } = makeBridge();
+    const renderer = new PluginRenderer(bridge, "demo");
+    const root = renderer.createRoot();
+    const element = root.render({
+      type: "element",
+      tag: "svg",
+      attrs: { style: "color: blue" },
+      styles: { "background-color": "red" },
+    });
+    root.render({
+      type: "element",
+      tag: "svg",
+      styles: { "background-color": "red" },
+    });
+    assert.deepEqual(element.style.getPropertyValue("background-color"), "red");
+  });
+
   it("allows <title>, <desc>, and role/aria attributes for a11y", () => {
     const { bridge } = makeBridge();
     const renderer = new PluginRenderer(bridge, "demo");

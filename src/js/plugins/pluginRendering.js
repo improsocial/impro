@@ -683,11 +683,13 @@ export class PluginRenderer {
     const oldAttrs = oldNode.attrs ?? {};
     const newAttrs = newNode.attrs ?? {};
     for (const name of Object.keys(oldAttrs)) {
-      if (!(name in newAttrs)) element.removeAttribute(name);
+      if (!(name in newAttrs) && isAllowedSvgAttr(name)) {
+        element.removeAttribute(name);
+      }
     }
     for (const [name, value] of Object.entries(newAttrs)) {
       if (oldAttrs[name] === value) continue;
-      element.removeAttribute(name);
+      if (isAllowedSvgAttr(name)) element.removeAttribute(name);
       this._setSvgAttr(element, tag, name, value);
     }
     const oldStyles = oldNode.styles ?? {};
