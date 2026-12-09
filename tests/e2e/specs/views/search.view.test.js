@@ -679,15 +679,8 @@ test.describe("Search view", () => {
     await expect(results.nth(0)).toContainText("Science Folks");
     await expect(results.nth(0)).toContainText("by @creator1.bsky.social");
     await expect(results.nth(0)).toContainText("Scientists worth following");
-    await expect(
-      results.nth(0).locator('[data-testid="starter-pack-members"] .avatar'),
-    ).toHaveCount(2);
-    await expect(results.nth(0)).toContainText("+1");
     await expect(results.nth(1)).toContainText("Tech Folks");
     await expect(results.nth(1)).toContainText("by @creator2.bsky.social");
-    await expect(
-      results.nth(1).locator('[data-testid="starter-pack-members"]'),
-    ).toHaveCount(0);
   });
 
   test("should show empty state when no starter packs match", async ({

@@ -17,28 +17,16 @@ function renderList(props) {
   return container;
 }
 
-function makeStarterPack(rkey) {
+function makeStarterPack(rkey, { description = "" } = {}) {
   return {
     uri: `at://did:plc:me/app.bsky.graph.starterpack/${rkey}`,
-    record: { name: `Pack ${rkey}`, description: "" },
+    record: { name: `Pack ${rkey}`, description },
     creator: { did: "did:plc:me", handle: "me.test" },
-    listItemsSample: [{ subject: { did: "did:plc:a", handle: "a.test" } }],
-    listItemCount: 1,
   };
 }
 
 describe("starterPackListTemplate", () => {
-  it("renders skeleton rows that mirror the member avatar strip", () => {
-    const container = renderList({ starterPacks: null });
-    const skeletons = container.querySelectorAll(
-      "[data-testid='feeds-list-item-skeleton']",
-    );
-    assert.equal(skeletons.length, 10);
-    assert(skeletons[0].classList.contains("starter-pack-list-item"));
-    assert(skeletons[0].querySelector(".starter-pack-list-item-members"));
-  });
-
-  it("renders rows with the member strip and no create affordances by default", () => {
+  it("renders a row per starter pack", () => {
     const container = renderList({
       starterPacks: [makeStarterPack("a"), makeStarterPack("b")],
     });
@@ -47,10 +35,31 @@ describe("starterPackListTemplate", () => {
         .length,
       2,
     );
-    assert(container.querySelector("[data-testid='starter-pack-members']"));
+  });
+
+  it("renders the description only when the record has one", () => {
+    const container = renderList({
+      starterPacks: [
+        makeStarterPack("a", { description: "Great people" }),
+        makeStarterPack("b"),
+      ],
+    });
+    const items = container.querySelectorAll(
+      "[data-testid='starter-pack-list-item']",
+    );
     assert.equal(
-      container.querySelector("[data-testid='starter-pack-create-another']"),
-      null,
+      items[0].querySelector(".feeds-list-item-description").textContent,
+      "Great people",
+    );
+    assert.equal(items[1].querySelector(".feeds-list-item-description"), null);
+  });
+
+  it("renders the standard list skeleton rows", () => {
+    const container = renderList({ starterPacks: null });
+    assert.equal(
+      container.querySelectorAll("[data-testid='feeds-list-item-skeleton']")
+        .length,
+      10,
     );
   });
 

@@ -63,6 +63,20 @@ describe("listListTemplate", () => {
     assert.match(creators[1].textContent, /^\s*Moderation list by/);
   });
 
+  it("renders the description only when the list has one", () => {
+    const container = renderList({
+      lists: [makeList({ description: "Very cool" }), makeList()],
+    });
+    const items = container.querySelectorAll(
+      "[data-testid='feeds-list-item-list']",
+    );
+    assert.equal(
+      items[0].querySelector(".feeds-list-item-description").textContent,
+      "Very cool",
+    );
+    assert.equal(items[1].querySelector(".feeds-list-item-description"), null);
+  });
+
   it("shows the load-more spinner when there is a cursor", () => {
     const container = renderList({
       lists: [makeList()],

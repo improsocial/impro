@@ -27,6 +27,10 @@ function listItemTemplate({ list }) {
               @${list.creator.handle}
             </div>`
           : ""}
+        ${list.description
+          ? // prettier-ignore
+            html`<div class="feeds-list-item-description">${list.description}</div>`
+          : ""}
       </div>
     </container-link>
   `;
