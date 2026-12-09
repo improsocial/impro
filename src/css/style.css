@@ -4997,42 +4997,6 @@ image-carousel {
   font-weight: 500;
 }
 
-.convo-item.skeleton {
-  pointer-events: none;
-}
-
-.convo-skeleton-avatar {
-  width: var(--avatar-size-convo);
-  height: var(--avatar-size-convo);
-  border-radius: var(--avatar-border-radius);
-}
-
-.convo-skeleton-name {
-  width: 120px;
-  height: 16px;
-  border-radius: var(--skeleton-border-radius);
-}
-
-.convo-skeleton-time {
-  width: 40px;
-  height: 14px;
-  border-radius: var(--skeleton-border-radius);
-}
-
-.convo-skeleton-handle {
-  width: 90px;
-  height: 12px;
-  border-radius: var(--skeleton-border-radius);
-  margin-top: 4px;
-}
-
-.convo-skeleton-preview {
-  width: 80%;
-  height: 14px;
-  border-radius: var(--skeleton-border-radius);
-  margin-top: 6px;
-}
-
 .chat-requests-main {
   padding: 0;
 }
@@ -5107,16 +5071,6 @@ image-carousel {
   .chat-request-button.reject:hover {
     background-color: var(--generic-border-color);
   }
-}
-
-.chat-request-item.skeleton .chat-request-header {
-  pointer-events: none;
-}
-
-.chat-request-skeleton-button {
-  flex: 1;
-  height: 40px;
-  border-radius: var(--sheet-border-radius);
 }
 
 .chat-detail-main {

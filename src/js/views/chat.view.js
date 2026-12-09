@@ -131,24 +131,9 @@ export default async function chatView({
     `;
   }
 
-  function convoSkeletonTemplate() {
-    return html`<div class="loading-block">
-      ${Array.from({ length: 8 }).map(
-        () => html`
-          <div class="convo-item skeleton">
-            <div class="convo-avatar">
-              <div class="convo-skeleton-avatar skeleton-animate"></div>
-            </div>
-            <div class="convo-content">
-              <div class="convo-header">
-                <div class="convo-skeleton-name skeleton-animate"></div>
-              </div>
-              <div class="convo-skeleton-handle skeleton-animate"></div>
-              <div class="convo-skeleton-preview skeleton-animate"></div>
-            </div>
-          </div>
-        `,
-      )}
+  function convosLoadingTemplate() {
+    return html`<div class="feed-loading-indicator loading-block">
+      <div class="loading-spinner"></div>
     </div>`;
   }
 
@@ -287,7 +272,7 @@ export default async function chatView({
                   loadMoreError,
                 });
               } else {
-                return convoSkeletonTemplate();
+                return convosLoadingTemplate();
               }
             })()}
           </pull-to-refresh>

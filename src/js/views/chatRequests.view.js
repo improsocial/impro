@@ -159,31 +159,9 @@ export default async function chatRequestsView({
     `;
   }
 
-  function requestSkeletonTemplate() {
-    return html`<div class="loading-block">
-      ${Array.from({ length: 3 }).map(
-        () => html`
-          <div class="chat-request-item skeleton">
-            <div class="chat-request-header">
-              <div class="convo-avatar">
-                <div class="convo-skeleton-avatar skeleton-animate"></div>
-              </div>
-              <div class="convo-content">
-                <div class="convo-header">
-                  <div class="convo-skeleton-name skeleton-animate"></div>
-                  <div class="convo-skeleton-time skeleton-animate"></div>
-                </div>
-                <div class="convo-skeleton-handle skeleton-animate"></div>
-                <div class="convo-skeleton-preview skeleton-animate"></div>
-              </div>
-            </div>
-            <div class="chat-request-actions">
-              <div class="chat-request-skeleton-button skeleton-animate"></div>
-              <div class="chat-request-skeleton-button skeleton-animate"></div>
-            </div>
-          </div>
-        `,
-      )}
+  function requestsLoadingTemplate() {
+    return html`<div class="feed-loading-indicator loading-block">
+      <div class="loading-spinner"></div>
     </div>`;
   }
 
@@ -239,7 +217,7 @@ export default async function chatRequestsView({
                   hasMore,
                 });
               } else {
-                return requestSkeletonTemplate();
+                return requestsLoadingTemplate();
               }
             })()}
           </pull-to-refresh>
