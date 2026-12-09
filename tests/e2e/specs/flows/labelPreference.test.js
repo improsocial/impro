@@ -258,6 +258,7 @@ test.describe("Label preference flow", () => {
 
     // Click "Subscribed" to unsubscribe
     await profileView.locator('[data-testid="subscribe-button"]').click();
+    await page.locator('[data-testid="modal-confirm-button"]').click();
 
     // Button should change to not-subscribed state
     await expect(
