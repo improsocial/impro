@@ -34,7 +34,8 @@ import {
 import { chatJoinLinkEmbedTemplate } from "/js/templates/chatJoinLinkEmbed.template.js";
 import {
   parseRecordLink,
-  resolveRecordFromLink,
+  resolveQuotableRecordFromLink,
+  EmbeddingDisabledError,
   buildGifExternal,
   restoreGifFromDraftUri,
   getLinkCardMeta,
@@ -1337,7 +1338,7 @@ class PostComposer extends Component {
     const url = this._getPost(postId)?.quotedRecordUrl;
     if (!url) return;
     try {
-      const record = await resolveRecordFromLink(url, {
+      const record = await resolveQuotableRecordFromLink(url, {
         identityResolver: this.identityResolver,
         dataLayer: this.dataLayer,
       });
@@ -1345,7 +1346,13 @@ class PostComposer extends Component {
       if (this._getPost(postId)?.quotedRecordUrl !== url) return;
       this._updatePost(postId, { quotedRecord: record });
     } catch (error) {
-      console.error("Error loading record embed from link: ", error);
+      if (error instanceof EmbeddingDisabledError) {
+        showToast("This post's author has disabled quote posts", {
+          style: "warning",
+        });
+      } else {
+        console.error("Error loading record embed from link: ", error);
+      }
       const postState = this._getPost(postId);
       if (!postState) return;
       postState.rejectedLinkEmbeds.add(url);
@@ -2421,10 +2428,19 @@ class PostComposer extends Component {
         record = { ...view, $type: "app.bsky.graph.defs#starterPackViewBasic" };
       } else {
         const post = await this.dataLayer.declarative.ensurePost(recordRef.uri);
+        if (post.viewer?.embeddingDisabled) {
+          throw new EmbeddingDisabledError(post.uri);
+        }
         record = createEmbedFromPost(post);
       }
       this._updatePost(postId, { quotedRecord: record });
     } catch (error) {
+      if (error instanceof EmbeddingDisabledError) {
+        showToast("This post's author has disabled quote posts", {
+          style: "warning",
+        });
+        return;
+      }
       console.warn("Failed to restore draft quote", error);
       showToast("Couldn't load this draft's quoted record", {
         style: "warning",

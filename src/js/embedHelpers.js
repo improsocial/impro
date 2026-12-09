@@ -332,21 +332,25 @@ export function parseAltFromGifDescription(description) {
   return { isPreferred: false, alt: description };
 }
 
-export async function resolveRecordFromLink(
-  url,
-  { identityResolver, dataLayer },
-) {
+export class EmbeddingDisabledError extends Error {
+  constructor(postUri) {
+    super(`Quote posts are disabled for ${postUri}`);
+    this.name = "EmbeddingDisabledError";
+  }
+}
+
+async function resolveRecordUriFromLink(url, identityResolver) {
   const parsedLink = parseRecordLink(url);
   if (!parsedLink) {
     throw new Error(`Not a record link: ${url}`);
   }
   const { collection, didOrHandle, rkey } = parsedLink;
   const did = await resolveDidFromHandleOrDid(didOrHandle, identityResolver);
-  const recordUri = `at://${did}/${collection}/${rkey}`;
-  if (collection === "app.bsky.feed.post") {
-    const post = await dataLayer.declarative.ensurePost(recordUri);
-    return createEmbedFromPost(post);
-  } else if (collection === "app.bsky.feed.generator") {
+  return { collection, recordUri: `at://${did}/${collection}/${rkey}` };
+}
+
+async function resolveNonPostRecord(collection, recordUri, dataLayer) {
+  if (collection === "app.bsky.feed.generator") {
     const view = await dataLayer.declarative.ensureFeedGenerator(recordUri);
     return { ...view, $type: "app.bsky.feed.defs#generatorView" };
   } else if (collection === "app.bsky.graph.list") {
@@ -355,4 +359,37 @@ export async function resolveRecordFromLink(
   }
   const view = await dataLayer.declarative.ensureStarterPack(recordUri);
   return { ...view, $type: "app.bsky.graph.defs#starterPackViewBasic" };
+}
+
+export async function resolveRecordFromLink(
+  url,
+  { identityResolver, dataLayer },
+) {
+  const { collection, recordUri } = await resolveRecordUriFromLink(
+    url,
+    identityResolver,
+  );
+  if (collection === "app.bsky.feed.post") {
+    const post = await dataLayer.declarative.ensurePost(recordUri);
+    return createEmbedFromPost(post);
+  }
+  return resolveNonPostRecord(collection, recordUri, dataLayer);
+}
+
+export async function resolveQuotableRecordFromLink(
+  url,
+  { identityResolver, dataLayer },
+) {
+  const { collection, recordUri } = await resolveRecordUriFromLink(
+    url,
+    identityResolver,
+  );
+  if (collection === "app.bsky.feed.post") {
+    const post = await dataLayer.declarative.ensurePost(recordUri);
+    if (post.viewer?.embeddingDisabled) {
+      throw new EmbeddingDisabledError(post.uri);
+    }
+    return createEmbedFromPost(post);
+  }
+  return resolveNonPostRecord(collection, recordUri, dataLayer);
 }

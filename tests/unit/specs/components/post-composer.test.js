@@ -1688,6 +1688,23 @@ describe("post-composer", () => {
       }
     });
 
+    it("rejects a pasted post URL whose author disabled quotes", async () => {
+      const ensurePost = element.dataLayer.declarative.ensurePost;
+      element.dataLayer.declarative.ensurePost = async (uri) => ({
+        ...(await ensurePost(uri)),
+        viewer: { embeddingDisabled: true },
+      });
+      const url = "https://bsky.app/profile/creator1.test/post/3abc";
+      await inputLink(url);
+      assert.deepEqual(element.quotedRecord, null);
+      assert.deepEqual(getFirstPost(element).quotedRecordUrl, null);
+      assert(getFirstPost(element).rejectedLinkEmbeds.has(url));
+      assert.deepEqual(
+        element.querySelector(".post-composer-embed-preview"),
+        null,
+      );
+    });
+
     it("clears the record embed when the preview is closed", async () => {
       await inputLink("https://bsky.app/profile/creator1.test/feed/cool-feed");
       element.handleQuotedEmbedPreviewClose(getFirstPost(element).id);
@@ -4611,6 +4628,24 @@ describe("post-composer", () => {
         getFirstPost(element).quotedRecord.$type,
         "app.bsky.graph.defs#starterPackViewBasic",
       );
+    });
+
+    it("drops a quoted post whose author disabled quotes", async () => {
+      const element = createComposerWithDeclarative({
+        ensurePost: async (uri) => ({
+          uri,
+          cid: "postcid",
+          author: { did: "did:plc:creator1", handle: "creator1.test" },
+          record: { text: "Original post", createdAt: "2025-01-01T00:00:00Z" },
+          indexedAt: "2025-01-01T00:00:00.000Z",
+          labels: [],
+          viewer: { embeddingDisabled: true },
+        }),
+      });
+      await element.restoreFromDraft(
+        makeRecordDraftView("at://did:plc:creator1/app.bsky.feed.post/3abc"),
+      );
+      assert.deepEqual(getFirstPost(element).quotedRecord, null);
     });
 
     it("warns with a toast when the quoted record fails to load", async () => {

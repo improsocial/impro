@@ -6,6 +6,8 @@ import {
   parseAltFromGifDescription,
   parseRecordLink,
   resolveRecordFromLink,
+  resolveQuotableRecordFromLink,
+  EmbeddingDisabledError,
   getFileSlug,
   gifProxyUrl,
   buildGifExternal,
@@ -286,6 +288,66 @@ describe("resolveRecordFromLink", () => {
       thrown = error;
     }
     assert.deepEqual(thrown?.message, "not found");
+  });
+});
+
+describe("resolveQuotableRecordFromLink", () => {
+  function makeDeps({ embeddingDisabled }) {
+    const dataLayer = makeTestDataLayer();
+    stubRecordLinkResolution(dataLayer, {
+      ensurePost: async (uri) => ({
+        uri,
+        cid: "postcid",
+        author: { did: "did:plc:resolved1", handle: "alice.test" },
+        record: { text: "Original post", createdAt: "2025-01-01T00:00:00Z" },
+        indexedAt: "2025-01-01T00:00:00.000Z",
+        labels: [],
+        viewer: { embeddingDisabled },
+      }),
+    });
+    return {
+      identityResolver: { resolveHandle: async () => "did:plc:resolved1" },
+      dataLayer,
+    };
+  }
+
+  it("resolves a quotable post link to a viewRecord embed", async () => {
+    const record = await resolveQuotableRecordFromLink(
+      "https://bsky.app/profile/alice.test/post/3abc",
+      makeDeps({ embeddingDisabled: false }),
+    );
+    assert.deepEqual(record.$type, "app.bsky.embed.record#viewRecord");
+    assert.deepEqual(
+      record.uri,
+      "at://did:plc:resolved1/app.bsky.feed.post/3abc",
+    );
+  });
+
+  it("throws EmbeddingDisabledError when the post has quotes disabled", async () => {
+    await assert.rejects(
+      () =>
+        resolveQuotableRecordFromLink(
+          "https://bsky.app/profile/alice.test/post/3abc",
+          makeDeps({ embeddingDisabled: true }),
+        ),
+      (error) => error instanceof EmbeddingDisabledError,
+    );
+  });
+
+  it("resolves non-post records", async () => {
+    const record = await resolveQuotableRecordFromLink(
+      "https://bsky.app/profile/alice.test/feed/cool-feed",
+      makeDeps({ embeddingDisabled: true }),
+    );
+    assert.deepEqual(record.$type, "app.bsky.feed.defs#generatorView");
+  });
+
+  it("leaves resolveRecordFromLink unaffected by disabled quotes", async () => {
+    const record = await resolveRecordFromLink(
+      "https://bsky.app/profile/alice.test/post/3abc",
+      makeDeps({ embeddingDisabled: true }),
+    );
+    assert.deepEqual(record.$type, "app.bsky.embed.record#viewRecord");
   });
 });
 
