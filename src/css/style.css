@@ -11981,6 +11981,37 @@ label:has(toggle-switch[disabled]) {
   width: 20px;
 }
 
+@media (max-width: 799px) {
+  .membership-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .membership-dialog-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .membership-dialog-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .membership-dialog-rows {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .membership-dialog-loading,
+  .membership-dialog-error {
+    flex: 1;
+    height: auto;
+  }
+}
+
 /* Post Language Dialog */
 
 .post-language-dialog::before {

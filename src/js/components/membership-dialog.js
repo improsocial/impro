@@ -160,7 +160,7 @@ export class MembershipDialog extends Component {
     render(
       html`
         <dialog
-          class="bottom-sheet membership-dialog"
+          class="bottom-sheet bottom-sheet-fullscreen membership-dialog"
           data-testid="${testIdPrefix}-dialog"
           @click=${(event) => {
             if (event.target === event.currentTarget) {
