@@ -2995,7 +2995,7 @@ describe("profile links", () => {
   });
 
   describe("profileLinksFromViews", () => {
-    it("drops insecure, shortened, duplicate and malformed links", () => {
+    it("drops insecure, shortened, duplicate, malformed and non-web links", () => {
       const links = profileLinksFromViews([
         linkView("a", "https://example.com/a", { title: "  A  ", icon: "i" }),
         linkView("b", "http://example.com/b"),
@@ -3003,6 +3003,8 @@ describe("profile links", () => {
         linkView("d", "https://example.com/a"),
         linkView("e", "not a url"),
         linkView("f", "https://example.org"),
+        linkView("g", "javascript:alert(1)%2F%2F@evil.com"),
+        linkView("h", "example.net"),
       ]);
       assert.deepEqual(links, [
         {

@@ -57,7 +57,20 @@ async function fetchResourceServerMetadata(pdsUrl) {
   return await response.json();
 }
 
+function assertHttpsUrl(value, name) {
+  let url = null;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new InvalidAuthUrlError(`Error parsing ${name}`);
+  }
+  if (url.protocol !== "https:") {
+    throw new InvalidAuthUrlError(`${name} protocol must be HTTPS`);
+  }
+}
+
 async function fetchAuthServerMetadata(authServerUrl) {
+  assertHttpsUrl(authServerUrl, "authorization server URL");
   const metadataUrl = new URL(
     "/.well-known/oauth-authorization-server",
     authServerUrl,
@@ -66,7 +79,20 @@ async function fetchAuthServerMetadata(authServerUrl) {
   if (!response.ok) {
     throw new Error("Failed to fetch auth server metadata");
   }
-  return await response.json();
+  const metadata = await response.json();
+  if (metadata.issuer !== authServerUrl) {
+    throw new InvalidAuthUrlError("Authorization server issuer mismatch");
+  }
+  assertHttpsUrl(metadata.authorization_endpoint, "authorization endpoint");
+  assertHttpsUrl(
+    metadata.pushed_authorization_request_endpoint,
+    "PAR endpoint",
+  );
+  assertHttpsUrl(metadata.token_endpoint, "token endpoint");
+  if (metadata.revocation_endpoint) {
+    assertHttpsUrl(metadata.revocation_endpoint, "revocation endpoint");
+  }
+  return metadata;
 }
 
 const CLIENT_ASSERTION_TYPE =
@@ -632,7 +658,7 @@ export class OauthClient {
   }
 
   async getAuthorizationUrl(handle, { scope = "atproto", state = {} } = {}) {
-    const result = await this.identityResolver.resolveEndpoint(handle);
+    const result = await this.identityResolver.resolveVerifiedEndpoint(handle);
     if (!result) {
       throw new HandleNotFoundError("DID not found for handle: " + handle);
     }
@@ -683,15 +709,7 @@ export class OauthClient {
       scope,
       login_hint: handle,
     });
-    let authUrl = null;
-    try {
-      authUrl = new URL(authServerMetadata.authorization_endpoint);
-    } catch (error) {
-      throw new InvalidAuthUrlError("Error parsing authorization URL");
-    }
-    if (authUrl.protocol !== "https:") {
-      throw new InvalidAuthUrlError("Authorization URL protocol must be HTTPS");
-    }
+    const authUrl = new URL(authServerMetadata.authorization_endpoint);
     authUrl.searchParams.set("client_id", this.clientId);
     authUrl.searchParams.set("request_uri", parResponse.request_uri);
     return authUrl.toString();

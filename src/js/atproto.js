@@ -150,7 +150,11 @@ export async function resolveIdentityEndpoint(handleOrDid) {
     const pds = findServiceEndpointInDidDoc(didDoc);
     return pds ? { did: handleOrDid, pds } : null;
   }
-  const result = await resolveIdentity(handleOrDid);
+  return resolveVerifiedEndpoint(handleOrDid);
+}
+
+export async function resolveVerifiedEndpoint(handle) {
+  const result = await resolveIdentity(handle.toLowerCase());
   if (!result) return null;
   const pds = findServiceEndpointInDidDoc(result.didDoc);
   return pds ? { did: result.did, pds } : null;
@@ -229,6 +233,10 @@ export class IdentityResolver {
         return result;
       });
     });
+  }
+
+  resolveVerifiedEndpoint(handle) {
+    return resolveVerifiedEndpoint(handle);
   }
 
   setDidForHandle(handle, did) {

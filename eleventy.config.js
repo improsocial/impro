@@ -3,6 +3,7 @@ import path from "node:path";
 import { isAssetPath } from "./build-support/assetPaths.js";
 import { applyContentHashing } from "./build-support/contentHash.js";
 import { bundleJs } from "./build-support/bundleJs.js";
+import { applyContentSecurityPolicy } from "./build-support/contentSecurityPolicy.js";
 import { watchLocalPlugins } from "./build-support/localPlugins.js";
 
 const BUILD_DIR = process.env.BUILD_DIR || "build";
@@ -67,16 +68,22 @@ export default async function (eleventyConfig) {
 
   // Bundle JS and create content-hashed filenames and module preloads
   eleventyConfig.on("eleventy.after", async ({ dir, results }) => {
-    if (isDev) return;
     const htmlFiles = results
       .map((result) => result.outputPath)
       .filter((outputPath) => outputPath.endsWith(".html"));
-    await bundleJs({ outputDir: dir.output, htmlFiles, cacheSalt: CACHE_SALT });
-    await applyContentHashing({
-      outputDir: dir.output,
-      htmlFiles,
-      cacheSalt: CACHE_SALT,
-    });
+    if (!isDev) {
+      await bundleJs({
+        outputDir: dir.output,
+        htmlFiles,
+        cacheSalt: CACHE_SALT,
+      });
+      await applyContentHashing({
+        outputDir: dir.output,
+        htmlFiles,
+        cacheSalt: CACHE_SALT,
+      });
+    }
+    applyContentSecurityPolicy({ htmlFiles });
   });
 
   return {

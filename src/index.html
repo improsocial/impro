@@ -11,6 +11,16 @@
     <script>
       const bootStateElement = document.getElementById("boot-state");
 
+      window.addEventListener(
+        "error",
+        (event) => {
+          if (event.target.id === "boot-script") {
+            window.bootUi.showError();
+          }
+        },
+        true,
+      );
+
       window.bootUi = {
         // "init" -> "loading" (still booting after 1s) -> "ready" (app
         // finished loading) or "error" (scripts failed to load, bootstrap
@@ -36,12 +46,14 @@
               <div>There was an error loading the app.</div>
               <button
                 class="rounded-button rounded-button-secondary-inverted"
-                onclick="window.location.reload()"
               >
                 Try again
               </button>
             </div>
           `;
+          bootStateElement
+            .querySelector("button")
+            .addEventListener("click", () => window.location.reload());
           bootStateElement.hidden = false;
         },
 
@@ -119,10 +131,6 @@
       });
     </script>
 
-    <script
-      type="module"
-      src="/js/boot.js"
-      onerror="window.bootUi.showError()"
-    ></script>
+    <script type="module" src="/js/boot.js" id="boot-script"></script>
   </body>
 </html>

@@ -1078,16 +1078,19 @@ describe("oauth", () => {
       serviceEndpoint = "https://pds.example.com",
       authorizationServers = [AUTH_SERVER_URL],
       authorizationEndpoint = AUTHORIZE_URL,
+      issuer = AUTH_SERVER_URL,
+      tokenEndpoint = TOKEN_URL,
+      alsoKnownAs = ["at://" + handle],
     } = {}) {
       const authServerMetadata = {
-        issuer: AUTH_SERVER_URL,
+        issuer,
         authorization_endpoint: authorizationEndpoint,
         pushed_authorization_request_endpoint: PAR_URL,
-        token_endpoint: TOKEN_URL,
+        token_endpoint: tokenEndpoint,
       };
       globalThis.fetch.__interceptJson(/resolveHandle/, { did });
       globalThis.fetch.__interceptJson(/plc\.directory/, {
-        alsoKnownAs: ["at://" + handle],
+        alsoKnownAs,
         service: [{ id: "#atproto_pds", serviceEndpoint }],
       });
       // These two are fetched with a URL object, so they need regex matchers.
@@ -1351,6 +1354,86 @@ describe("oauth", () => {
         threw = error;
       }
       assert(threw instanceof InvalidAuthUrlError);
+    });
+
+    async function getAuthorizationUrlError(client, handle) {
+      try {
+        await client.getAuthorizationUrl(handle);
+      } catch (error) {
+        return error;
+      }
+      return null;
+    }
+
+    for (const [label, overrides] of [
+      [
+        "the issuer differs from the authorization server",
+        {
+          issuer: "https://other.example.com",
+        },
+      ],
+      [
+        "the token endpoint is not HTTPS",
+        {
+          tokenEndpoint: "http://auth.example.com/token",
+        },
+      ],
+      [
+        "the authorization server URL is not HTTPS",
+        {
+          authorizationServers: ["http://auth.example.com"],
+          issuer: "http://auth.example.com",
+        },
+      ],
+    ]) {
+      it(`should throw InvalidAuthUrlError and skip PAR when ${label}`, async () => {
+        const client = await buildClient();
+        mockAuthorizationFlow(overrides);
+        const threw = await getAuthorizationUrlError(
+          client,
+          "user.bsky.social",
+        );
+        assert(threw instanceof InvalidAuthUrlError);
+        assert(
+          !globalThis.fetch.calls.some((call) => String(call.url) === PAR_URL),
+        );
+      });
+    }
+
+    it("should resolve the identity from the DID document rather than slingshot", async () => {
+      const client = await buildClient();
+      globalThis.fetch.__interceptJson(/slingshot/, {
+        did: "did:plc:attacker",
+        handle: "user.bsky.social",
+        pds: "https://evil.example.com",
+      });
+      mockAuthorizationFlow();
+      await client.getAuthorizationUrl("user.bsky.social");
+      const { data } = readInFlightEntry();
+      assert.deepEqual(data.did, "did:plc:test");
+      assert.deepEqual(data.serviceEndpoint, "https://pds.example.com");
+      assert(
+        !globalThis.fetch.calls.some((call) =>
+          String(call.url).includes("slingshot"),
+        ),
+      );
+    });
+
+    it("should reject a DID document that doesn't claim the handle", async () => {
+      const client = await buildClient();
+      mockAuthorizationFlow({ alsoKnownAs: ["at://someone-else.example.com"] });
+      const threw = await getAuthorizationUrlError(client, "user.bsky.social");
+      assert(threw !== null);
+      assert(
+        !globalThis.fetch.calls.some((call) => String(call.url) === PAR_URL),
+      );
+    });
+
+    it("should match the DID document's handle case-insensitively", async () => {
+      const client = await buildClient();
+      mockAuthorizationFlow();
+      await client.getAuthorizationUrl("User.Bsky.Social");
+      assert.deepEqual(readInFlightEntry().data.did, "did:plc:test");
     });
   });
 

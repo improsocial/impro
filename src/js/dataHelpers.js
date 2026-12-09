@@ -1617,6 +1617,7 @@ function isInsecureLink(url) {
 }
 
 function isShowableProfileLink(url, seenUrls) {
+  if (!parseWebUrl(url)) return false;
   const normalized = normalizeUrl(url);
   if (
     !normalized ||

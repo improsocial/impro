@@ -1,9 +1,14 @@
 const URL_FUNC_RE =
-  /\b(?:url|image-set|-webkit-image-set|image|cross-fade|element)\s*\(/i;
+  /\b(?:url|src|image-set|-webkit-image-set|image|cross-fade|element)\s*\(/i;
+
+const CSS_STRING_RE = /"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'/g;
 
 export function assertSafeCssValue(property, value) {
   if (URL_FUNC_RE.test(value)) {
     throw new Error(`disallowed url() in ${property}`);
+  }
+  if (value.replace(CSS_STRING_RE, "").includes("\\")) {
+    throw new Error(`disallowed escape in ${property}`);
   }
 }
 
@@ -41,6 +46,9 @@ function walk(rules) {
       throw new Error("@font-face not allowed");
     if (rule instanceof CSSNamespaceRule)
       throw new Error("@namespace not allowed");
+    if (!rule.style && !rule.cssRules && !("nameList" in rule)) {
+      throw new Error(`${rule.constructor.name} not allowed`);
+    }
 
     if (rule.style) {
       for (const prop of rule.style) {

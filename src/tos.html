@@ -24,7 +24,12 @@
         <a href="https://github.com/improsocial/impro/issues">GitHub</a>
       </p>
       <br />
-      <a href="#" onclick="window.history.back()">Go Back</a>
+      <a href="#" id="go-back">Go Back</a>
+      <script>
+        document.getElementById("go-back").addEventListener("click", () => {
+          window.history.back();
+        });
+      </script>
     </main>
   </body>
 </html>

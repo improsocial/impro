@@ -33,6 +33,7 @@ class FakeRule {
 class FakeCSSImportRule extends FakeRule {}
 class FakeCSSFontFaceRule extends FakeRule {}
 class FakeCSSNamespaceRule extends FakeRule {}
+class FakeCSSPropertyRule {}
 
 function parseFakeCss(text) {
   const rules = [];
@@ -47,6 +48,10 @@ function parseFakeCss(text) {
     } else if (text.startsWith("@font-face", index)) {
       const end = text.indexOf("}", index);
       rules.push(new FakeCSSFontFaceRule());
+      index = end + 1;
+    } else if (text.startsWith("@property", index)) {
+      const end = text.indexOf("}", index);
+      rules.push(new FakeCSSPropertyRule());
       index = end + 1;
     } else if (text.startsWith("@namespace", index)) {
       const end = text.indexOf(";", index);
@@ -173,8 +178,20 @@ describe("assertSafeCssValue", () => {
     );
   });
 
-  it("accepts backslashes (author CSS is post-parse serialized)", () => {
+  it("accepts backslashes inside string literals", () => {
     assertSafeCssValue("content", '"\\A"');
+    assertSafeCssValue("--quote", "'\\201C'");
+  });
+
+  it("rejects escapes outside string literals", () => {
+    expectThrow(
+      () => assertSafeCssValue("--bg", "\\75rl(https://evil.test/x)"),
+      "disallowed escape in --bg",
+    );
+    expectThrow(
+      () => assertSafeCssValue("background", 'v\\61r(--bg) "\\A"'),
+      "disallowed escape in background",
+    );
   });
 });
 
@@ -237,6 +254,16 @@ describe("validatePluginCss", () => {
     expectThrow(
       () => validatePluginCss('@namespace svg url("http://example.test");'),
       "@namespace not allowed",
+    );
+  });
+
+  it("rejects at-rules that carry neither declarations nor nested rules", () => {
+    expectThrow(
+      () =>
+        validatePluginCss(
+          "@property --p { syntax: '<url>'; initial-value: url(https://evil.test/x); }",
+        ),
+      "FakeCSSPropertyRule not allowed",
     );
   });
 
