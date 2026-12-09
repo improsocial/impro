@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from "node:test";
+import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import "/js/components/emoji-picker-dialog.js";
 
@@ -61,6 +61,103 @@ describe("emoji-picker-dialog", () => {
           .length,
         1,
       );
+    });
+  });
+
+  describe("EmojiPickerDialog - emoji version", () => {
+    const IPHONE_USER_AGENT =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+    const CHROME_USER_AGENT =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+    const COLOR_EMOJI = [180, 120, 43, 186];
+    const originalUserAgent = Object.getOwnPropertyDescriptor(
+      navigator,
+      "userAgent",
+    );
+    const originalGetContext = window.HTMLCanvasElement.prototype.getContext;
+
+    function setUserAgent(userAgent) {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value: userAgent,
+      });
+    }
+
+    function stubCanvas(renderEmoji) {
+      window.HTMLCanvasElement.prototype.getContext = function () {
+        const canvas = this;
+        const context = {
+          fillStyle: null,
+          text: null,
+          scale() {},
+          fillText(text) {
+            context.text = text;
+          },
+          getImageData() {
+            const pixel = renderEmoji(context.text, context.fillStyle);
+            const data = new Uint8ClampedArray(
+              canvas.width * canvas.height * 4,
+            );
+            for (let i = 0; i < data.length; i++) {
+              data[i] = pixel[i % 4];
+            }
+            return { data };
+          },
+        };
+        return context;
+      };
+    }
+
+    function textColor(fillStyle) {
+      return fillStyle === "#000" ? [0, 0, 0, 120] : [255, 255, 255, 120];
+    }
+
+    function openPicker() {
+      const element = document.createElement("emoji-picker-dialog");
+      connectElement(element);
+      element.open();
+      return getHostDialog().querySelector("emoji-picker");
+    }
+
+    afterEach(() => {
+      window.HTMLCanvasElement.prototype.getContext = originalGetContext;
+      if (originalUserAgent) {
+        Object.defineProperty(navigator, "userAgent", originalUserAgent);
+      } else {
+        delete navigator.userAgent;
+      }
+    });
+
+    it("should set the newest emoji version that renders in color on Apple devices", () => {
+      setUserAgent(IPHONE_USER_AGENT);
+      stubCanvas(() => COLOR_EMOJI);
+      assert.deepEqual(openPicker().getAttribute("emoji-version"), "18");
+    });
+
+    it("should skip versions whose test emoji render as text-colored boxes", () => {
+      setUserAgent(IPHONE_USER_AGENT);
+      stubCanvas((emoji, fillStyle) =>
+        emoji === "🫫" || emoji === "🫪" ? textColor(fillStyle) : COLOR_EMOJI,
+      );
+      assert.deepEqual(openPicker().getAttribute("emoji-version"), "16");
+    });
+
+    it("should leave detection to the picker when no test emoji renders", () => {
+      setUserAgent(IPHONE_USER_AGENT);
+      stubCanvas(() => [0, 0, 0, 0]);
+      assert.deepEqual(openPicker().hasAttribute("emoji-version"), false);
+    });
+
+    it("should leave detection to the picker when canvas is unavailable", () => {
+      setUserAgent(IPHONE_USER_AGENT);
+      window.HTMLCanvasElement.prototype.getContext = () => null;
+      assert.deepEqual(openPicker().hasAttribute("emoji-version"), false);
+    });
+
+    it("should leave detection to the picker on non-Apple browsers", () => {
+      setUserAgent(CHROME_USER_AGENT);
+      stubCanvas(() => COLOR_EMOJI);
+      assert.deepEqual(openPicker().hasAttribute("emoji-version"), false);
     });
   });
 

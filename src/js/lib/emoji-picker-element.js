@@ -1,4 +1,4 @@
-// v1.27.0 https://github.com/nolanlawson/emoji-picker-element
+// v1.30.0 https://github.com/nolanlawson/emoji-picker-element
 
 function assertNonEmptyString(str) {
   if (typeof str !== "string" || !str) {
@@ -795,6 +795,10 @@ function hasZwj(emoji) {
   return emoji.unicode.includes("\u200D");
 }
 var versionsAndTestEmoji = {
+  "\u{1FAEB}": 18,
+  // cracking face
+  "\u{1FAEA}": 17,
+  // distorted face
   "\u{1FAE9}": 16,
   // face with bags under eyes
   "\u{1FAE8}": 15.1,
@@ -820,7 +824,7 @@ var MOST_COMMONLY_USED_EMOJI = [
   "\u{1F60A}",
   "\u{1F612}",
   "\u2764\uFE0F",
-  "\u{1F44D}\uFE0F",
+  "\u{1F44D}",
   "\u{1F60D}",
   "\u{1F602}",
   "\u{1F62D}",
@@ -967,18 +971,40 @@ function calculateTextWidth(node) {
     return range.getBoundingClientRect().width;
   }
 }
+var BASELINE_EMOJI = "\u{1F600}";
 var baselineEmojiWidth;
-function checkZwjSupport(zwjEmojisToCheck, baselineEmoji, emojiToDomNode) {
+var fallbackNode;
+function calculateTextWidthWithFallback(unicode, domNode, baselineEmojiNode) {
+  const result = calculateTextWidth(domNode);
+  if (!result) {
+    if (!fallbackNode) {
+      fallbackNode = baselineEmojiNode.cloneNode(true);
+      const styles = getComputedStyle(baselineEmojiNode);
+      for (const prop of ["font-family", "line-height", "width", "height", "font-size", "display", "align-items", "justify-content"]) {
+        fallbackNode.style.setProperty(prop, styles.getPropertyValue(prop), "important");
+      }
+    }
+    try {
+      document.body.appendChild(fallbackNode);
+      fallbackNode.firstChild.nodeValue = unicode;
+      return calculateTextWidth(fallbackNode);
+    } finally {
+      fallbackNode.remove();
+    }
+  }
+  return result;
+}
+function checkZwjSupport(zwjEmojisToCheck, baselineEmojiNode, emojiToDomNode) {
   let allSupported = true;
   for (const emoji of zwjEmojisToCheck) {
     const domNode = emojiToDomNode(emoji);
     if (!domNode) {
       continue;
     }
-    const emojiWidth = calculateTextWidth(domNode);
     if (typeof baselineEmojiWidth === "undefined") {
-      baselineEmojiWidth = calculateTextWidth(baselineEmoji);
+      baselineEmojiWidth = calculateTextWidthWithFallback(BASELINE_EMOJI, baselineEmojiNode, baselineEmojiNode);
     }
+    const emojiWidth = calculateTextWidthWithFallback(emoji.unicode, domNode, baselineEmojiNode);
     const supported = emojiWidth / 1.8 < baselineEmojiWidth;
     supportedZwjEmojis.set(emoji.unicode, supported);
     if (!supported) {
@@ -1973,11 +1999,13 @@ var PickerElement = class extends HTMLElement {
     this._dbFlush();
   }
   connectedCallback() {
+    rescueElementPrototype(this);
     if (!this._cmp) {
       this._cmp = createRoot(this.shadowRoot, this._ctx);
     }
   }
   disconnectedCallback() {
+    rescueElementPrototype(this);
     qM(() => {
       if (!this.isConnected && this._cmp) {
         this._cmp.$destroy();
@@ -2038,6 +2066,11 @@ for (const prop of PROPS) {
   };
 }
 Object.defineProperties(PickerElement.prototype, definitions);
+function rescueElementPrototype(element) {
+  if (!(element instanceof PickerElement)) {
+    Object.setPrototypeOf(element, customElements.get(element.tagName.toLowerCase()).prototype);
+  }
+}
 if (!customElements.get("emoji-picker")) {
   customElements.define("emoji-picker", PickerElement);
 }

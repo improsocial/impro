@@ -1,5 +1,6 @@
 import { Component } from "/js/components/component.js";
 import { scrollLocks } from "/js/scrollLocks.js";
+import { isIOS, isSafari } from "/js/utils.js";
 
 let loadPickerPromise = null;
 
@@ -11,6 +12,65 @@ function loadPickerComponent() {
     },
   );
   return loadPickerPromise;
+}
+
+const EMOJI_FONT_FAMILY =
+  '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const EMOJI_TEST_CANVAS_SIZE = 16;
+const EMOJI_VERSION_TEST_EMOJI = [
+  ["🫫", 18],
+  ["🫪", 17],
+  ["🫩", 16],
+  ["🫨", 15.1],
+  ["🫠", 14],
+  ["🥲", 13.1],
+  ["🥻", 12.1],
+  ["🥰", 11],
+  ["🤩", 5],
+  ["👱‍♀️", 4],
+  ["🤣", 3],
+  ["👁️‍🗨️", 2],
+  ["😀", 1],
+];
+
+function averageEmojiColor(emoji, color) {
+  const size = EMOJI_TEST_CANVAS_SIZE;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) {
+    return null;
+  }
+  context.textBaseline = "top";
+  context.font = `100px ${EMOJI_FONT_FAMILY}`;
+  context.fillStyle = color;
+  context.scale(size / 100, size / 100);
+  context.fillText(emoji, 0, 0);
+  const pixels = context.getImageData(0, 0, size, size).data;
+  const sums = [0, 0, 0, 0];
+  for (let i = 0; i < pixels.length; i++) {
+    sums[i % 4] += pixels[i];
+  }
+  return sums.map((sum) => Math.round(sum / (size * size))).join(",");
+}
+
+function isColorEmojiSupported(emoji) {
+  const black = averageEmojiColor(emoji, "#000");
+  const white = averageEmojiColor(emoji, "#fff");
+  return black !== null && black === white && !black.startsWith("0,0,0,");
+}
+
+// The built-in emoji picker version detection isn't working on ios safari,
+// so use our own custom method
+function appleEmojiVersion() {
+  if (!isIOS() && !isSafari()) {
+    return null;
+  }
+  const supported = EMOJI_VERSION_TEST_EMOJI.find(([emoji]) =>
+    isColorEmojiSupported(emoji),
+  );
+  return supported ? supported[1] : null;
 }
 
 class EmojiPickerDialog extends Component {
@@ -38,6 +98,10 @@ class EmojiPickerDialog extends Component {
     const dialog = document.createElement("dialog");
     dialog.className = "emoji-picker-dialog-host";
     const picker = document.createElement("emoji-picker");
+    const emojiVersion = appleEmojiVersion();
+    if (emojiVersion !== null) {
+      picker.setAttribute("emoji-version", String(emojiVersion));
+    }
     picker.style.visibility = "hidden";
     dialog.appendChild(picker);
     dialog.addEventListener("emoji-click", this._handleEmojiClick);
