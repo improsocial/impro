@@ -15,6 +15,7 @@ export default {
   version: pkg.version,
   gitCommit: () => execSync("git rev-parse --short=8 HEAD").toString().trim(),
   hostName: process.env.HOST_NAME ?? APP_DEV_HOST,
+  isProductionHost: (process.env.HOST_NAME ?? APP_DEV_HOST) === APP_HOST,
   brand: {
     name: APP_NAME,
     description: APP_DESCRIPTION,

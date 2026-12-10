@@ -1,6 +1,7 @@
 import { EventEmitter, EventTarget } from "/js/eventEmitter.js";
 import { effect, Signal } from "/js/signals.js";
 import { BoundedMap, raf } from "/js/utils.js";
+import { APP_NAME } from "/js/config.js";
 
 const MAX_PAGES = 5;
 
@@ -70,15 +71,24 @@ export function pageEffect(root, callback, options) {
   onPageShow(root, () => effect(callback, options));
 }
 
-const APP_TITLE = document.title;
+const APP_TITLE = APP_NAME;
 
 export function bindPageTitle(root, callback, options) {
-  const titleCb = () => {
-    const res = callback();
-    document.title = res ? `${res} — ${APP_TITLE}` : APP_TITLE;
-  };
+  bindDocumentTitle(
+    root,
+    () => {
+      const res = callback();
+      return res ? `${res} — ${APP_TITLE}` : APP_TITLE;
+    },
+    options,
+  );
+}
+
+export function bindDocumentTitle(root, callback, options) {
   onPageShow(root, () => {
-    const dispose = effect(titleCb, options);
+    const dispose = effect(() => {
+      document.title = callback();
+    }, options);
     return () => {
       dispose();
       document.title = APP_TITLE;

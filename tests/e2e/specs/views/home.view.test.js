@@ -1,6 +1,7 @@
 import { test, expect } from "../../base.js";
 import { enableStandaloneMode, login, pullToRefresh } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
+import { APP_FULL_NAME, APP_NAME } from "../../../../src/js/config.js";
 import {
   createFeedGenerator,
   createList,
@@ -43,6 +44,18 @@ test.describe("Home view", () => {
     await expect(view).toContainText("Hello from the timeline");
     await expect(view).toContainText("Another timeline post");
     await expect(view.locator('[data-testid="welcome-card"]')).toHaveCount(0);
+  });
+
+  test("should title the page after the selected feed", async ({ page }) => {
+    const mockServer = new MockServer();
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/");
+
+    await expect(page).toHaveTitle(`Following — ${APP_NAME}`, {
+      timeout: 10000,
+    });
   });
 
   // The home header row (and its spinner) is only visible on mobile widths;
@@ -824,6 +837,23 @@ test.describe("Home view", () => {
   test.describe("Logged-out behavior", () => {
     const discoverFeedUri =
       "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot";
+
+    test("should use the full app name as the page title", async ({ page }) => {
+      const mockServer = new MockServer();
+      mockServer.addFeedGenerators([
+        createFeedGenerator({
+          uri: discoverFeedUri,
+          displayName: "Discover",
+          creatorHandle: "bsky.app",
+        }),
+      ]);
+      await mockServer.setup(page);
+
+      await page.goto("/");
+
+      await expect(page.locator("#home-view")).toBeVisible({ timeout: 10000 });
+      await expect(page).toHaveTitle(APP_FULL_NAME);
+    });
 
     test("should show discover/public feed instead of following feed", async ({
       page,

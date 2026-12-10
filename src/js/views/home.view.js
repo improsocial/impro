@@ -9,6 +9,7 @@ import "/js/components/tab-bar.js";
 import { PostSeenObserver } from "/js/postSeenObserver.js";
 import {
   APP_NAME,
+  APP_FULL_NAME,
   FEED_PAGE_SIZE,
   FOLLOWING_FEED_URI,
   LOGGED_OUT_FEED_URI,
@@ -17,6 +18,7 @@ import {
   bindToPage,
   pageEffect,
   bindPageTitle,
+  bindDocumentTitle,
   onPageShow,
   onPageHide,
 } from "/js/router.js";
@@ -224,9 +226,13 @@ export default async function homeView({
     return pinnedItems.find((item) => item.uri === currentFeedUri);
   });
 
-  bindPageTitle(root, () => {
-    return $currentPinnedItem.get()?.displayName ?? null;
-  });
+  if (isAuthenticated) {
+    bindPageTitle(root, () => {
+      return $currentPinnedItem.get()?.displayName ?? null;
+    });
+  } else {
+    bindDocumentTitle(root, () => APP_FULL_NAME);
+  }
 
   let materializeIdleHandle = null;
 
