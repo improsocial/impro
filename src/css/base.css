@@ -275,6 +275,7 @@ html {
   --rich-text-emoji-scale: 1.85;
   --hair: 1px;
   --chat-detail-header-height: 56px;
+  --profile-action-button-size: 34px;
   --footer-height: 55px;
   --tab-bar-height: 50px;
   --post-thread-reply-prompt-height: 50px;

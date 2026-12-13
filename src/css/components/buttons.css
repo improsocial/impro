@@ -177,8 +177,6 @@
 }
 
 .back-button,
-.floating-back-button,
-.floating-search-button,
 .menu-button,
 .inbox-button,
 .feeds-button,
@@ -189,6 +187,8 @@
 
 .floating-back-button,
 .floating-search-button {
+  width: var(--profile-action-button-size);
+  height: var(--profile-action-button-size);
   position: absolute;
   top: 16px;
   left: 16px;

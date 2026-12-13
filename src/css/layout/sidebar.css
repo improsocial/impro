@@ -134,7 +134,6 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
-  --profile-action-button-size: 34px;
 }
 
 .sidebar-profile-top .rounded-button {
