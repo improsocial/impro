@@ -433,7 +433,6 @@ export default async function listDetailView({
                       hasMore: hasMoreMembers,
                       onLoadMore: () => loadMembers(),
                       emptyMessage: "This list has no members.",
-                      showEndMessage: true,
                       isAuthenticated,
                       currentUserDid: currentUser?.did ?? null,
                       profileInteractionHandler,

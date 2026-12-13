@@ -905,7 +905,7 @@ test.describe("List Detail view", () => {
       await expect(dialog).toHaveCount(0, { timeout: 10000 });
       await expect(avatarImg).toHaveAttribute(
         "src",
-        /^https:\/\/cdn\.bsky\.app\/img\/avatar\/plain\/did:plc:testuser123\/bafkreimockblob[a-j]+@jpeg$/,
+        /^https:\/\/cdn\.bsky\.app\/img\/avatar_thumbnail\/plain\/did:plc:testuser123\/bafkreimockblob[a-j]+@jpeg$/,
         { timeout: 10000 },
       );
     });

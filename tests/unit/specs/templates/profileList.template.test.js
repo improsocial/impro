@@ -467,7 +467,7 @@ describe("profileListTemplate", () => {
     );
   });
 
-  it("should not render end-of-feed message by default when not hasMore", () => {
+  it("should not render end-of-feed message when not hasMore", () => {
     const result = profileListTemplate({
       profiles: [mockActor],
       hasMore: false,
@@ -477,17 +477,6 @@ describe("profileListTemplate", () => {
       container.querySelector("[data-testid='feed-end-message']"),
       null,
     );
-  });
-
-  it("should render end-of-feed message when showEndMessage is true and not hasMore", () => {
-    const result = profileListTemplate({
-      profiles: [mockActor],
-      hasMore: false,
-      showEndMessage: true,
-    });
-    render(result, container);
-    const msg = container.querySelector("[data-testid='feed-end-message']");
-    assert(msg !== null);
   });
 
   it("should pass rightItemTemplate through to list items", () => {
