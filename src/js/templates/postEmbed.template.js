@@ -79,7 +79,7 @@ function notFoundQuoteTemplate() {
     class="quoted-post missing-quote-indicator embed-card"
     data-testid="not-found-quote"
   >
-    <app-icon icon="info-circle-line"></app-icon> Deleted
+    <app-icon icon="info-circle-line"></app-icon> Post not found
   </div>`;
 }
 

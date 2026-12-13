@@ -24,7 +24,11 @@ import {
 } from "/js/dataHelpers.js";
 import { unique } from "/js/utils.js";
 import { SignalMap, ComputedMap, ReactiveStore } from "/js/signals.js";
-import { ApiError, isRecordNotFoundError } from "/js/api.js";
+import {
+  ApiError,
+  isRecordNotFoundError,
+  isRepoNotFoundError,
+} from "/js/api.js";
 import { FOLLOWING_FEED_URI, BSKY_FEED_OWNER_DIDS } from "/js/config.js";
 
 const CONVO_LOG_SYSTEM_MESSAGE_TYPES = new Set([
@@ -699,7 +703,7 @@ export class Requests {
     results.forEach((result, index) => {
       if (result.status === "fulfilled") return;
       const error = result.reason;
-      if (isRecordNotFoundError(error)) {
+      if (isRecordNotFoundError(error) || isRepoNotFoundError(error)) {
         const uri = missingPostUris[index];
         this.dataStore.$unavailablePosts.set(uri, createUnavailablePost(uri));
       }
