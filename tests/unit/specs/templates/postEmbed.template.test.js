@@ -1302,6 +1302,27 @@ describe("postEmbedTemplate - record embeds", () => {
     assert(card.textContent.includes("@creator.bsky.social"));
   });
 
+  it("labels a list embed by its purpose rather than as a feed", () => {
+    const listRecord = {
+      $type: "app.bsky.graph.defs#listView",
+      uri: "at://did:plc:creator/app.bsky.graph.list/cool-list",
+      cid: "listcid",
+      name: "Cool List",
+      creator: { did: "did:plc:creator", handle: "creator.bsky.social" },
+    };
+    const curateSubtitle = renderEmbed({
+      $type: "app.bsky.embed.record#view",
+      record: { ...listRecord, purpose: "app.bsky.graph.defs#curatelist" },
+    }).querySelector(".list-embed-subtitle").textContent;
+    const modSubtitle = renderEmbed({
+      $type: "app.bsky.embed.record#view",
+      record: { ...listRecord, purpose: "app.bsky.graph.defs#modlist" },
+    }).querySelector(".list-embed-subtitle").textContent;
+    assert(!curateSubtitle.includes("Feed"));
+    assert(curateSubtitle.includes("List by"));
+    assert(modSubtitle.includes("Moderation list by"));
+  });
+
   it("renders a starter pack embed", () => {
     const container = renderEmbed({
       $type: "app.bsky.embed.record#view",

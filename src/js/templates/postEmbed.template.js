@@ -5,6 +5,7 @@ import {
   getRKey,
   doHideAuthorOnUnauthenticated,
   getModerationWarningLabelName,
+  isModerationList,
   parseYouTubeVideoFromUrl,
   galleryItemsToImages,
 } from "/js/dataHelpers.js";
@@ -23,7 +24,7 @@ import {
   linkToPost,
   linkToFeed,
   linkToStarterPack,
-  getPermalinkForList,
+  linkToList,
 } from "/js/navigation.js";
 import { moderationWarningTemplate } from "/js/templates/moderationWarning.template.js";
 import "/js/components/container-link.js";
@@ -669,16 +670,15 @@ function listTemplate({ list }) {
     ? cdnImageUrl(avatarThumbnailUrl(list.avatar))
     : LIST_AVATAR_FALLBACK_URL;
   return html`<div class="list-embed embed-card">
-    <a
-      href="${getPermalinkForList(list)}"
-      target="_blank"
-      @click=${(e) => e.stopPropagation()}
-    >
+    <a href="${linkToList(list)}">
       <div class="list-embed-content">
         <img class="list-avatar" src="${avatarUrl}" alt=${list.name} />
         <div class="list-embed-text">
           <div class="list-embed-title">${list.name}</div>
-          <div class="list-embed-subtitle">Feed by @${list.creator.handle}</div>
+          <div class="list-embed-subtitle">
+            ${isModerationList(list) ? "Moderation list" : "List"} by
+            @${list.creator.handle}
+          </div>
         </div>
       </div>
     </a>
