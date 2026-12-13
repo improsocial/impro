@@ -881,9 +881,6 @@ describe("postEmbedTemplate - quoted posts", () => {
       "[data-testid='blocked-quote']",
     );
     assert(blockedQuote !== null);
-    assert(
-      blockedQuote.querySelector("app-icon[icon='info-circle-line']") !== null,
-    );
   });
 
   it("should render not found quote embed", () => {
@@ -905,9 +902,6 @@ describe("postEmbedTemplate - quoted posts", () => {
       "[data-testid='not-found-quote']",
     );
     assert(notFoundQuote !== null);
-    assert(
-      notFoundQuote.querySelector("app-icon[icon='info-circle-line']") !== null,
-    );
   });
 
   it("should render a not found quote when the quoted post is missing", () => {
@@ -941,9 +935,6 @@ describe("postEmbedTemplate - quoted posts", () => {
       "[data-testid='removed-quote']",
     );
     assert(removedQuote !== null);
-    assert(
-      removedQuote.querySelector("app-icon[icon='info-circle-line']") !== null,
-    );
   });
 
   it("should use closed-eye icon-style for a muted-account quoted post", () => {

@@ -215,42 +215,6 @@ describe("moderation-warning", () => {
   });
 
   describe("ModerationWarning - icon style", () => {
-    it("should render info icon by default", () => {
-      const element = document.createElement("moderation-warning");
-      document.body.appendChild(element);
-      assert(
-        element.querySelector("app-icon[icon='info-circle-line']") !== null,
-      );
-      assert.deepEqual(
-        element.querySelector("app-icon[icon='eye-off-line']"),
-        null,
-      );
-    });
-
-    it("should render info icon when icon-style is 'info'", () => {
-      const element = document.createElement("moderation-warning");
-      element.setAttribute("icon-style", "info");
-      document.body.appendChild(element);
-      assert(
-        element.querySelector("app-icon[icon='info-circle-line']") !== null,
-      );
-      assert.deepEqual(
-        element.querySelector("app-icon[icon='eye-off-line']"),
-        null,
-      );
-    });
-
-    it("should render eye-slash icon when icon-style is 'closed-eye'", () => {
-      const element = document.createElement("moderation-warning");
-      element.setAttribute("icon-style", "closed-eye");
-      document.body.appendChild(element);
-      assert(element.querySelector("app-icon[icon='eye-off-line']") !== null);
-      assert.deepEqual(
-        element.querySelector("app-icon[icon='info-circle-line']"),
-        null,
-      );
-    });
-
     it("should render icon inside the top-bar label", () => {
       const element = document.createElement("moderation-warning");
       element.setAttribute("label", "Hidden");

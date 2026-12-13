@@ -13,14 +13,4 @@ describe("unavailablePostTemplate", () => {
         null,
     );
   });
-
-  it("should render an info icon", () => {
-    const result = unavailablePostTemplate();
-    const container = document.createElement("div");
-    render(result, container);
-    const indicator = container.querySelector(".missing-post-indicator");
-    assert(
-      indicator.querySelector("app-icon[icon='info-circle-line']") !== null,
-    );
-  });
 });

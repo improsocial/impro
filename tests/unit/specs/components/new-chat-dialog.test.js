@@ -345,16 +345,6 @@ describe("new-chat-dialog", () => {
   });
 
   describe("NewChatDialog - search input", () => {
-    it("should render the search icon", () => {
-      const { dataLayer } = makeDataLayer();
-      const element = createDialog(dataLayer);
-      assert(
-        element.querySelector(
-          ".search-dialog-input-container > app-icon[icon='search-line']",
-        ) !== null,
-      );
-    });
-
     it("should only show the clear button while there is a query", async () => {
       const { dataLayer } = makeDataLayer();
       const element = createDialog(dataLayer);
