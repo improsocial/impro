@@ -1,3 +1,4 @@
+import { createCanvas } from "canvas";
 import { test, expect } from "../../base.js";
 import { login } from "../../helpers.js";
 import { userProfile } from "../../testData.js";
@@ -7,6 +8,21 @@ import {
   createProfile,
   createProfileLinkView,
 } from "../../../shared/factories.js";
+
+// A detailed pattern that exceeds the profile limit at full JPEG quality.
+function largeProfileImage(width, height) {
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(width, height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const value = (x * y) % 256;
+      image.data.set([value, value, value, 255], (y * width + x) * 4);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas.toBuffer("image/png");
+}
 
 test.describe("Edit profile flow", () => {
   test("should open edit dialog, update display name and description, and save", async ({
@@ -282,6 +298,49 @@ test.describe("Edit profile flow", () => {
       menu.locator('[data-testid="menu-action-avatar-remove"]'),
     ).toHaveCount(0);
   });
+
+  for (const [field, preview, width, height] of [
+    ["avatar", ".form-dialog-avatar-preview", 1200, 1200],
+    ["banner", ".edit-profile-banner-preview", 1920, 640],
+  ]) {
+    test(`should compress a large ${field} to the profile upload limit`, async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      mockServer.addProfile(createProfile(userProfile));
+      await mockServer.setup(page);
+      await login(page);
+      await page.goto(`/profile/${userProfile.did}`);
+      await page.getByTestId("edit-profile-button").click();
+
+      const dialog = page.locator("edit-profile-dialog");
+      await dialog.locator(preview).click();
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        dialog.getByTestId(`menu-action-${field}-upload`).click(),
+      ]);
+      await chooser.setFiles({
+        name: `${field}.png`,
+        mimeType: "image/png",
+        buffer: largeProfileImage(width, height),
+      });
+      // The cropper sizes its canvas once the selected image has loaded.
+      await expect(dialog.locator("image-cropper canvas")).toHaveAttribute(
+        "width",
+        /[1-9]\d*/,
+      );
+      await dialog.getByRole("button", { name: "Apply" }).click();
+
+      const [upload] = await Promise.all([
+        page.waitForRequest("**/xrpc/com.atproto.repo.uploadBlob*"),
+        dialog.getByTestId("edit-profile-save-button").click(),
+      ]);
+      const size = upload.postDataBuffer().length;
+      expect(size).toBeGreaterThan(0);
+      expect(size).toBeLessThanOrEqual(1_000_000);
+      await expect(page.getByTestId("toast")).toHaveText("Profile updated");
+    });
+  }
 
   test("should remove avatar via context menu and save", async ({ page }) => {
     const mockServer = new MockServer();
