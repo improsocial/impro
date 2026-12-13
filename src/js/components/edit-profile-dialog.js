@@ -37,6 +37,8 @@ import {
 const MAX_DISPLAY_NAME_LENGTH = 64;
 const MAX_DESCRIPTION_LENGTH = 256;
 const MAX_PRONOUNS_LENGTH = 20;
+// app.bsky.actor.profile limits each image to 1 MB.
+const PROFILE_IMAGE_LIMITS = { maxDimension: 2000, maxSize: 1_000_000 };
 const LINK_TITLE_SUGGESTION_DEBOUNCE_MS = 500;
 
 const LINK_ERROR_MESSAGES = {
@@ -899,12 +901,14 @@ class EditProfileDialog extends Component {
       if (this._newAvatarDataUrl) {
         const compressed = await imageCompressor.compressImage(
           this._newAvatarDataUrl,
+          PROFILE_IMAGE_LIMITS,
         );
         avatarBlob = compressed.blob;
       }
       if (this._newBannerDataUrl) {
         const compressed = await imageCompressor.compressImage(
           this._newBannerDataUrl,
+          PROFILE_IMAGE_LIMITS,
         );
         bannerBlob = compressed.blob;
       }
