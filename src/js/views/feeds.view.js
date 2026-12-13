@@ -15,7 +15,11 @@ import { linkToList, linkToFeed } from "/js/navigation.js";
 import { Signal, ReactiveStore, SignalSet, SignalArray } from "/js/signals.js";
 import { enableReorder } from "/js/utils.js";
 import { showToast } from "/js/toasts.js";
-import { cdnImageUrl, valueForPinnedItem } from "/js/dataHelpers.js";
+import {
+  avatarThumbnailUrl,
+  cdnImageUrl,
+  valueForPinnedItem,
+} from "/js/dataHelpers.js";
 import "/js/components/container-link.js";
 import {
   FEED_AVATAR_FALLBACK_URL,
@@ -136,7 +140,9 @@ export default async function feedsView({
       >
         <div class="feeds-list-item-avatar">
           <img
-            src=${cdnImageUrl(item.data.avatar) ?? LIST_AVATAR_FALLBACK_URL}
+            src=${item.data.avatar
+              ? cdnImageUrl(avatarThumbnailUrl(item.data.avatar))
+              : LIST_AVATAR_FALLBACK_URL}
             alt=${item.data.name}
             class="feed-avatar"
           />
@@ -164,7 +170,9 @@ export default async function feedsView({
     >
       <div class="feeds-list-item-avatar">
         <img
-          src=${cdnImageUrl(feedGenerator.avatar) ?? FEED_AVATAR_FALLBACK_URL}
+          src=${feedGenerator.avatar
+            ? cdnImageUrl(avatarThumbnailUrl(feedGenerator.avatar))
+            : FEED_AVATAR_FALLBACK_URL}
           alt=${feedGenerator.displayName}
           class="feed-avatar"
         />

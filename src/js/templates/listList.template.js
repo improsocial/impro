@@ -1,5 +1,9 @@
 import { html } from "/js/lib/lit-html.js";
-import { cdnImageUrl, isModerationList } from "/js/dataHelpers.js";
+import {
+  avatarThumbnailUrl,
+  cdnImageUrl,
+  isModerationList,
+} from "/js/dataHelpers.js";
 import { linkToList } from "/js/navigation.js";
 import "/js/components/container-link.js";
 import { paginatedListTemplate } from "/js/templates/paginatedList.template.js";
@@ -14,7 +18,9 @@ function listItemTemplate({ list }) {
     >
       <div class="feeds-list-item-avatar">
         <img
-          src=${cdnImageUrl(list.avatar) || LIST_AVATAR_FALLBACK_URL}
+          src=${list.avatar
+            ? cdnImageUrl(avatarThumbnailUrl(list.avatar))
+            : LIST_AVATAR_FALLBACK_URL}
           alt=${list.name}
           class="feed-avatar"
         />

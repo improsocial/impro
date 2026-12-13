@@ -2,7 +2,7 @@ import { html, render } from "/js/lib/lit-html.js";
 import { Component } from "/js/components/component.js";
 import { Signal, effect } from "/js/signals.js";
 import { classnames, whenElementVisible } from "/js/utils.js";
-import { cdnImageUrl } from "/js/dataHelpers.js";
+import { avatarThumbnailUrl, cdnImageUrl } from "/js/dataHelpers.js";
 import { linkToFeed } from "/js/navigation.js";
 import { confirmModal } from "/js/modals/confirm.modal.js";
 import { sidebarPaneTemplate } from "/js/templates/sidebarPane.template.js";
@@ -22,7 +22,9 @@ function suggestedFeedRowTemplate({ feed, isPinned, onTogglePin }) {
   >
     <img
       class="suggested-feed-avatar"
-      src=${cdnImageUrl(feed.avatar) || FEED_AVATAR_FALLBACK_URL}
+      src=${feed.avatar
+        ? cdnImageUrl(avatarThumbnailUrl(feed.avatar))
+        : FEED_AVATAR_FALLBACK_URL}
       alt=""
     />
     <div class="suggested-feed-text">

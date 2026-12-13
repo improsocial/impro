@@ -9,6 +9,7 @@ import {
   shareUrl,
 } from "/js/utils.js";
 import {
+  avatarThumbnailUrl,
   cdnImageUrl,
   isCurateList,
   isModerationList,
@@ -322,7 +323,7 @@ export default async function listDetailView({
                   ${list.avatar
                     ? html`<img
                         class="list-detail-avatar"
-                        src=${cdnImageUrl(list.avatar)}
+                        src=${cdnImageUrl(avatarThumbnailUrl(list.avatar))}
                         alt=${list.name}
                       />`
                     : html`<img

@@ -1,5 +1,6 @@
 import { html, render } from "/js/lib/lit-html.js";
 import {
+  avatarThumbnailUrl,
   cdnImageUrl,
   getRKey,
   doHideAuthorOnUnauthenticated,
@@ -639,8 +640,9 @@ function starterPackTemplate({ starterPack }) {
 }
 
 function feedGeneratorTemplate({ feedGenerator }) {
-  const avatarUrl =
-    cdnImageUrl(feedGenerator.avatar) ?? FEED_AVATAR_FALLBACK_URL;
+  const avatarUrl = feedGenerator.avatar
+    ? cdnImageUrl(avatarThumbnailUrl(feedGenerator.avatar))
+    : FEED_AVATAR_FALLBACK_URL;
   return html`<div class="feed-generator-embed embed-card">
     <a href="${linkToFeed(feedGenerator)}">
       <div class="feed-generator-embed-content">
@@ -663,7 +665,9 @@ function feedGeneratorTemplate({ feedGenerator }) {
 }
 
 function listTemplate({ list }) {
-  const avatarUrl = cdnImageUrl(list.avatar) ?? LIST_AVATAR_FALLBACK_URL;
+  const avatarUrl = list.avatar
+    ? cdnImageUrl(avatarThumbnailUrl(list.avatar))
+    : LIST_AVATAR_FALLBACK_URL;
   return html`<div class="list-embed embed-card">
     <a
       href="${getPermalinkForList(list)}"

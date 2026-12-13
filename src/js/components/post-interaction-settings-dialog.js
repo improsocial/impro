@@ -9,6 +9,7 @@ import {
   buildThreadgateAllowFromNormalized,
   hasDisableEmbeddingRule,
   buildPostgateEmbeddingRules,
+  avatarThumbnailUrl,
   cdnImageUrl,
   parseUri,
 } from "/js/dataHelpers.js";
@@ -84,7 +85,9 @@ function listRowTemplate({
         @change=${onToggle}
       />
       <img
-        src=${cdnImageUrl(list.avatar) || LIST_AVATAR_FALLBACK_URL}
+        src=${list.avatar
+          ? cdnImageUrl(avatarThumbnailUrl(list.avatar))
+          : LIST_AVATAR_FALLBACK_URL}
         alt=""
         class="feed-avatar interaction-settings-list-avatar"
       />

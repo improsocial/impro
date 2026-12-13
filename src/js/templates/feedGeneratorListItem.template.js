@@ -1,6 +1,6 @@
 import { html } from "/js/lib/lit-html.js";
 import { linkToFeed } from "/js/navigation.js";
-import { cdnImageUrl } from "/js/dataHelpers.js";
+import { avatarThumbnailUrl, cdnImageUrl } from "/js/dataHelpers.js";
 import "/js/components/container-link.js";
 import { FEED_AVATAR_FALLBACK_URL } from "/js/avatarFallbacks.js";
 import { handleTemplate } from "/js/templates/handle.template.js";
@@ -19,7 +19,7 @@ export function feedGeneratorListItemTemplate({
       <div class="feeds-list-item-avatar">
         ${feedGenerator.avatar
           ? html`<img
-              src=${cdnImageUrl(feedGenerator.avatar)}
+              src=${cdnImageUrl(avatarThumbnailUrl(feedGenerator.avatar))}
               alt=${feedGenerator.displayName}
               class="feed-avatar"
             />`

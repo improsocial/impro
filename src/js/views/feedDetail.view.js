@@ -6,7 +6,7 @@ import {
   shareUrl,
   formatLargeNumber,
 } from "/js/utils.js";
-import { cdnImageUrl } from "/js/dataHelpers.js";
+import { avatarThumbnailUrl, cdnImageUrl } from "/js/dataHelpers.js";
 import { getPermalinkForFeed, getPermalinkForFeedUri } from "/js/navigation.js";
 import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import "/js/components/infinite-scroll-container.js";
@@ -25,7 +25,9 @@ import { handleTemplate } from "/js/templates/handle.template.js";
 
 function feedAvatarTemplate({ feedGenerator }) {
   return html`<img
-    src=${cdnImageUrl(feedGenerator.avatar) || FEED_AVATAR_FALLBACK_URL}
+    src=${feedGenerator.avatar
+      ? cdnImageUrl(avatarThumbnailUrl(feedGenerator.avatar))
+      : FEED_AVATAR_FALLBACK_URL}
     alt=""
     class="feed-avatar"
     data-testid="feed-detail-avatar"
