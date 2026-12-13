@@ -73,19 +73,19 @@ describe("pull-to-refresh", () => {
     window.matchMedia = originalMatchMedia;
     element.remove();
     document.body.appendChild(element);
-    const [move] = pull([{ clientY: 100 }, { clientY: 300 }]);
+    const [move] = pull([{ clientY: 100 }, { clientY: 500 }]);
     assert.equal(refreshCount, 0);
     assert(!move.defaultPrevented);
   });
 
   it("refreshes when pulled past the threshold", () => {
-    pull([{ clientY: 100 }, { clientY: 150 }, { clientY: 300 }]);
+    pull([{ clientY: 100 }, { clientY: 150 }, { clientY: 500 }]);
     assert.equal(refreshCount, 1);
   });
 
   it("holds the content down while refreshing and settles after", async () => {
-    pull([{ clientY: 100 }, { clientY: 300 }]);
-    assert.equal(content().style.transform, "translateY(52px)");
+    pull([{ clientY: 100 }, { clientY: 500 }]);
+    assert.equal(content().style.transform, "translateY(60px)");
     assert(indicator().classList.contains("is-refreshing"));
     resolveRefresh();
     await wait(0);
@@ -94,9 +94,12 @@ describe("pull-to-refresh", () => {
 
   it("fills the progress ring with the pull distance", () => {
     child.dispatchEvent(touchEvent("touchstart", { clientY: 100 }));
-    child.dispatchEvent(touchEvent("touchmove", { clientY: 164 }));
-    assert.equal(indicator().style.getPropertyValue("--pull-progress"), "0.5");
-    child.dispatchEvent(touchEvent("touchmove", { clientY: 400 }));
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 200 }));
+    const partial = Number(
+      indicator().style.getPropertyValue("--pull-progress"),
+    );
+    assert(partial > 0 && partial < 1);
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 500 }));
     assert.equal(indicator().style.getPropertyValue("--pull-progress"), "1");
   });
 
@@ -106,29 +109,63 @@ describe("pull-to-refresh", () => {
     assert.equal(content().style.transform, "");
   });
 
-  it("doesn't refresh on a cancelled touch", () => {
-    pull([{ clientY: 100 }, { clientY: 300 }], { endType: "touchcancel" });
-    assert.equal(refreshCount, 0);
+  it("refreshes as soon as the pull passes the threshold", () => {
+    child.dispatchEvent(touchEvent("touchstart", { clientY: 100 }));
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 500 }));
+    assert.equal(refreshCount, 1);
+    assert(indicator().classList.contains("is-refreshing"));
+  });
+
+  it("refreshes once per pull", () => {
+    child.dispatchEvent(touchEvent("touchstart", { clientY: 100 }));
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 500 }));
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 150 }));
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 500 }));
+    assert.equal(refreshCount, 1);
+  });
+
+  it("follows the finger while refreshing mid-pull", () => {
+    child.dispatchEvent(touchEvent("touchstart", { clientY: 100 }));
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 500 }));
+    const pulledOffset = content().style.transform;
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 600 }));
+    assert.notEqual(content().style.transform, pulledOffset);
+  });
+
+  it("keeps refreshing when the touch is cancelled after triggering", () => {
+    pull([{ clientY: 100 }, { clientY: 500 }], { endType: "touchcancel" });
+    assert.equal(refreshCount, 1);
+    assert.equal(content().style.transform, "translateY(60px)");
+  });
+
+  it("snaps back on release when the refresh finished mid-pull", async () => {
+    child.dispatchEvent(touchEvent("touchstart", { clientY: 100 }));
+    child.dispatchEvent(touchEvent("touchmove", { clientY: 500 }));
+    resolveRefresh();
+    await wait(0);
+    assert.notEqual(content().style.transform, "");
+    child.dispatchEvent(touchEvent("touchend"));
+    assert.equal(content().style.transform, "");
   });
 
   it("prevents native scrolling while pulling", () => {
-    const [move] = pull([{ clientY: 100 }, { clientY: 300 }]);
+    const [move] = pull([{ clientY: 100 }, { clientY: 500 }]);
     assert(move.defaultPrevented);
   });
 
   it("ignores pulls when the page is scrolled down", () => {
     window.scrollY = 200;
-    const [move] = pull([{ clientY: 100 }, { clientY: 300 }]);
+    const [move] = pull([{ clientY: 100 }, { clientY: 500 }]);
     assert.equal(refreshCount, 0);
     assert(!move.defaultPrevented);
   });
 
   it("ignores upward and horizontal drags", () => {
-    const [upMove] = pull([{ clientY: 300 }, { clientY: 100 }]);
+    const [upMove] = pull([{ clientY: 500 }, { clientY: 100 }]);
     const [sideMove] = pull([
       { clientX: 0, clientY: 100 },
       { clientX: 200, clientY: 150 },
-      { clientX: 200, clientY: 300 },
+      { clientX: 200, clientY: 500 },
     ]);
     assert.equal(refreshCount, 0);
     assert(!upMove.defaultPrevented);
@@ -138,19 +175,19 @@ describe("pull-to-refresh", () => {
   it("ignores touches inside a dialog", () => {
     const dialog = document.createElement("dialog");
     child.appendChild(dialog);
-    pull([{ clientY: 100 }, { clientY: 300 }], { source: dialog });
+    pull([{ clientY: 100 }, { clientY: 500 }], { source: dialog });
     assert.equal(refreshCount, 0);
   });
 
   it("ignores new pulls while a refresh is in flight", () => {
-    pull([{ clientY: 100 }, { clientY: 300 }]);
-    pull([{ clientY: 100 }, { clientY: 300 }]);
+    pull([{ clientY: 100 }, { clientY: 500 }]);
+    pull([{ clientY: 100 }, { clientY: 500 }]);
     assert.equal(refreshCount, 1);
   });
 
   it("stops listening once disconnected", () => {
     element.remove();
-    pull([{ clientY: 100 }, { clientY: 300 }]);
+    pull([{ clientY: 100 }, { clientY: 500 }]);
     assert.equal(refreshCount, 0);
   });
 
@@ -161,7 +198,7 @@ describe("pull-to-refresh", () => {
       element.querySelectorAll(".pull-to-refresh-indicator").length,
       1,
     );
-    pull([{ clientY: 100 }, { clientY: 300 }]);
+    pull([{ clientY: 100 }, { clientY: 500 }]);
     assert.equal(refreshCount, 1);
   });
 });

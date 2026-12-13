@@ -7,9 +7,15 @@ import {
 import { haptics } from "/js/haptics.js";
 import { isStandalonePWA, prefersReducedMotion } from "/js/utils.js";
 
-const RESISTANCE_FACTOR = 0.5;
-const THRESHOLD_PX = 64;
-const HOLD_PX = 52;
+const RUBBER_BAND_COEFFICIENT = 0.55;
+const THRESHOLD_PX = 100;
+const HOLD_PX = 60;
+
+function rubberBand(distance, dimension) {
+  return (
+    (1 - 1 / ((distance * RUBBER_BAND_COEFFICIENT) / dimension + 1)) * dimension
+  );
+}
 
 class PullToRefresh extends Component {
   static tagName = "pull-to-refresh";
@@ -22,7 +28,7 @@ class PullToRefresh extends Component {
     if (!isStandalonePWA()) return;
     this._tracking = false;
     this._pulling = false;
-    this._armed = false;
+    this._triggered = false;
     this._refreshing = false;
     this.addEventListener("touchstart", this._handleTouchStart, {
       passive: true,
@@ -86,7 +92,7 @@ class PullToRefresh extends Component {
     const touch = event.touches[0];
     this._tracking = true;
     this._pulling = false;
-    this._armed = false;
+    this._triggered = false;
     this._startX = touch.clientX;
     this._startY = touch.clientY;
   };
@@ -107,44 +113,50 @@ class PullToRefresh extends Component {
       this._indicator.classList.remove("is-refreshing");
     }
     event.preventDefault();
-    const offset = Math.max(0, deltaY) * RESISTANCE_FACTOR;
+    const offset = rubberBand(Math.max(0, deltaY), window.innerHeight);
     this._indicator.style.setProperty(
       "--pull-progress",
       String(Math.min(1, offset / THRESHOLD_PX)),
     );
-    const armed = offset >= THRESHOLD_PX;
-    if (armed && !this._armed) haptics.impactLight();
-    this._armed = armed;
     this._setOffset(offset, { animate: false });
+    if (offset >= THRESHOLD_PX && !this._triggered) {
+      this._triggered = true;
+      haptics.impactLight();
+      this._refresh();
+    }
   };
 
-  _handleTouchEnd = (event) => {
+  _handleTouchEnd = () => {
     if (!this._tracking) return;
     this._tracking = false;
     if (!this._pulling) return;
     this._pulling = false;
-    if (this._armed && event.type === "touchend") {
-      this._refresh();
+    if (this._refreshing) {
+      this._setOffset(HOLD_PX, { animate: true });
     } else {
-      this._setOffset(0, { animate: true });
+      this._settle();
     }
   };
 
   async _refresh() {
     this._refreshing = true;
     this._indicator.classList.add("is-refreshing");
-    this._setOffset(HOLD_PX, { animate: true });
     try {
       await this.onRefresh();
     } catch (error) {
       console.warn("Pull to refresh failed", error);
     } finally {
       this._refreshing = false;
-      this._setOffset(0, { animate: true });
-      this._settleTimer = setTimeout(() => {
-        this._indicator.classList.remove("is-refreshing");
-      }, SNAP_BACK_MS);
+      if (!this._pulling) this._settle();
     }
+  }
+
+  _settle() {
+    this._setOffset(0, { animate: true });
+    clearTimeout(this._settleTimer);
+    this._settleTimer = setTimeout(() => {
+      this._indicator.classList.remove("is-refreshing");
+    }, SNAP_BACK_MS);
   }
 }
 
