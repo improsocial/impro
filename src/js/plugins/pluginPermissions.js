@@ -2,6 +2,26 @@ import { unique } from "/js/utils.js";
 
 const ACTION_SCOPES = ["mute", "block", "feedFeedback", "privateData"];
 
+// Bind consent to both the operation and its source. Unregistered plugins
+// can use the same id as a community plugin.
+const SERVICE_REPO =
+  /^(?:(?:github|tangled):)?[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/;
+export function isServiceKey(key) {
+  return (
+    typeof key === "string" &&
+    /^[a-z0-9][a-z0-9._-]*\/[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.v[1-9][0-9]*$/.test(
+      key,
+    )
+  );
+}
+
+function isServiceGrant(grant) {
+  const parts = grant.split("@");
+  return (
+    parts.length === 2 && isServiceKey(parts[0]) && SERVICE_REPO.test(parts[1])
+  );
+}
+
 // Wrapper class for permissions object
 export class Permissions {
   #obj;
@@ -13,6 +33,10 @@ export class Permissions {
   static parse(raw) {
     const permissions = raw ?? {};
     const parsed = {};
+    const services = parsePatternList(permissions.services).filter(
+      isServiceGrant,
+    );
+    if (services.length) parsed.services = services;
     const fetchPatterns = parsePatternList(permissions.fetch);
     if (fetchPatterns.length > 0) parsed.fetch = fetchPatterns;
     const openPatterns = parsePatternList(permissions.open);
@@ -54,6 +78,10 @@ export class Permissions {
     return `${parsedUrl.protocol}//${host}${port}/*`;
   }
 
+  get services() {
+    return this.#obj.services;
+  }
+
   get fetch() {
     return this.#obj.fetch;
   }
@@ -77,6 +105,17 @@ export class Permissions {
   isEmpty() {
     return Object.values(this.#obj).every((value) =>
       Array.isArray(value) ? value.length === 0 : !value,
+    );
+  }
+
+  allowsService(key, repo) {
+    // Local development workers can only resolve other local workers.
+    return (
+      this.services?.some((grant) =>
+        repo === null
+          ? grant.startsWith(key + "@")
+          : grant === key + "@" + repo,
+      ) ?? false
     );
   }
 

@@ -144,6 +144,7 @@ export class PluginInstance {
     this.worker = worker;
     this._onRegister = onRegister;
     this._onHostCall = onHostCall;
+    this.unloaded = false;
     this.disposers = [];
     this._pendingCalls = new Map();
     this.callUuid = new SimpleUUID();
@@ -207,17 +208,34 @@ export class PluginInstance {
     return this;
   }
 
-  async call(handlerId, ...args) {
+  call(handlerId, ...args) {
+    return this.callWithTimeout(null, handlerId, ...args);
+  }
+
+  async callWithTimeout(timeout, handlerId, ...args) {
+    if (this.unloaded) throw new Error("Plugin unloaded");
     const callId = this.callUuid.create();
-    return new Promise((resolve, reject) => {
-      this._pendingCalls.set(callId, { resolve, reject });
-      this.worker.postMessage({
-        type: "call",
-        callId,
-        handlerId,
-        args,
+    let timer;
+    try {
+      return await new Promise((resolve, reject) => {
+        this._pendingCalls.set(callId, { resolve, reject });
+        if (timeout != null) {
+          timer = setTimeout(
+            () => reject(new Error("Plugin call timed out")),
+            timeout,
+          );
+        }
+        this.worker.postMessage({
+          type: "call",
+          callId,
+          handlerId,
+          args,
+        });
       });
-    });
+    } finally {
+      clearTimeout(timer);
+      this._pendingCalls.delete(callId);
+    }
   }
 
   async sendEvent(event, data) {
@@ -231,12 +249,16 @@ export class PluginInstance {
   _handleCallResult(message) {
     const pending = this._pendingCalls.get(message.callId);
     if (!pending) return;
-    this._pendingCalls.delete(message.callId);
     if (message.error) pending.reject(new Error(message.error));
     else pending.resolve(message.value);
   }
 
   unload() {
+    this.unloaded = true;
+    for (const { reject } of this._pendingCalls.values()) {
+      reject(new Error("Plugin unloaded"));
+    }
+    this._pendingCalls.clear();
     this.disposers.forEach((dispose) => dispose());
     this.worker.terminate();
   }
@@ -401,6 +423,7 @@ export class PluginBridge {
             this._handleHostCall(instance, message),
         },
       );
+      pluginInstance.repo = repo;
       this.$loadedPlugins.set(pluginId, pluginInstance);
       logger.info(`loaded "${pluginId}" v${manifest.version}`);
       return pluginInstance;
@@ -423,7 +446,7 @@ export class PluginBridge {
     const handler = this._hostCallHandlers.get(message.method);
     const hostCallId = message.hostCallId;
     const sendResult = (result) => {
-      if (hostCallId == null) return;
+      if (hostCallId == null || pluginInstance.unloaded) return;
       pluginInstance.worker.postMessage({
         type: "hostResult",
         hostCallId,

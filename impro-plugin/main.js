@@ -882,6 +882,42 @@ export class Plugin {
   }
 
   /**
+   * Registers a handler for a versioned name in the manifest's `services`.
+   * Validate input before acting. The host supplies the calling plugin's id.
+   * @param {string} name
+   * @param {(params: Cloneable, context: {callerId: string}) => Cloneable | Promise<Cloneable>} handler
+   * @returns {void}
+   */
+  registerService(name, handler) {
+    const handlerId = uuid.create();
+    callHandlers.set(handlerId, handler);
+    post({ type: "register", target: "service", name, handlerId });
+  }
+
+  /**
+   * Checks whether a granted service is currently available. Check when
+   * building the UI, since plugins can load and unload independently.
+   * @param {string} key Provider id and service name, e.g. `mute-in-feeds/mute.v1`.
+   * @returns {Promise<boolean>}
+   */
+  async hasService(key) {
+    return (await hostCall("hasService", key)) === true;
+  }
+
+  /**
+   * Calls a service granted in `permissions.services`. Rejects if unavailable,
+   * the handler fails, the provider unloads, or the call times out.
+   * @param {string} key Provider id and versioned service name.
+   * @param {Cloneable} [params]
+   * @returns {Promise<Cloneable>}
+   */
+  callService(key, params = null) {
+    return /** @type {Promise<Cloneable>} */ (
+      hostCall("callService", key, params)
+    );
+  }
+
+  /**
    * Adds an item to the impro sidebar. `icon` is a {@link VirtualEl} (typically
    * an SVG) or a string; `callback` runs when the item is clicked.
    * `options.id` lets a page claim the item via `registerPage`'s
@@ -2206,7 +2242,9 @@ export class VirtualEl {
  *   {@internal}
  * @typedef {{ type: "register", target: "page", id: string, title: string | null, sidebarItemId: string | null, displayHandlerId: number }} RegisterPageMessage
  *   {@internal}
- * @typedef {RegisterEventListenerMessage | RegisterSidebarItemMessage | RegisterSettingTabMessage | RegisterFeedFilterMessage | RegisterRichTextTransformMessage | RegisterSlotMessage | RegisterPageMessage} RegisterMessage
+ * @typedef {{ type: "register", target: "service", name: string, handlerId: number }} RegisterServiceMessage
+ *   {@internal}
+ * @typedef {RegisterServiceMessage | RegisterEventListenerMessage | RegisterSidebarItemMessage | RegisterSettingTabMessage | RegisterFeedFilterMessage | RegisterRichTextTransformMessage | RegisterSlotMessage | RegisterPageMessage} RegisterMessage
  *   {@internal} Announces an extension point this plugin provides.
  * @typedef {{ type: "hostCall", method: string, hostCallId?: number, args: Cloneable[] }} HostCallRequestMessage
  *   {@internal} Calls a host method. Without a `hostCallId` it is fire-and-forget.

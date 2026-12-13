@@ -518,3 +518,39 @@ describe("Permissions (open)", () => {
     );
   });
 });
+
+describe("service permissions", () => {
+  it("only grants exact versioned names and prompts for each addition", () => {
+    const key = "mute-in-feeds/mute.v1@alice/feeds";
+    const grant = { services: [key] };
+    assert.deepEqual(
+      parsePermissions({
+        services: [
+          key,
+          key,
+          1,
+          "demo/mute.v1",
+          "demo/*@alice/demo",
+          "demo/mute@alice/demo",
+          "a/b/c.v1@alice/demo",
+          "demo/mute.v1@*",
+        ],
+      }),
+      grant,
+    );
+    const replacement = {
+      services: ["mute-in-feeds/mute.v1@tangled:other.test/feeds"],
+    };
+    assert.deepEqual(diffPermissions(grant, replacement), replacement);
+    assert.deepEqual(diffPermissions({}, grant), grant);
+    assert.equal(diffPermissions(grant, {}), null);
+    assert.deepEqual(
+      diffPermissions(grant, {
+        services: [key, "mute-in-feeds/mute.v2@alice/feeds"],
+      }),
+      {
+        services: ["mute-in-feeds/mute.v2@alice/feeds"],
+      },
+    );
+  });
+});

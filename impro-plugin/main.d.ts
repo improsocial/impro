@@ -529,6 +529,31 @@ export class Plugin {
     /** @type {App} */
     app: App;
     /**
+     * Registers a handler for a versioned name in the manifest's `services`.
+     * Validate input before acting. The host supplies the calling plugin's id.
+     * @param {string} name
+     * @param {(params: Cloneable, context: {callerId: string}) => Cloneable | Promise<Cloneable>} handler
+     * @returns {void}
+     */
+    registerService(name: string, handler: (params: Cloneable, context: {
+        callerId: string;
+    }) => Cloneable | Promise<Cloneable>): void;
+    /**
+     * Checks whether a granted service is currently available. Check when
+     * building the UI, since plugins can load and unload independently.
+     * @param {string} key Provider id and service name, e.g. `mute-in-feeds/mute.v1`.
+     * @returns {Promise<boolean>}
+     */
+    hasService(key: string): Promise<boolean>;
+    /**
+     * Calls a service granted in `permissions.services`. Rejects if unavailable,
+     * the handler fails, the provider unloads, or the call times out.
+     * @param {string} key Provider id and versioned service name.
+     * @param {Cloneable} [params]
+     * @returns {Promise<Cloneable>}
+     */
+    callService(key: string, params?: Cloneable): Promise<Cloneable>;
+    /**
      * Adds an item to the impro sidebar. `icon` is a {@link VirtualEl} (typically
      * an SVG) or a string; `callback` runs when the item is clicked.
      * `options.id` lets a page claim the item via `registerPage`'s
@@ -1525,9 +1550,18 @@ export type RegisterPageMessage = {
     displayHandlerId: number;
 };
 /**
+ * {@internal}
+ */
+export type RegisterServiceMessage = {
+    type: "register";
+    target: "service";
+    name: string;
+    handlerId: number;
+};
+/**
  * {@internal} Announces an extension point this plugin provides.
  */
-export type RegisterMessage = RegisterEventListenerMessage | RegisterSidebarItemMessage | RegisterSettingTabMessage | RegisterFeedFilterMessage | RegisterRichTextTransformMessage | RegisterSlotMessage | RegisterPageMessage;
+export type RegisterMessage = RegisterServiceMessage | RegisterEventListenerMessage | RegisterSidebarItemMessage | RegisterSettingTabMessage | RegisterFeedFilterMessage | RegisterRichTextTransformMessage | RegisterSlotMessage | RegisterPageMessage;
 /**
  * {@internal} Calls a host method. Without a `hostCallId` it is fire-and-forget.
  */

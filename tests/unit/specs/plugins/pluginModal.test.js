@@ -467,6 +467,23 @@ describe("permission prompts", () => {
     assert.equal(await prompting, false);
   });
 
+  it("names the requested service in the install prompt", async () => {
+    const key = "mute-in-feeds/mute.v1@alice/feeds";
+    const prompting = showPluginInstallModal({
+      pluginName: "Alpha",
+      permissions: Permissions.parse({ services: [key] }),
+    });
+    const selector =
+      '[data-testid="install-prompt"] .permission-prompt-list li';
+    await waitFor(() => document.querySelector(selector));
+    assert.equal(
+      document.querySelector(selector).textContent,
+      "mute-in-feeds/mute.v1 from alice/feeds",
+    );
+    await respondToConfirm(false);
+    assert.equal(await prompting, false);
+  });
+
   it("describes a userFetch scope in the install prompt", async () => {
     const prompting = showPluginInstallModal({
       pluginName: "Alpha",

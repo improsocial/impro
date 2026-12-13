@@ -194,6 +194,17 @@ function permissionsListTemplate({ permissions }) {
       }),
     );
   }
+  if (permissions.services?.length) {
+    sections.push(
+      permissionsSectionTemplate({
+        title: "Share data with and invoke these plugin services:",
+        items: permissions.services.map((grant) => {
+          const [key, repo] = grant.split("@");
+          return `${key} from ${repo}`;
+        }),
+      }),
+    );
+  }
   const actionScopes = permissions.actions ?? [];
   if (actionScopes.length > 0) {
     sections.push(

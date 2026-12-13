@@ -1017,6 +1017,41 @@ an SVG) or a string; `callback` runs when the item is clicked.
 
 `void`
 
+##### callService()
+
+> **callService**(`key`, `params?`): `Promise`\<[`Cloneable`](#cloneable)\>
+
+Calls a service granted in `permissions.services`. Rejects if unavailable,
+the handler fails, the provider unloads, or the call times out.
+
+###### Parameters
+
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `key` | `string` | `undefined` | Provider id and versioned service name. |
+| `params?` | [`Cloneable`](#cloneable) | `null` | - |
+
+###### Returns
+
+`Promise`\<[`Cloneable`](#cloneable)\>
+
+##### hasService()
+
+> **hasService**(`key`): `Promise`\<`boolean`\>
+
+Checks whether a granted service is currently available. Check when
+building the UI, since plugins can load and unload independently.
+
+###### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `key` | `string` | Provider id and service name, e.g. `mute-in-feeds/mute.v1`. |
+
+###### Returns
+
+`Promise`\<`boolean`\>
+
 ##### loadData()
 
 > **loadData**(): `Promise`\<`unknown`\>
@@ -1170,6 +1205,24 @@ while the transform runs.
 | `callback?` | (`tokens`, `context`) => [`RichTextToken`](#richtexttoken)[] \| `Promise`\<[`RichTextToken`](#richtexttoken)[]\> |
 | `options?` | \{ `handlesFacetTypes?`: `string`[]; \} |
 | `options.handlesFacetTypes?` | `string`[] |
+
+###### Returns
+
+`void`
+
+##### registerService()
+
+> **registerService**(`name`, `handler`): `void`
+
+Registers a handler for a versioned name in the manifest's `services`.
+Validate input before acting. The host supplies the calling plugin's id.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `name` | `string` |
+| `handler` | (`params`, `context`) => [`Cloneable`](#cloneable) \| `Promise`\<[`Cloneable`](#cloneable)\> |
 
 ###### Returns
 
