@@ -1,0 +1,722 @@
+.message-day-title {
+  margin-bottom: 12px;
+  color: var(--text-color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.message-day-title strong {
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+.message-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.message-author-name {
+  margin-left: calc(var(--avatar-size-message) + 8px);
+  margin-bottom: 2px;
+  overflow: clip;
+  color: var(--text-color-muted);
+  font-size: 0.8rem;
+}
+
+.system-message {
+  margin: 12px 0;
+  color: var(--text-color-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.chat-locked-notice {
+  padding: 16px;
+  color: var(--text-color-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.message-group-sent {
+  align-items: flex-end;
+}
+
+.message-group-received {
+  align-items: flex-start;
+}
+
+.message {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.message-sent {
+  flex-direction: row-reverse;
+}
+
+.message-received {
+  flex-direction: row;
+}
+
+.message-avatar,
+.message-avatar-spacer {
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: var(--avatar-size-message);
+  height: var(--avatar-size-message);
+}
+
+.message-avatar .avatar-image-frame {
+  width: var(--avatar-size-message);
+  height: var(--avatar-size-message);
+}
+
+.message-bubble {
+  min-width: 0;
+  max-width: 70%;
+  padding: 10px 14px;
+  overflow-wrap: break-word;
+  overflow: clip;
+  border-radius: var(--message-bubble-border-radius);
+  word-wrap: break-word;
+}
+
+.message-sent .message-bubble {
+  border-bottom-right-radius: 4px;
+  background-color: var(--highlight-color);
+  color: var(--overlay-text-color);
+}
+
+.message-received .message-bubble {
+  border-bottom-left-radius: 4px;
+  background-color: var(--text-input-background-color);
+  color: var(--text-color);
+}
+
+.message-text .rich-text-emoji-only {
+  --rich-text-emoji-scale: 3;
+}
+
+.message-sent .message-bubble-emoji-only,
+.message-received .message-bubble-emoji-only {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-color);
+}
+
+.message-bubble a {
+  text-decoration: underline;
+}
+
+.message-reply-quote {
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-radius: calc(var(--message-bubble-border-radius) - 10px);
+  opacity: 0.9;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.message-sent .message-reply-quote {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.message-received .message-reply-quote {
+  background-color: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
+}
+
+.message-reply-quote-sender {
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message-reply-quote-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.message-reply-quote-text-muted,
+.message-reply-preview-text-muted {
+  opacity: 0.7;
+  font-style: italic;
+}
+
+.message-reply-caption {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  color: var(--text-color-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.message-reply-caption-arrow {
+  display: flex;
+}
+
+.message-reply-caption-arrow app-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.message-reply-caption-sent {
+  justify-content: flex-end;
+  padding-right: 4px;
+}
+
+.message-reply-caption-received {
+  justify-content: flex-start;
+  padding-left: 44px;
+}
+
+@keyframes message-highlight-flash-received {
+  0% {
+    background-color: transparent;
+  }
+  10%,
+  37% {
+    background-color: color-mix(
+      in srgb,
+      var(--highlight-color) 22%,
+      transparent
+    );
+  }
+  67% {
+    background-color: transparent;
+  }
+}
+
+@keyframes message-highlight-flash-sent {
+  0% {
+    background-color: var(--highlight-flash-base);
+  }
+  10%,
+  37% {
+    background-color: color-mix(
+      in srgb,
+      var(--overlay-text-color) 50%,
+      var(--highlight-flash-base)
+    );
+  }
+  67% {
+    background-color: var(--highlight-flash-base);
+  }
+}
+
+.message-wrapper.message-highlighted .message-received .message-bubble,
+.message-wrapper.message-highlighted
+  .message-received
+  .message-embed
+  > .quoted-post,
+.message-wrapper.message-highlighted
+  .message-received
+  .message-embed
+  > .quoted-post-link
+  > .quoted-post {
+  animation: message-highlight-flash-received 1500ms ease-out;
+}
+
+.message-wrapper.message-highlighted .message-sent .message-bubble {
+  --highlight-flash-base: var(--highlight-color);
+  animation: message-highlight-flash-sent 1500ms ease-out;
+}
+
+.message-wrapper.message-highlighted .message-sent .message-bubble-emoji-only,
+.message-wrapper.message-highlighted
+  .message-received
+  .message-bubble-emoji-only {
+  animation: none;
+}
+
+.message-wrapper.message-highlighted
+  .message-sent
+  .message-embed
+  > .quoted-post,
+.message-wrapper.message-highlighted
+  .message-sent
+  .message-embed
+  > .quoted-post-link
+  > .quoted-post {
+  --highlight-flash-base: var(--highlight-color-tint);
+  animation: message-highlight-flash-sent 1500ms ease-out;
+}
+
+.message-sent a {
+  color: var(--off-white);
+}
+
+.message-group-time {
+  padding: 0 8px;
+  color: var(--text-color-muted);
+  font-size: 11px;
+}
+
+.message-group-time-sent {
+  padding-right: 4px;
+  text-align: right;
+}
+
+.message-group-time-received {
+  padding-left: 44px;
+  text-align: left;
+}
+
+/* Message wrapper for reaction palette */
+.message-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.message-embed {
+  --quoted-post-hover-color: color-mix(
+    in srgb,
+    var(--text-color) 6%,
+    var(--text-input-background-color)
+  );
+}
+
+.message-sent .message-embed {
+  --quoted-post-hover-color: color-mix(
+    in srgb,
+    var(--text-color) 6%,
+    var(--highlight-color-tint)
+  );
+}
+
+.message-embed .quoted-post {
+  margin-top: 0;
+  border-radius: var(--message-bubble-border-radius);
+  border: none;
+  background: var(--text-input-background-color);
+}
+
+.message-sent .message-embed .quoted-post,
+.message-sent .message-embed .chat-join-link-embed {
+  background: var(--highlight-color-tint);
+}
+
+.message-sent .message-embed a {
+  color: inherit;
+}
+
+.chat-join-link-embed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 240px;
+  max-width: 100%;
+  padding: 12px;
+}
+
+.message-embed .chat-join-link-embed {
+  border-radius: var(--message-bubble-border-radius);
+  border: none;
+  background: var(--text-input-background-color);
+}
+
+.chat-join-link-embed-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.chat-join-link-embed-avatars {
+  flex-shrink: 0;
+}
+
+.chat-join-link-embed-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chat-join-link-embed-name {
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-join-link-embed-meta {
+  color: var(--text-color-muted);
+  font-size: 12px;
+}
+
+.chat-join-link-embed-owner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--text-color);
+  font-size: 13px;
+}
+
+.chat-join-link-embed-owner-name {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.chat-join-link-embed-owner-handle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-join-link-embed-unavailable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.chat-join-link-embed-unavailable app-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.chat-join-link-action {
+  gap: 6px;
+  width: 100%;
+  padding: 8px 14px;
+  font-weight: 600;
+}
+
+.chat-join-link-action[disabled] {
+  background: var(--secondary-button-color);
+  color: var(--text-color);
+}
+
+.chat-join-link-action app-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.message-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.message-sent .message-actions {
+  flex-direction: row-reverse;
+}
+
+.message-emoji-trigger,
+.message-more-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-color-muted);
+  opacity: 0;
+  cursor: pointer;
+  pointer-events: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.message-emoji-trigger app-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.message-more-trigger span {
+  position: relative;
+  top: -4px;
+  font-weight: 600;
+}
+
+.message-wrapper-active .message-emoji-trigger,
+.message-wrapper-active .message-more-trigger {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .message:hover .message-emoji-trigger,
+  .message:hover .message-more-trigger {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .message-emoji-trigger:hover,
+  .message-more-trigger:hover {
+    color: var(--text-color);
+  }
+}
+
+/* Skeleton loader for messages */
+.message.skeleton {
+  pointer-events: none;
+}
+
+.message-input-wrapper {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.message-reply-preview {
+  z-index: var(--message-input-z-index);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--generic-border-color);
+  background-color: var(--background-color);
+  font-size: 16px;
+}
+
+.message-reply-preview-accent {
+  align-self: stretch;
+  width: 3px;
+  border-radius: 2px;
+  background-color: var(--highlight-color);
+}
+
+.message-reply-preview-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.message-reply-preview-sender {
+  color: var(--text-color-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.message-reply-preview-text {
+  overflow: hidden;
+  color: var(--text-color);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message-reply-preview-clear {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: none;
+  background: none;
+  color: var(--text-color-muted);
+  cursor: pointer;
+}
+
+.message-embed-preview {
+  position: relative;
+  z-index: var(--message-input-z-index);
+  padding: 8px 16px;
+  border-top: 1px solid var(--generic-border-color);
+  background-color: var(--background-color);
+}
+
+.message-embed-preview-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  border: var(--hair) solid var(--embed-border-color);
+  border-radius: var(--embed-border-radius);
+  color: var(--text-color-muted);
+}
+
+.quoted-post-condensed .post-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.quoted-post-media-thumbs {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.quoted-post-media-thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--image-preview-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+  background-color: var(--generic-border-color);
+}
+
+.quoted-post-media-video {
+  position: relative;
+}
+
+.message-embed-preview .embed-preview-close-button {
+  top: 16px;
+  right: 24px;
+}
+
+.message-input-container {
+  position: relative;
+  z-index: var(--message-input-z-index);
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--message-input-min-height);
+  padding: 12px 16px;
+  background-color: var(--background-color);
+}
+
+chat-input {
+  flex: 1;
+}
+
+chat-input rich-text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+chat-input .rich-text-input {
+  padding: 12px 16px;
+  border: none;
+  border-radius: var(--message-input-border-radius);
+  background-color: var(--text-input-background-color);
+  color: var(--text-color);
+  font-size: 16px;
+  font-family: inherit;
+  outline: none;
+  /* Cap auto-grow so a long multi-line message scrolls internally instead of
+     pushing the whole input bar up off the top of the (short, mobile) viewport. */
+  max-height: min(250px, 50vh);
+  overflow-y: auto;
+  line-height: 1.4;
+  scrollbar-width: thin;
+}
+
+chat-input .rich-text-input[contenteditable="false"],
+chat-input[disabled] .rich-text-input-placeholder {
+  opacity: 0.6;
+}
+
+chat-input .rich-text-input-placeholder {
+  padding: 12px 16px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.message-input-field-wrapper {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.message-input-emoji-wrapper {
+  position: absolute;
+  right: 6px;
+  bottom: 7px;
+  display: flex;
+  align-items: center;
+}
+
+.message-input-field-wrapper .rich-text-input,
+.message-input-field-wrapper .rich-text-input-placeholder {
+  padding-right: 46px;
+}
+
+.message-input-emoji-button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--circular-button-border-radius);
+  border: none;
+  background: transparent;
+  color: var(--text-color-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+@media (hover: hover) {
+  .message-input-emoji-button:hover:not(:disabled) {
+    background-color: var(--post-hover-color);
+    color: var(--text-color);
+  }
+}
+
+.message-input-emoji-button app-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.message-input-send-button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--circular-button-border-radius);
+  border: none;
+  background-color: var(--highlight-button-color);
+  color: var(--highlight-button-text-color);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.message-input-send-button .loading-spinner {
+  border-top-color: var(--highlight-button-text-color);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+@media (hover: hover) {
+  .message-input-send-button:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+}
+
+.message-input-send-button:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+.message-input-send-button app-icon {
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  color: var(--highlight-button-text-color);
+}

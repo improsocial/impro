@@ -1,0 +1,403 @@
+.plugin-modal {
+  display: flex;
+  flex-direction: column;
+}
+
+.permission-prompt-intro {
+  display: block;
+  color: var(--text-color);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.permission-prompt-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.permission-prompt-section {
+  padding: 12px 14px;
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--card-border-radius);
+  background-color: var(--background-color-secondary);
+}
+
+.permission-prompt-section-title {
+  color: var(--text-color-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.permission-prompt-list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--text-color-secondary);
+  font-size: 13px;
+}
+
+.permission-prompt-list li + li {
+  margin-top: 4px;
+}
+
+.permission-prompt-list code {
+  padding: 1px 5px;
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--tag-border-radius);
+  background: var(--background-color);
+  color: var(--text-color);
+  font-family: var(--monospace-font, monospace);
+  word-break: break-all;
+}
+
+.permission-prompt-baseline {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--generic-border-color);
+}
+
+.permission-prompt-baseline summary {
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text-color-muted);
+}
+
+.permission-prompt-baseline .permission-prompt-section {
+  margin-top: 8px;
+}
+
+.fetch-permission-intro {
+  margin: 0;
+  color: var(--text-color-secondary);
+  font-size: 15px;
+}
+
+.fetch-permission-intro strong {
+  color: var(--text-color);
+}
+
+.fetch-permission-card {
+  margin-top: 14px;
+  padding: 0 14px;
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--card-border-radius);
+  background-color: var(--background-color-secondary);
+}
+
+.fetch-permission-origins {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.permission-prompt-section .fetch-permission-origins {
+  margin-top: 4px;
+}
+
+.fetch-permission-origin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.permission-prompt-section .fetch-permission-origin {
+  padding: 8px 0;
+}
+
+.permission-prompt-section .fetch-permission-origin:last-child {
+  padding-bottom: 0;
+}
+
+.fetch-permission-origin + .fetch-permission-origin {
+  border-top: 1px solid var(--generic-border-color);
+}
+
+.fetch-permission-origin-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--highlight-subtle-color);
+  color: var(--highlight-color);
+  font-size: 16px;
+}
+
+.fetch-permission-origin-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fetch-permission-origin-host {
+  overflow-wrap: anywhere;
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fetch-permission-origin-text code {
+  overflow-wrap: anywhere;
+  color: var(--text-color-muted);
+  font-family: var(--monospace-font, monospace);
+  font-size: 11px;
+}
+
+.fetch-permission-note {
+  margin: 12px 0 0;
+  color: var(--text-color-muted);
+  font-size: 13px;
+}
+
+/* Shared modal base styles */
+.modal-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 90%;
+  max-width: 410px;
+  margin: 0;
+  padding: 0;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--dialog-border-radius);
+  background-color: light-dark(var(--white), var(--mid-gray));
+  color: var(--text-color);
+  transform: translate(-50%, -50%);
+}
+
+.modal-dialog::backdrop {
+  background-color: var(--overlay-color-medium);
+  animation: fade-in 0.2s ease-out;
+}
+
+.modal-dialog[data-closing] {
+  pointer-events: none;
+}
+
+.modal-dialog-title {
+  margin-bottom: 12px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.plugin-modal .modal-dialog-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.plugin-modal .modal-dialog-title > * {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.modal-dialog-title-large {
+  font-size: 32px;
+  text-align: center;
+}
+
+.modal-dialog-content {
+  padding: 24px;
+}
+
+.modal-dialog-message {
+  margin-top: 1em;
+  margin-bottom: 16px;
+  color: var(--text-color);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.video-download-progress {
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: light-dark(var(--lighter-gray), var(--light-gray));
+}
+
+.video-download-progress-fill {
+  width: 30%;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--highlight-color);
+  animation: video-download-progress-indeterminate 1.2s ease-in-out infinite;
+}
+
+.video-download-progress-fill.is-determinate {
+  transition: width 0.2s ease-out;
+  animation: none;
+}
+
+@keyframes video-download-progress-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(333%);
+  }
+}
+
+.alert-modal .modal-dialog-message {
+  margin-bottom: 12px;
+}
+
+.modal-dialog-message a {
+  color: var(--text-link-color);
+}
+
+@media (hover: hover) {
+  .modal-dialog-message a:hover {
+    text-decoration: underline;
+  }
+}
+
+.modal-dialog-button {
+  padding: 12px 20px;
+  border-radius: var(--pill-button-border-radius);
+  border: 1px solid var(--outline-button-border-color);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+  background-color: transparent;
+}
+
+@media (hover: hover) {
+  .modal-dialog-button:hover {
+    background-color: var(--secondary-button-color);
+  }
+}
+
+.modal-dialog-button.primary-button,
+.modal-dialog-button.highlight-button,
+.modal-dialog-button.danger-button {
+  border-color: transparent;
+}
+
+.modal-dialog-button.primary-button {
+  background-color: var(--primary-button-color);
+  color: var(--primary-button-text-color);
+}
+
+.modal-dialog-button.highlight-button {
+  background-color: var(--highlight-button-color);
+  color: var(--highlight-button-text-color);
+}
+
+.modal-dialog-button.danger-button {
+  background-color: var(--error-color);
+  color: var(--danger-button-text-color);
+}
+
+@media (hover: hover) {
+  .modal-dialog-button.primary-button:not(:disabled):hover {
+    background-color: var(--primary-button-hover-color);
+  }
+
+  .modal-dialog-button.highlight-button:not(:disabled):hover {
+    background-color: var(--highlight-button-hover-color);
+  }
+}
+
+.modal-dialog-button.full-width {
+  width: 100%;
+}
+
+.modal-dialog-buttons {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.modal-dialog-button.is-pending {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 1;
+  cursor: default;
+}
+
+.modal-dialog-button .loading-spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.modal-dialog-button.primary-button .loading-spinner {
+  border-top-color: var(--primary-button-text-color);
+}
+
+.modal-dialog-button.highlight-button .loading-spinner {
+  border-top-color: var(--highlight-button-text-color);
+}
+
+.modal-dialog-button.danger-button .loading-spinner {
+  border-top-color: var(--danger-button-text-color);
+}
+
+.modal-dialog-buttons-stacked {
+  flex-direction: column;
+}
+
+.external-link-warning-href {
+  display: block;
+  margin-bottom: 16px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--callout-border-radius);
+  background-color: light-dark(var(--lightest-gray), var(--gray));
+  color: var(--text-color);
+  font-size: 16px;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.external-link-warning-host {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.external-link-warning-path {
+  color: var(--text-color-secondary, var(--text-color));
+  opacity: 0.75;
+}
+
+.bottom-sheet.text-modal {
+  color: var(--text-color);
+}
+
+.bottom-sheet.text-modal .modal-dialog-content {
+  padding: 32px 24px 16px;
+}
+
+@media (min-width: 800px) {
+  .bottom-sheet.text-modal {
+    width: 90%;
+    max-width: 410px;
+  }
+  .bottom-sheet.text-modal.compact {
+    max-width: 350px;
+  }
+  .bottom-sheet.text-modal .modal-dialog-content {
+    padding: 24px 24px 16px;
+  }
+}

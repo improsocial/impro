@@ -1,0 +1,254 @@
+.rounded-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: var(--pill-button-border-radius);
+  border: 1px solid var(--outline-button-border-color);
+  background-color: transparent;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.rounded-button app-icon {
+  display: flex;
+}
+
+.rounded-button app-icon[icon="plus-line"] {
+  width: 14px;
+  height: 14px;
+}
+
+.rounded-button .loading-spinner {
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.rounded-button.rounded-button-primary,
+.rounded-button.rounded-button-highlight,
+.rounded-button.rounded-button-secondary-inverted {
+  border-color: transparent;
+}
+
+.rounded-button.rounded-button-primary {
+  background-color: var(--primary-button-color);
+  color: var(--primary-button-text-color);
+}
+
+.rounded-button.rounded-button-primary .loading-spinner {
+  border-top-color: var(--primary-button-text-color);
+}
+
+.rounded-button.rounded-button-highlight {
+  background-color: var(--highlight-button-color);
+  color: var(--highlight-button-text-color);
+}
+
+.rounded-button.rounded-button-highlight .loading-spinner {
+  border-top-color: var(--highlight-button-text-color);
+}
+
+.rounded-button.rounded-button-secondary-inverted {
+  background-color: var(--text-color);
+  color: var(--background-color);
+}
+
+.rounded-button.rounded-button-secondary-inverted .loading-spinner {
+  border-top-color: var(--background-color);
+}
+
+@media (hover: hover) {
+  .rounded-button:not(:disabled):hover {
+    background-color: var(--secondary-button-color);
+  }
+
+  .rounded-button.rounded-button-primary:not(:disabled):hover {
+    background-color: var(--primary-button-hover-color);
+  }
+
+  .rounded-button.rounded-button-highlight:not(:disabled):hover {
+    background-color: var(--highlight-button-hover-color);
+  }
+
+  .rounded-button.rounded-button-secondary-inverted:not(:disabled):hover {
+    background-color: color-mix(
+      in srgb,
+      var(--text-color) 85%,
+      var(--background-color)
+    );
+  }
+}
+
+.rounded-button.bell-button,
+.rounded-button.chat-button,
+.rounded-button.ellipsis-button {
+  width: var(--profile-action-button-size);
+  padding: 0;
+}
+
+.rounded-button.bell-button app-icon,
+.rounded-button.chat-button app-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.rounded-button.ellipsis-button span {
+  position: relative;
+  top: -4px;
+  font-weight: 600;
+}
+.danger-button {
+  color: var(--error-color);
+  font-size: 15px;
+}
+
+.text-pill-button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--pill-button-border-radius);
+  background: none;
+  color: var(--highlight-color);
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--icon-button-border-radius);
+  background: none;
+  color: var(--icon-button-color);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.icon-button app-icon,
+.inbox-button app-icon,
+.feeds-button app-icon,
+.image-preview-remove-button app-icon,
+.message-reply-preview-clear app-icon,
+.alt-text-dialog-close app-icon,
+.lightbox-close app-icon,
+.dialog-close-button app-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.dialog-close-button {
+  display: none;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--icon-button-border-radius);
+  background: none;
+  color: var(--text-color);
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.dialog-close-button-floating {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+@media (min-width: 800px) {
+  .dialog-close-button {
+    display: flex;
+    align-items: center;
+  }
+}
+
+@media (hover: hover) {
+  .dialog-close-button:hover {
+    opacity: 1;
+  }
+
+  .icon-button:not(:disabled):hover {
+    background-color: var(--back-button-hover-color);
+  }
+}
+
+.back-button,
+.floating-back-button,
+.floating-search-button,
+.menu-button,
+.inbox-button,
+.feeds-button,
+.thread-options-button {
+  width: 30px;
+  height: 30px;
+}
+
+.floating-back-button,
+.floating-search-button {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: var(--floating-back-button-z-index);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--icon-button-border-radius);
+  background: var(--overlay-color-medium);
+  color: var(--off-white);
+  cursor: pointer;
+}
+
+.floating-search-button {
+  right: 16px;
+  left: auto;
+}
+
+.back-button app-icon,
+.floating-back-button app-icon,
+.floating-search-button app-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.menu-button {
+  font-size: 24px;
+}
+
+.menu-button:has(.avatar) {
+  margin: 4px;
+}
+
+.menu-button .avatar {
+  display: flex;
+}
+
+.menu-button .avatar-image-frame {
+  width: var(--avatar-size-menu-button);
+  height: var(--avatar-size-menu-button);
+}
+
+@media (min-width: 800px) {
+  .menu-button {
+    display: none;
+  }
+}
+
+.inbox-button {
+  position: relative;
+}
+
+.inbox-button .unread-dot {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--background-color);
+  background-color: var(--highlight-color);
+}

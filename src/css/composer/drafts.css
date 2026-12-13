@@ -1,0 +1,169 @@
+.drafts-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 800px) {
+  .drafts-dialog {
+    max-width: 500px;
+    max-height: min(800px, 85dvh);
+  }
+}
+
+.drafts-dialog-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+}
+
+.drafts-dialog-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.drafts-dialog-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.drafts-dialog-back {
+  position: absolute;
+  left: 0;
+}
+
+.drafts-dialog-list {
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow-y: auto;
+}
+
+.drafts-dialog-message {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+  color: var(--text-color-muted);
+  font-size: 15px;
+}
+
+.draft-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--card-border-radius);
+  cursor: pointer;
+}
+
+.draft-item:not(:first-child) {
+  margin-top: 8px;
+}
+
+@media (hover: hover) {
+  .draft-item:hover {
+    background-color: var(--post-hover-color);
+  }
+}
+
+.draft-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.draft-item-text {
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.draft-item-media {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.draft-item-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--image-preview-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+}
+
+.draft-item-video-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--secondary-button-color);
+  color: var(--text-color-muted);
+}
+
+.draft-item-video-placeholder app-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.draft-item-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.draft-item-tag {
+  padding: 2px 8px;
+  border-radius: var(--label-badge-border-radius);
+  background-color: var(--secondary-button-color);
+  color: var(--text-color-muted);
+  font-size: 12px;
+}
+
+.draft-item-tag-highlight {
+  background-color: var(--highlight-subtle-color);
+  color: var(--highlight-color);
+}
+
+.draft-item-tag-warning {
+  background-color: color-mix(in srgb, var(--error-color) 15%, transparent);
+  color: var(--error-color);
+}
+
+.draft-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.draft-item-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  margin-bottom: 4px;
+}
+
+.draft-item-timestamp {
+  color: var(--text-color-muted);
+  font-size: 12px;
+}
+
+.draft-item-delete app-icon {
+  width: 18px;
+  height: 18px;
+}

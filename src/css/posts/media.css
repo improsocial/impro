@@ -1,0 +1,559 @@
+.large-post .post-embed > * {
+  margin-top: 12px;
+}
+
+.large-post .post-body > .post-embed:first-child > *,
+.large-post
+  .post-body
+  > .post-embed:first-child
+  > .quoted-post-link
+  > .quoted-post {
+  margin-top: 0;
+}
+
+.post-embed > * {
+  margin-top: 8px;
+}
+
+.post-image-container {
+  position: relative;
+}
+
+.post-image {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--image-border-radius);
+  background-color: var(--background-color);
+}
+
+.post-image.post-image-contain {
+  object-fit: contain;
+  background-color: var(--image-placeholder-color);
+}
+
+.post-image-container .alt-indicator {
+  top: auto;
+  right: 6px;
+  bottom: 9px;
+  left: auto;
+  padding: 1px 3px;
+  background: var(--alt-indicator-background);
+  color: var(--white);
+}
+
+.post-video {
+  position: relative;
+  overflow: hidden;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--video-border-radius);
+}
+
+/* Reserve the media height without CSS aspect-ratio, which can flicker while
+ * scrolling video elements in WebKit. Percentage padding is based on width. */
+.post-video::before {
+  content: "";
+  display: block;
+  padding-top: var(--post-video-height, 100%);
+}
+
+.post-video > .alt-indicator {
+  top: 8px;
+  right: 8px;
+  left: auto;
+  padding: 1px 3px;
+  border: none;
+  background: var(--alt-indicator-background);
+  color: var(--white);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.15s;
+}
+
+.post-video-badges {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.post-video-badges > .alt-indicator {
+  position: static;
+  padding: 1px 3px;
+  border: none;
+  background: var(--alt-indicator-background);
+  color: var(--white);
+}
+
+.post-video-badges > button.alt-indicator {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.alt-text-dialog {
+  max-width: min(600px, calc(100vw - 40px));
+  max-height: 80vh;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: none;
+  background: transparent;
+  color: var(--off-white);
+}
+
+.alt-text-dialog::backdrop {
+  background: var(--overlay-color-darkest);
+}
+
+.alt-text-dialog-text {
+  max-height: 80vh;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.alt-text-dialog-close {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--icon-button-border-radius);
+  border: none;
+  background: var(--overlay-color);
+  color: var(--overlay-text-color);
+  cursor: pointer;
+}
+
+.post-video streaming-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.post-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-video video:fullscreen {
+  object-fit: contain;
+  background: var(--black);
+}
+
+.video-time-remaining {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  border-radius: var(--tag-border-radius);
+  background: var(--alt-indicator-background);
+  color: var(--white);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.video-time-remaining[hidden] {
+  display: none;
+}
+
+@media (hover: hover) {
+  .post-video:hover .video-time-remaining {
+    opacity: 0;
+  }
+}
+
+streaming-video.is-showing-controls .video-time-remaining {
+  opacity: 0;
+}
+
+.post-video:has(streaming-video.is-showing-controls) > .alt-indicator {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.post-video:has(video:fullscreen) .video-time-remaining {
+  display: none;
+}
+
+.gif-play-toggle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.gif-play-toggle app-icon {
+  display: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--white) 70%, transparent);
+  color: var(--black);
+}
+
+streaming-video.is-paused .gif-play-toggle app-icon {
+  display: inline-flex;
+}
+
+.post-video img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.youtube-embed {
+  display: block;
+}
+
+.youtube-embed.is-playing {
+  position: relative;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--video-border-radius);
+  overflow: hidden;
+  background: var(--black);
+  transform: translateZ(0); /* Prevents video jiggle on iPadOS scroll */
+}
+
+.external-link-image-wrapper app-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--white) 70%, transparent);
+  color: var(--black);
+  transform: translate(-50%, -50%);
+  transition: background 0.15s ease;
+}
+
+@media (hover: hover) {
+  .youtube-embed .external-link a:hover app-icon {
+    background: color-mix(in srgb, var(--white) 85%, transparent);
+  }
+}
+
+.youtube-embed-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.alt-indicator {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: var(--tag-border-radius);
+  background: var(--overlay-color-medium);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  letter-spacing: 0.5px;
+}
+
+.alt-indicator app-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.image-preview-item {
+  position: relative;
+  flex-shrink: 0;
+  width: 120px;
+  height: 120px;
+  overflow: hidden;
+  border-radius: var(--image-preview-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+}
+
+.image-preview-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-preview-remove-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--circular-button-border-radius);
+  border: none;
+  background: var(--overlay-color-medium);
+  color: var(--overlay-text-color);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+@media (hover: hover) {
+  .image-preview-remove-button:hover {
+    background: var(--overlay-color-darker);
+  }
+}
+
+.video-preview-item {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  overflow: hidden;
+  border-radius: var(--image-preview-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+  background: black;
+}
+
+.video-preview-item video,
+.video-preview-item img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+}
+
+.video-preview-item img {
+  object-fit: contain;
+}
+
+.video-preview-item .alt-indicator {
+  z-index: 1;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.video-preview-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay-color-medium);
+  color: var(--overlay-text-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+lightbox-image-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+
+lightbox-image-group img {
+  cursor: pointer;
+}
+
+lightbox-image-group.post-images.num-images-2 {
+  flex-direction: row;
+}
+
+lightbox-image-group.post-images.num-images-2 .post-image-container {
+  flex: 1;
+  max-width: 50%;
+}
+
+lightbox-image-group.post-images.num-images-2 .post-image {
+  width: 100%;
+  aspect-ratio: 1/1;
+  object-fit: cover;
+}
+
+lightbox-image-group.post-images.num-images-3 {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  width: 100%;
+}
+
+lightbox-image-group.post-images.num-images-3
+  .post-image-container:first-child {
+  flex: 1;
+  aspect-ratio: 1/1;
+}
+
+lightbox-image-group.post-images.num-images-3
+  .post-image-container:first-child
+  .post-image,
+lightbox-image-group.post-images.num-images-3 .right-column .post-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+lightbox-image-group.post-images.num-images-3 .right-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  aspect-ratio: 1/1;
+}
+
+lightbox-image-group.post-images.num-images-3
+  .right-column
+  .post-image-container {
+  flex: 1;
+  min-height: 0;
+}
+
+lightbox-image-group.post-images.num-images-4 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 4px;
+  width: 100%;
+}
+
+lightbox-image-group.post-images.num-images-4 .post-image {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1.5/1;
+  object-fit: cover;
+}
+
+image-carousel {
+  display: block;
+}
+
+.image-carousel-container {
+  position: relative;
+}
+
+.carousel-scroller {
+  display: flex;
+  gap: 8px;
+  height: 200px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+.carousel-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-slide {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border: none;
+  border-radius: var(--image-border-radius);
+  background: none;
+  cursor: pointer;
+}
+
+.carousel-slide:focus-visible {
+  outline: 2px solid var(--highlight-color);
+  outline-offset: 2px;
+}
+
+.carousel-slide .carousel-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--image-border-radius);
+  background-color: var(--background-color);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.carousel-counter {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: var(--tag-border-radius);
+  background: var(--overlay-color-medium);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.carousel-slide .alt-indicator {
+  top: auto;
+  right: 8px;
+  bottom: 8px;
+  left: auto;
+}
+
+.crop-indicator {
+  position: absolute;
+  right: auto;
+  bottom: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: var(--tag-border-radius);
+  background: var(--overlay-color-medium);
+  color: var(--white);
+  pointer-events: none;
+}
+
+.carousel-slide:not(:has(.alt-indicator)) .crop-indicator {
+  right: 8px;
+  left: auto;
+}
+
+.crop-indicator app-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+@media (min-width: 600px) {
+  .carousel-scroller {
+    height: 260px;
+  }
+}
+
+@media (min-width: 900px) {
+  .carousel-scroller {
+    height: 300px;
+  }
+}

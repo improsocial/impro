@@ -1,0 +1,350 @@
+.search-input-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.search-input,
+.sidebar-search-input {
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--text-input-border-radius);
+  outline: none;
+  background: var(--text-input-background-color);
+  color: var(--text-color);
+  font-size: 16px;
+  transition: border-color 0.2s;
+}
+
+.search-input {
+  margin: 14px;
+  padding: 12px 36px 12px 42px;
+}
+
+@media (hover: hover) {
+  .search-input:hover,
+  .sidebar-search-input:hover {
+    background: color-mix(
+      in srgb,
+      var(--text-color) 4%,
+      var(--text-input-background-color)
+    );
+  }
+}
+
+.search-input-container > app-icon {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.search-clear-button {
+  position: absolute;
+  top: 23px;
+  right: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--circular-button-border-radius);
+  border: none;
+  background: var(--background-color);
+  color: var(--text-color-muted);
+  cursor: pointer;
+}
+
+.search-clear-button app-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.search-results-container {
+  margin: 0 0 24px;
+  padding-bottom: 48px;
+}
+
+.search-tab-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.search-typeahead {
+  display: flex;
+  flex-direction: column;
+}
+
+.search-typeahead-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: var(--hair) solid var(--post-border-color);
+  background: none;
+  color: var(--text-color);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .search-typeahead-row:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--highlight-color) 6%,
+      transparent
+    );
+  }
+}
+
+.search-typeahead-loading {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.search-typeahead-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-size-post);
+  height: var(--avatar-size-post);
+  color: var(--text-color-muted);
+}
+
+.search-typeahead-icon > app-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.search-typeahead-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-typeahead-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-typeahead-handle {
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-results-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.search-recent-heading {
+  padding: 8px 16px;
+  color: var(--text-color);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.search-recent-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-recent-row .search-typeahead-row {
+  border: none;
+}
+
+.search-recent-row .search-typeahead-icon {
+  display: none;
+}
+
+.search-recent-row-button {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding-right: 48px;
+}
+
+.search-recent-remove-button {
+  position: absolute;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  color: var(--text-color-muted);
+}
+
+.search-recent-remove-button app-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.search-recent-profiles {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 20px;
+  padding-inline: 16px;
+  padding-top: 8px;
+  padding-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.search-recent-profiles::-webkit-scrollbar {
+  display: none;
+}
+
+.search-recent-profile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  width: 80px;
+}
+
+.search-recent-profile .avatar {
+  height: 72px;
+  line-height: 0;
+}
+
+.search-recent-profile .avatar-image-frame {
+  width: 72px;
+  height: 72px;
+}
+
+.search-recent-profile-name {
+  max-width: 100%;
+  height: 15px;
+  overflow: hidden;
+  color: var(--text-color);
+  font-size: 11px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-recent-profile-remove {
+  top: 0;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+}
+
+.search-recent-profile-skeleton-avatar {
+  width: 72px;
+  height: 72px;
+}
+
+.search-recent-profile-skeleton-name-line {
+  display: inline-block;
+  width: 48px;
+  height: 10px;
+}
+
+.search-recent-profile-remove app-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.search-status-message {
+  padding: 16px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.search-status-message.error {
+  color: var(--error-color);
+}
+
+.search-post-results .feed-item {
+  border-bottom: var(--hair) solid var(--post-border-color);
+  background: transparent;
+}
+
+.search-post-results .feed-item:last-of-type {
+  border-bottom: none;
+}
+
+sidebar-search {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  sidebar-search {
+    display: block;
+    flex-shrink: 0;
+  }
+}
+
+.sidebar-search {
+  position: relative;
+  z-index: var(--sidebar-search-z-index);
+}
+
+.sidebar-search-input-container {
+  position: relative;
+  display: flex;
+}
+
+.sidebar-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 36px 10px 42px;
+}
+
+.sidebar-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sidebar-search-input-container > app-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 20px;
+  height: 20px;
+  color: var(--text-color-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.sidebar-search-clear-button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  background: none;
+  transform: translateY(-50%);
+}
+
+.sidebar-search-typeahead {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 2;
+  overflow: hidden;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--typeahead-border-radius);
+  box-shadow: var(--shadow-color-light);
+  background: var(--background-color);
+}
+
+.sidebar-search-typeahead-row {
+  padding: 10px 8px 8px;
+  border-bottom: none;
+}

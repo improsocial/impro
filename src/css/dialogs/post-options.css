@@ -1,0 +1,426 @@
+/* Shared sheet layout */
+.post-notifications-dialog::before,
+.membership-dialog::before,
+.post-language-dialog::before,
+.post-interaction-settings-dialog::before,
+.post-labels-dialog::before {
+  z-index: 1;
+}
+
+.post-language-dialog[open],
+.post-interaction-settings-dialog[open],
+.post-labels-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 799px) {
+  .post-interaction-settings-dialog,
+  .post-labels-dialog {
+    max-height: calc(100dvh - var(--sheet-top));
+  }
+}
+
+@media (min-width: 800px) {
+  .post-notifications-dialog {
+    max-width: 400px;
+  }
+
+  .membership-dialog {
+    max-width: 480px;
+  }
+
+  .post-language-dialog,
+  .post-interaction-settings-dialog,
+  .post-labels-dialog {
+    max-width: 440px;
+  }
+
+  .post-language-dialog {
+    height: min(640px, 85dvh);
+  }
+}
+
+.post-notifications-dialog-content,
+.membership-dialog-content,
+.post-interaction-settings-dialog-content,
+.post-labels-dialog-content {
+  position: relative;
+  padding: 28px 20px 24px;
+}
+
+.post-language-dialog-content {
+  padding-top: 28px;
+}
+
+.post-language-dialog-content,
+.post-interaction-settings-dialog-content,
+.post-labels-dialog-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (min-width: 800px) {
+  .post-notifications-dialog-content,
+  .membership-dialog-content,
+  .post-language-dialog-content,
+  .post-interaction-settings-dialog-content,
+  .post-labels-dialog-content {
+    padding-top: 24px;
+  }
+}
+
+.post-notifications-dialog-body,
+.membership-dialog-body,
+.post-interaction-settings-dialog-body,
+.post-labels-dialog-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.post-notifications-dialog-body,
+.membership-dialog-body {
+  gap: 20px;
+}
+
+.post-labels-dialog-body {
+  gap: 16px;
+}
+
+.post-interaction-settings-dialog-body > * + * {
+  margin-top: 16px;
+}
+
+.post-notifications-dialog-header,
+.membership-dialog-header,
+.post-language-dialog-header,
+.post-interaction-settings-dialog-header,
+.post-labels-dialog-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.post-language-dialog-header {
+  padding: 0 20px 12px;
+}
+
+.post-notifications-dialog-title,
+.membership-dialog-title,
+.post-language-dialog-title,
+.post-interaction-settings-dialog-title,
+.post-labels-dialog-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.post-notifications-dialog-subtitle,
+.membership-dialog-subtitle,
+.post-interaction-settings-dialog-subtitle,
+.post-labels-dialog-subtitle,
+.post-labels-description {
+  margin: 0;
+  color: var(--text-color-secondary);
+  font-size: 0.95rem;
+}
+
+.post-language-dialog-subtitle {
+  margin: 0 0 8px;
+  color: var(--text-color-secondary);
+  font-size: 0.95rem;
+}
+
+.post-notifications-dialog-error,
+.interaction-settings-error {
+  color: var(--error-color);
+  font-size: 0.9rem;
+}
+
+.post-notifications-dialog-save,
+.interaction-settings-save,
+.post-labels-done {
+  width: 100%;
+  padding: 12px 20px;
+  text-align: center;
+}
+
+.post-notifications-dialog-save:disabled,
+.interaction-settings-save:disabled {
+  cursor: not-allowed;
+}
+
+.interaction-settings-section-title,
+.post-labels-section-title {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.post-language-row,
+.interaction-settings-row,
+.post-labels-row {
+  margin-bottom: 8px;
+}
+
+.post-language-row-disabled,
+.interaction-settings-row-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Post notifications */
+.post-notifications-dialog-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.post-notifications-dialog-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.post-notifications-dialog-option-label {
+  font-size: 1rem;
+}
+
+/* Membership */
+.membership-dialog-rows {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.membership-dialog-rows .infinite-scroll-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.membership-row-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .membership-row-link:hover {
+    text-decoration: underline;
+  }
+}
+
+.membership-row .membership-toggle {
+  flex-shrink: 0;
+  min-width: 80px;
+  margin-left: 12px;
+}
+
+.membership-toggle:disabled {
+  cursor: not-allowed;
+}
+
+.membership-dialog-empty {
+  padding: 20px 0;
+  color: var(--text-color-secondary);
+  text-align: center;
+}
+
+.membership-dialog-error {
+  box-sizing: border-box;
+  height: 60vh;
+}
+
+.membership-dialog-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60vh;
+}
+
+.membership-dialog-loading .loading-spinner {
+  width: 24px;
+  height: 24px;
+}
+
+.membership-dialog-loading-more {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.membership-dialog-loading-more .loading-spinner {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 799px) {
+  .membership-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .membership-dialog-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .membership-dialog-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .membership-dialog-rows {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .membership-dialog-loading,
+  .membership-dialog-error {
+    flex: 1;
+    height: auto;
+  }
+}
+
+/* Post language */
+.post-language-dialog-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 20px;
+  overflow-y: auto;
+}
+
+.post-language-section-title {
+  margin: 8px 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.post-language-dialog-footer {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  border-top: var(--hair) solid var(--post-border-color);
+}
+
+/* Interaction settings */
+.interaction-settings-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.interaction-settings-section-disabled {
+  opacity: 0.4;
+}
+
+.interaction-settings-section-disabled .interaction-settings-row-disabled {
+  opacity: 1;
+}
+
+.interaction-settings-notice,
+.interaction-settings-quote-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--card-border-radius);
+  background: var(--post-hover-color);
+  font-size: 14px;
+}
+
+.interaction-settings-notice {
+  padding: 12px;
+  color: var(--text-color-secondary);
+}
+
+.interaction-settings-notice app-icon,
+.interaction-settings-lists-chevron {
+  display: flex;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.interaction-settings-list-avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--list-avatar-border-radius);
+}
+
+.interaction-settings-list-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.interaction-settings-list-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .interaction-settings-list-link:hover {
+    text-decoration: underline;
+  }
+}
+
+.interaction-settings-preserved-row {
+  justify-content: space-between;
+  color: var(--text-color-secondary);
+}
+
+.interaction-settings-lists-toggle {
+  justify-content: space-between;
+  list-style: none;
+}
+
+.interaction-settings-lists-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.interaction-settings-lists-message {
+  padding: 8px 0;
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
+}
+
+.interaction-settings-quote-row {
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 12px;
+  font-weight: 500;
+}
+
+.interaction-settings-quote-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.interaction-settings-quote-label app-icon {
+  display: flex;
+  width: 18px;
+  height: 18px;
+}
+
+.interaction-settings-default-note {
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.interaction-settings-save-default-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.interaction-settings-save-default-row input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--highlight-color);
+}

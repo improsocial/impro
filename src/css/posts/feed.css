@@ -1,0 +1,562 @@
+.feed {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.feed > div,
+.feed-item {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* workaround for iOS Safari subpixel rounding */
+.feed-item::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 1px;
+  background-color: var(--post-border-color);
+  transform: scaleY(0.5);
+  transform-origin: bottom;
+}
+
+.feed-end-message {
+  padding: 32px 16px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.feed-feedback-message {
+  padding: 8px;
+  background: light-dark(var(--lightest-gray), var(--mid-gray));
+  color: var(--text-color-muted);
+  font-size: 13px;
+}
+
+.feed-feedback-message-inner {
+  padding: 12px 16px;
+  border-radius: var(--feed-feedback-inner-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+  background: var(--background-color);
+}
+
+.feed-loading-indicator {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 5em;
+  padding-top: 1em;
+}
+
+container-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.post {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px 10px;
+  transition: background-color 0.2s;
+}
+
+.post.clickable {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .post.clickable:hover {
+    background-color: var(--post-hover-color);
+    --reply-context-line-color: var(--reply-context-line-on-hover-color);
+  }
+
+  .post.clickable:hover,
+  .notification-item:hover,
+  .convo-item:hover,
+  .chat-request-item:hover,
+  container-link.profile-list-item:hover,
+  button.profile-list-item-button:not(:disabled):hover,
+  .feeds-list-item.clickable:hover,
+  .account-switcher-item:hover,
+  .draft-item:hover,
+  .plugin-list-item-link:hover {
+    --nested-surface-color: color-mix(
+      in srgb,
+      var(--text-color) 6%,
+      var(--post-hover-color)
+    );
+    --secondary-button-color: var(--nested-surface-color);
+    --quoted-post-hover-color: var(--nested-surface-color);
+  }
+}
+
+.post:has(.post-actions) {
+  /* action bar will take up this space */
+  padding-bottom: 0;
+}
+
+.post .top-bar {
+  margin-bottom: 4px;
+}
+
+.post-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.post-content-with-space {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.post-content-top {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 0;
+}
+
+.post-content-bottom {
+  margin-top: 14px;
+}
+
+.post-content-left {
+  display: flex;
+  flex-direction: column;
+  width: 45px;
+}
+
+.post-content-right {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-content-right .post-body > .post-text {
+  margin-top: 5px;
+}
+
+.post-header-text {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 1px 4px;
+  overflow: hidden;
+}
+
+@media (hover: hover) {
+  .post-header-text a:hover {
+    text-decoration: underline;
+  }
+}
+
+.post-name {
+  display: inline-block;
+  flex-shrink: 0;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: bold;
+  line-height: 1.2em;
+}
+
+.post-username {
+  flex-shrink: 10;
+  overflow: hidden;
+  color: var(--text-color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-separator,
+.post-time {
+  color: var(--text-color-muted);
+}
+
+.post-full-timestamp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 11px;
+  padding-bottom: 5px;
+  color: var(--text-color-muted);
+  font-size: 13px;
+}
+
+.who-can-reply-body > span {
+  display: block;
+}
+.who-can-reply-body > span + span {
+  margin-top: 8px;
+}
+
+.who-can-reply-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-color-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.who-can-reply-badge app-icon {
+  width: 15px;
+  height: 15px;
+}
+@media (hover: hover) {
+  .who-can-reply-badge:hover {
+    color: var(--text-color);
+  }
+
+  .who-can-reply-badge:hover :not(app-icon) {
+    text-decoration: underline;
+  }
+}
+
+.who-can-reply-badge-link {
+  color: var(--highlight-color);
+}
+
+.post-text {
+  line-height: 1.3125;
+  margin-top: -4px;
+  --collapsible-content-max-lines: 25;
+  overflow: clip;
+}
+
+.post-number-badge {
+  display: inline-block;
+  border-radius: var(--label-badge-border-radius);
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+  color: var(--text-color-muted);
+  background-color: var(--nested-surface-color);
+  vertical-align: 1px;
+}
+
+.post-number-badge-standalone {
+  margin-bottom: 6px;
+}
+
+.large-post {
+  border-bottom: var(--hair) solid var(--post-border-color);
+}
+
+.large-post .post-text {
+  font-size: 18px;
+}
+
+.large-post-header-text {
+  min-width: 0;
+}
+
+.large-post-header-text .post-header-text {
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.large-post-header-text .post-name {
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.large-post-header-text .post-username {
+  width: 100%;
+}
+
+.large-post-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.large-post-follow-button {
+  white-space: nowrap;
+}
+
+.small-post-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.small-post-header .post-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-context-menu-button {
+  flex-shrink: 0;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.post-context-menu-button app-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.small-post-header .post-context-menu-button {
+  margin: -6px -6px -6px 0;
+}
+
+.post-context-menu-button.is-skeleton {
+  color: var(--skeleton-color);
+  cursor: default;
+}
+
+.label-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  border-radius: var(--label-badge-border-radius);
+  border: none;
+  background-color: inherit;
+  color: var(--text-color-muted);
+}
+
+.label-badge-image {
+  object-fit: cover;
+  border-radius: var(--avatar-border-radius);
+}
+
+.author-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.author-badges .label-badges {
+  display: contents;
+}
+
+.author-badges:not(:has(.label-badge, plugin-slot:not(:empty))) {
+  display: none;
+}
+
+.large-post .label-badge {
+  min-height: 23px;
+  margin-right: 4px;
+  margin-top: 5px;
+  padding: 3px 8px 4px;
+  background: light-dark(var(--lightest-gray), var(--gray));
+  font-size: 13px;
+}
+
+@media (hover: hover) {
+  .large-post .label-badge:hover {
+    background: light-dark(var(--lighter-gray), var(--light-gray));
+  }
+}
+
+.large-post .label-badge-image {
+  width: 16px;
+  height: 16px;
+}
+
+.large-post .author-badges {
+  gap: 4px;
+  margin-top: 3px;
+  margin-bottom: 4px;
+}
+
+.small-post .pinned-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 5px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.pinned-label app-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.small-post .hidden-reply-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.hidden-reply-label app-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.small-post .repost-label {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 5px;
+  overflow: clip;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+@media (hover: hover) {
+  .small-post .repost-label a:hover,
+  .reply-to-author a:hover {
+    text-decoration: underline;
+  }
+}
+
+.small-post .repost-label app-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--text-color-muted);
+}
+
+.small-post .missing-post-indicator {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 14px;
+  border-radius: var(--blocked-post-radius);
+  background: var(--nested-surface-color);
+  color: var(--text-color-muted);
+}
+
+.small-post .missing-post-indicator app-icon,
+.missing-quote-indicator app-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.small-post .missing-post-indicator.no-unauthenticated {
+  margin-top: 8px;
+}
+
+.missing-quote-indicator {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.large-post.no-unauthenticated-post {
+  display: block;
+}
+
+.no-unauthenticated-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-size-post);
+  height: var(--avatar-size-post);
+  border-radius: var(--avatar-border-radius);
+  background-color: var(--image-placeholder-color);
+}
+
+.no-unauthenticated-avatar app-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--text-color-muted);
+}
+
+.no-unauthenticated-message {
+  padding-top: 4px;
+  color: var(--text-color-muted);
+  font-style: italic;
+  font-size: 14px;
+}
+
+.no-unauthenticated-message app-icon {
+  display: inline-block;
+  vertical-align: middle;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+
+.no-unauthenticated-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.no-unauthenticated-skeleton-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.no-unauthenticated-skeleton-text .skeleton-line {
+  background-color: var(--skeleton-color);
+}
+
+.no-unauthenticated-message-large {
+  font-size: 18px;
+}
+
+.small-post .label-badge {
+  margin-top: 5px;
+  margin-right: 2px;
+  padding-right: 5px;
+  font-size: 12px;
+}
+
+.small-post .label-badge-image {
+  width: 12px;
+  height: 12px;
+}
+
+.quoted-post .label-badge {
+  margin-top: 5px;
+  margin-right: 2px;
+  padding: 0 5px 0 0;
+  background: none;
+  font-size: 12px;
+}
+
+@media (hover: hover) {
+  .quoted-post .label-badge:hover {
+    background: none;
+  }
+}
+
+.quoted-post .label-badge-image {
+  width: 12px;
+  height: 12px;
+}

@@ -1,0 +1,150 @@
+/* Scoped to [open]: the picker stays mounted in the composer, so an
+   unconditional display would override the UA's closed-dialog display:none */
+.gif-picker-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 800px) {
+  .gif-picker-dialog {
+    max-width: 480px;
+  }
+}
+
+.gif-picker-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+  padding: 24px 20px 0;
+}
+
+.gif-picker-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gif-picker-input-container {
+  flex: 1;
+}
+
+.gif-picker-pills {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gif-picker-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--pill-button-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+  background: none;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .gif-picker-pill:not(.is-active):hover {
+    background: var(--post-hover-color);
+  }
+}
+
+.gif-picker-pill.is-active {
+  border-color: var(--text-color);
+  background: var(--text-color);
+  color: var(--background-color);
+}
+
+.gif-picker-pill app-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Fixed height so the sheet doesn't collapse while a category/search
+   swap empties the grid; on mobile the fullscreen sheet already fixes it */
+.gif-picker-body {
+  height: 60vh;
+  padding-bottom: 12px;
+}
+
+@media (max-width: 799px) {
+  .gif-picker-body {
+    height: auto;
+  }
+}
+
+.gif-picker-grid {
+  columns: 2;
+  column-gap: 8px;
+}
+
+@media (min-width: 800px) {
+  .gif-picker-grid {
+    columns: 3;
+  }
+}
+
+.gif-picker-tile {
+  display: block;
+  width: 100%;
+  break-inside: avoid;
+  margin-bottom: 8px;
+  padding: 0;
+  border: none;
+  border-radius: var(--image-preview-border-radius);
+  overflow: hidden;
+  /* Visible while the gif image is still loading (the tile is already sized
+     by its inline aspect-ratio) */
+  background: var(--image-placeholder-color);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .gif-picker-tile:hover {
+    opacity: 0.85;
+  }
+}
+
+.gif-picker-tile:active {
+  opacity: 0.85;
+  transform: scale(0.97);
+}
+
+.gif-picker-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gif-picker-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 16px;
+  color: var(--text-color-secondary);
+  text-align: center;
+}
+
+.gif-picker-placeholder-title {
+  color: var(--text-color);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.gif-picker-footer-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--text-color-secondary);
+}
