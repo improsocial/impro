@@ -1,12 +1,30 @@
+@property --spinner-arc {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 270deg;
+}
+
+@property --spinner-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .loading-spinner {
   display: inline-block;
   width: 16px;
   height: 16px;
   vertical-align: middle;
-  border: 2px solid light-dark(var(--lighter-gray), var(--light-gray));
-  border-top: 2px solid var(--highlight-color);
+  border: 2px solid var(--highlight-color);
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  mask: conic-gradient(
+    from var(--spinner-start),
+    #000 var(--spinner-arc),
+    transparent calc(var(--spinner-arc) + 1deg)
+  );
+  animation:
+    spin 2s linear infinite,
+    spinner-stretch 1.4s ease-in-out infinite;
 }
 
 @keyframes spin {
@@ -15,6 +33,21 @@
   }
   100% {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes spinner-stretch {
+  0% {
+    --spinner-start: 0deg;
+    --spinner-arc: 15deg;
+  }
+  50% {
+    --spinner-start: 0deg;
+    --spinner-arc: 270deg;
+  }
+  100% {
+    --spinner-start: 360deg;
+    --spinner-arc: 15deg;
   }
 }
 

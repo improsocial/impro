@@ -335,22 +335,18 @@
 .modal-dialog-button .loading-spinner {
   width: 14px;
   height: 14px;
-  border-width: 2px;
-  border-left-color: transparent;
-  border-right-color: transparent;
-  border-bottom-color: transparent;
 }
 
 .modal-dialog-button.primary-button .loading-spinner {
-  border-top-color: var(--primary-button-text-color);
+  border-color: var(--primary-button-text-color);
 }
 
 .modal-dialog-button.highlight-button .loading-spinner {
-  border-top-color: var(--highlight-button-text-color);
+  border-color: var(--highlight-button-text-color);
 }
 
 .modal-dialog-button.danger-button .loading-spinner {
-  border-top-color: var(--danger-button-text-color);
+  border-color: var(--danger-button-text-color);
 }
 
 .modal-dialog-buttons-stacked {

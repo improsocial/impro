@@ -23,6 +23,7 @@ import "/js/components/infinite-scroll-container.js";
 import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 import { handleTemplate } from "/js/templates/handle.template.js";
+import { Signal } from "/js/signals.js";
 
 export default async function chatRequestsView({
   root,
@@ -184,6 +185,8 @@ export default async function chatRequestsView({
     </div>`;
   }
 
+  const $isReloading = new Signal.State(false);
+
   bindPageTitle(root, () => "Chat request inbox");
 
   pageEffect(root, () => {
@@ -193,19 +196,17 @@ export default async function chatRequestsView({
     );
     const cursor = dataLayer.derived.$convoRequestListCursor.get();
     const hasMore = !!cursor;
+    const isReloading = $isReloading.get();
 
     render(
       html`<div id="chat-requests-view">
         ${headerTemplate({
           title: "Chat requests",
-          showLoadingSpinner: requestsStatus.loading && !!chatRequests,
+          showLoadingSpinner: isReloading && !!chatRequests,
           backButtonFallbackRoute: "/messages",
         })}
         <main class="chat-requests-main">
-          <pull-to-refresh
-            .onRefresh=${() =>
-              dataLayer.requests.loadConvoRequestList({ reload: true })}
-          >
+          <pull-to-refresh .onRefresh=${() => loadPageData()}>
             ${(() => {
               if (requestsStatus.error) {
                 return requestsErrorTemplate({
@@ -227,12 +228,21 @@ export default async function chatRequestsView({
     );
   });
 
-  function loadPageData() {
-    dataLayer.requests.loadConvoRequestList({ reload: true });
+  async function loadPageData() {
+    await dataLayer.requests.loadConvoRequestList({ reload: true });
+  }
+
+  async function reloadWithHeaderSpinner() {
+    $isReloading.set(true);
+    try {
+      await loadPageData();
+    } finally {
+      $isReloading.set(false);
+    }
   }
 
   onPageShow(root, ({ action }) => {
     if (action === "restore") return;
-    loadPageData();
+    reloadWithHeaderSpinner();
   });
 }

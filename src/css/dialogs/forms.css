@@ -72,7 +72,7 @@
 }
 
 .form-dialog-save-button .loading-spinner {
-  border-top-color: var(--text-link-color);
+  border-color: var(--text-link-color);
 }
 
 .form-dialog-body {

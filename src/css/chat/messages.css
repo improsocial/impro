@@ -698,10 +698,7 @@ chat-input .rich-text-input-placeholder {
 }
 
 .message-input-send-button .loading-spinner {
-  border-top-color: var(--highlight-button-text-color);
-  border-left-color: transparent;
-  border-right-color: transparent;
-  border-bottom-color: transparent;
+  border-color: var(--highlight-button-text-color);
 }
 
 @media (hover: hover) {

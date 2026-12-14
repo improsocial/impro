@@ -21,12 +21,6 @@
   height: 14px;
 }
 
-.rounded-button .loading-spinner {
-  border-left-color: transparent;
-  border-right-color: transparent;
-  border-bottom-color: transparent;
-}
-
 .rounded-button.rounded-button-primary,
 .rounded-button.rounded-button-highlight,
 .rounded-button.rounded-button-secondary-inverted {
@@ -39,7 +33,7 @@
 }
 
 .rounded-button.rounded-button-primary .loading-spinner {
-  border-top-color: var(--primary-button-text-color);
+  border-color: var(--primary-button-text-color);
 }
 
 .rounded-button.rounded-button-highlight {
@@ -48,7 +42,7 @@
 }
 
 .rounded-button.rounded-button-highlight .loading-spinner {
-  border-top-color: var(--highlight-button-text-color);
+  border-color: var(--highlight-button-text-color);
 }
 
 .rounded-button.rounded-button-secondary-inverted {
@@ -57,7 +51,7 @@
 }
 
 .rounded-button.rounded-button-secondary-inverted .loading-spinner {
-  border-top-color: var(--background-color);
+  border-color: var(--background-color);
 }
 
 @media (hover: hover) {

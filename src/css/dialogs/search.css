@@ -144,7 +144,7 @@
 }
 
 .search-dialog-header-action .loading-spinner {
-  border-top-color: var(--highlight-color);
+  border-color: var(--highlight-color);
 }
 
 .new-group-entry-button,

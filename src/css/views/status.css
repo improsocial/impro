@@ -87,7 +87,7 @@
   width: 32px;
   height: 32px;
   border-width: 3px;
-  border-top-color: var(--highlight-color);
+  border-color: var(--highlight-color);
 }
 
 .version-info {

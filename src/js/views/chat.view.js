@@ -40,6 +40,7 @@ export default async function chatView({
   await auth.requireAuth();
 
   const $loadMoreError = new Signal.State(null);
+  const $isReloading = new Signal.State(false);
 
   async function handleMenuClick() {
     layout.openSidebar();
@@ -206,6 +207,15 @@ export default async function chatView({
     }
   }
 
+  async function reloadWithHeaderSpinner() {
+    $isReloading.set(true);
+    try {
+      await loadPageData();
+    } finally {
+      $isReloading.set(false);
+    }
+  }
+
   async function loadMoreConvos() {
     $loadMoreError.set(null);
     await loadConvoList();
@@ -218,11 +228,11 @@ export default async function chatView({
 
   onPageShow(root, ({ action }) => {
     if (action === "restore") return;
-    loadPageData();
+    reloadWithHeaderSpinner();
   });
 
   bindToPage(root, layout, "active-nav-click", () => {
-    loadPageData();
+    reloadWithHeaderSpinner();
   });
 
   bindPageTitle(root, () => "Messages");
@@ -235,6 +245,7 @@ export default async function chatView({
     const cursor = dataLayer.derived.$convoListCursor.get();
     const hasMore = !!cursor;
     const loadMoreError = $loadMoreError.get();
+    const isReloading = $isReloading.get();
     const hasUnreadRequests =
       (chatNotificationService?.$numUnreadRequestConvos.get() ?? 0) > 0;
 
@@ -242,7 +253,7 @@ export default async function chatView({
       html`<div id="chat-view">
         ${headerTemplate({
           title: "Chats",
-          showLoadingSpinner: convosRequestStatus.loading && !!convos,
+          showLoadingSpinner: isReloading && !!convos,
           leftButton: "menu",
           onClickMenuButton: () => handleMenuClick(),
           showMenuButtonAvatar: true,

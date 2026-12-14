@@ -38,6 +38,7 @@ export class MockServer {
     this.sentMessageRequests = [];
     this.sendMessageFailure = null;
     this.listConvosFailure = null;
+    this.listConvosHold = null;
     this.listMembersFailure = null;
     this.listsWithMembershipFailure = null;
     this.getPostsFailure = null;
@@ -710,6 +711,20 @@ export class MockServer {
 
   clearListConvosFailure() {
     this.listConvosFailure = null;
+  }
+
+  // Stall listConvos requests until the returned function is called, to
+  // observe the UI mid-request. Pass onlyWithCursor to hold only paginated
+  // (load-more) requests.
+  holdListConvos({ onlyWithCursor = false } = {}) {
+    let release;
+    this.listConvosHold = {
+      onlyWithCursor,
+      promise: new Promise((resolve) => {
+        release = resolve;
+      }),
+    };
+    return release;
   }
 
   failGetPosts({ status = 500, error = "InternalServerError", message } = {}) {
@@ -1512,11 +1527,17 @@ export class MockServer {
       });
     });
 
-    await page.route("**/xrpc/chat.bsky.convo.listConvos*", (route) => {
+    await page.route("**/xrpc/chat.bsky.convo.listConvos*", async (route) => {
       const url = new URL(route.request().url());
       const readState = url.searchParams.get("readState");
       const status = url.searchParams.get("status");
       const cursor = url.searchParams.get("cursor") || "";
+      if (
+        this.listConvosHold &&
+        (cursor || !this.listConvosHold.onlyWithCursor)
+      ) {
+        await this.listConvosHold.promise;
+      }
       if (
         this.listConvosFailure &&
         (cursor || !this.listConvosFailure.onlyWithCursor)

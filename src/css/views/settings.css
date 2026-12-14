@@ -137,12 +137,7 @@
 }
 
 .settings-button .loading-spinner {
-  border-color: color-mix(
-    in srgb,
-    var(--primary-button-text-color) 30%,
-    transparent
-  );
-  border-top-color: var(--primary-button-text-color);
+  border-color: var(--primary-button-text-color);
 }
 
 .muted-word-delete-button .loading-spinner {
