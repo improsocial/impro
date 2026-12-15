@@ -140,7 +140,7 @@ pull-to-refresh {
   border-radius: 50%;
   background: conic-gradient(
     var(--highlight-color) calc(var(--pull-progress, 0) * 1turn),
-    light-dark(var(--lighter-gray), var(--light-gray)) 0
+    transparent 0
   );
   mask: radial-gradient(
     farthest-side,
