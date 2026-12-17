@@ -1068,11 +1068,14 @@ export class PluginService extends ReactiveStore {
         }
         return next;
       });
-      await this.pluginBridge.reloadPlugin(
-        pluginId,
-        version,
-        installedPlugin.repo,
-      );
+      const updatedPlugin = await this.prefManager.getInstalledPlugin(pluginId);
+      if (updatedPlugin?.enabled) {
+        await this.pluginBridge.reloadPlugin(
+          pluginId,
+          updatedPlugin.version,
+          updatedPlugin.repo,
+        );
+      }
       this._clearAvailableUpdate(pluginId);
       return { updated: true, version };
     }
