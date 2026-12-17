@@ -54,31 +54,29 @@ If there's a use case you'd like Impro to support that it doesn't currently, ple
 
 ## Optional plugin services
 
-A plugin can publish a named operation by declaring it in `manifest.json` and registering its handler during `onload`. For example, a plugin with id `mute-in-feeds` declares `"services": ["mute.v1"]` and registers a handler like this:
+A plugin can publish a named operation by declaring it in `manifest.json` and registering its handler during `onload`. For example, a plugin with id `mute-in-feeds` declares `"services": ["mute"]` and registers a handler like this:
 
 ```js
-this.registerService("mute.v1", async (params, { callerId }) => {
+this.registerService("mute", async (params, { callerId }) => {
   // Validate the request before changing state. The host supplies callerId.
   await this.muteInFeeds(params);
 });
 ```
 
-A consumer requests the exact operation and source repository in its manifest. Append `@` and the provider's `repo` as listed in the community registry, including the `tangled:` prefix for Tangled repositories. A new source or major version requires fresh consent at installation or update.
+A consumer requests each operation as `plugin-id/service-name` in its manifest. Users approve these keys at install time and when updates request additional keys.
 
 ```json
 {
   "permissions": {
-    "services": [
-      "mute-in-feeds/mute.v1@kindgracekind/impro-plugin-mute-in-feeds"
-    ]
+    "services": ["mute-in-feeds/mute"]
   }
 }
 ```
 
-Pass just the service key to the SDK. Check availability when building the menu because either plugin can load first.
+Pass the same key to the SDK. Check availability when building the menu because either plugin can load first.
 
 ```js
-const key = "mute-in-feeds/mute.v1";
+const key = "mute-in-feeds/mute";
 if (await this.hasService(key)) {
   menu.addItem((item) =>
     item.setTitle("Mute in feeds").onClick(async () => {
@@ -92,7 +90,7 @@ if (await this.hasService(key)) {
 }
 ```
 
-- Use a lowercase provider id and a dotted operation name ending in a major version such as `mute.v1`. A breaking change needs a new key and grant. Local development plugins resolve only other local plugins using the same keys. Their grants still use the published repository name.
+- Impro looks up the installed provider by plugin id. Local development plugins use the same keys and resolve only other local plugins.
 - The provider documents its parameters, return value and errors. Use SDK `Cloneable` values. Inputs and results cross the worker bridge. The caller never receives a reference to the provider.
 - The handler runs with the provider's permissions. Expose only the intended operation, validate inputs and guard private data. The caller id alone does not authenticate a publisher. Do not expose a generic proxy for privileged app methods.
 - Unavailable or ungranted services return false from `hasService`. Calls recheck availability and reject on failure, unload or a 15-second timeout. A timeout does not cancel side effects. Make writes safe to retry.

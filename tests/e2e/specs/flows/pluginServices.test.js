@@ -8,7 +8,7 @@ const provider = {
   name: "Feed Tools",
   repo: "alice/feed-tools",
   version: "1.0.0",
-  services: ["mute.v1"],
+  services: ["mute"],
   enabled: true,
 };
 
@@ -17,7 +17,7 @@ const consumer = {
   name: "Moderation",
   repo: "bob/moderation",
   version: "1.0.0",
-  permissions: { services: ["feed-tools/mute.v1@alice/feed-tools"] },
+  permissions: { services: ["feed-tools/mute"] },
   enabled: true,
 };
 
@@ -25,7 +25,7 @@ const providerSource = /* js */ `
   const { Plugin } = require("@impro.social/impro-plugin");
   class Fixture extends Plugin {
     onload() {
-      this.registerService("mute.v1", async ({ did }, { callerId }) => {
+      this.registerService("mute", async ({ did }, { callerId }) => {
         await this.saveData({ did, callerId });
         return "Muted in feeds";
       });
@@ -39,7 +39,7 @@ const consumerSource = /* js */ `
   class Fixture extends Plugin {
     onload() {
       this.app.on("post-context-menu", async (menu, post) => {
-        const key = "feed-tools/mute.v1";
+        const key = "feed-tools/mute";
         if (await this.hasService(key)) {
           menu.addItem(item => item.setTitle("Mute in feeds").onClick(async () => {
             new Notice(await this.callService(key, { did: post.author.did }));
@@ -118,10 +118,13 @@ test("a menu action calls the provider and disappears when it is disabled", asyn
   await expect(unavailable).toHaveCount(0);
 });
 
-test("a different repository cannot supply a granted service under the same id", async ({
+test("a grant for another plugin with the same service name does not match", async ({
   page,
 }) => {
-  await setup(page, [consumer, { ...provider, repo: "other/feed-tools" }]);
+  await setup(page, [
+    { ...consumer, permissions: { services: ["other-tools/mute"] } },
+    provider,
+  ]);
   const unavailable = await openMenu(page);
   await expect(unavailable).toHaveCount(0);
 });

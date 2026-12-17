@@ -423,7 +423,6 @@ export class PluginBridge {
             this._handleHostCall(instance, message),
         },
       );
-      pluginInstance.repo = repo;
       this.$loadedPlugins.set(pluginId, pluginInstance);
       logger.info(`loaded "${pluginId}" v${manifest.version}`);
       return pluginInstance;

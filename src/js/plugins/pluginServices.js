@@ -29,15 +29,15 @@ export function setupPluginServices(bridge, permissionsManager) {
   });
 
   function resolve(caller, key) {
-    if (caller.unloaded || !isServiceKey(key)) return null;
+    if (caller.unloaded) return null;
+    const grant = permissionsManager.getStoredPermissions(caller.pluginId);
+    if (!grant.allowsService(key)) return null;
 
     const [id, name] = key.split("/");
     // Development builds use the same manifests with a local id suffix.
     const local = caller.pluginId.endsWith("__LOCAL");
     const provider = bridge.getInstance(local ? id + "__LOCAL" : id);
-    if (!provider || (!local && !provider.repo)) return null;
-    const grant = permissionsManager.getStoredPermissions(caller.pluginId);
-    if (!grant.allowsService(key, local ? null : provider.repo)) return null;
+    if (!provider) return null;
     const handlerId = handlers.get(provider)?.get(name);
     if (handlerId == null) return null;
     return { provider, handlerId };

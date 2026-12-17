@@ -529,7 +529,7 @@ export class Plugin {
     /** @type {App} */
     app: App;
     /**
-     * Registers a handler for a versioned name in the manifest's `services`.
+     * Registers a handler for a name in the manifest's `services`.
      * Validate input before acting. The host supplies the calling plugin's id.
      * @param {string} name
      * @param {(params: Cloneable, context: {callerId: string}) => Cloneable | Promise<Cloneable>} handler
@@ -541,14 +541,14 @@ export class Plugin {
     /**
      * Checks whether a granted service is currently available. Check when
      * building the UI, since plugins can load and unload independently.
-     * @param {string} key Provider id and service name, e.g. `mute-in-feeds/mute.v1`.
+     * @param {string} key Provider id and service name, e.g. `mute-in-feeds/mute`.
      * @returns {Promise<boolean>}
      */
     hasService(key: string): Promise<boolean>;
     /**
      * Calls a service granted in `permissions.services`. Rejects if unavailable,
      * the handler fails, the provider unloads, or the call times out.
-     * @param {string} key Provider id and versioned service name.
+     * @param {string} key Provider id and service name.
      * @param {Cloneable} [params]
      * @returns {Promise<Cloneable>}
      */

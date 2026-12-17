@@ -468,7 +468,7 @@ describe("permission prompts", () => {
   });
 
   it("names the requested service in the install prompt", async () => {
-    const key = "mute-in-feeds/mute.v1@alice/feeds";
+    const key = "mute-in-feeds/mute";
     const prompting = showPluginInstallModal({
       pluginName: "Alpha",
       permissions: Permissions.parse({ services: [key] }),
@@ -476,10 +476,7 @@ describe("permission prompts", () => {
     const selector =
       '[data-testid="install-prompt"] .permission-prompt-list li';
     await waitFor(() => document.querySelector(selector));
-    assert.equal(
-      document.querySelector(selector).textContent,
-      "mute-in-feeds/mute.v1 from alice/feeds",
-    );
+    assert.equal(document.querySelector(selector).textContent, key);
     await respondToConfirm(false);
     assert.equal(await prompting, false);
   });

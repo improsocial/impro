@@ -1028,7 +1028,7 @@ the handler fails, the provider unloads, or the call times out.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `key` | `string` | `undefined` | Provider id and versioned service name. |
+| `key` | `string` | `undefined` | Provider id and service name. |
 | `params?` | [`Cloneable`](#cloneable) | `null` | - |
 
 ###### Returns
@@ -1046,7 +1046,7 @@ building the UI, since plugins can load and unload independently.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `key` | `string` | Provider id and service name, e.g. `mute-in-feeds/mute.v1`. |
+| `key` | `string` | Provider id and service name, e.g. `mute-in-feeds/mute`. |
 
 ###### Returns
 
@@ -1214,7 +1214,7 @@ while the transform runs.
 
 > **registerService**(`name`, `handler`): `void`
 
-Registers a handler for a versioned name in the manifest's `services`.
+Registers a handler for a name in the manifest's `services`.
 Validate input before acting. The host supplies the calling plugin's id.
 
 ###### Parameters

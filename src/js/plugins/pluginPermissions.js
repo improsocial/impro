@@ -2,23 +2,10 @@ import { unique } from "/js/utils.js";
 
 const ACTION_SCOPES = ["mute", "block", "feedFeedback", "privateData"];
 
-// Bind consent to both the operation and its source. Unregistered plugins
-// can use the same id as a community plugin.
-const SERVICE_REPO =
-  /^(?:(?:github|tangled):)?[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/;
 export function isServiceKey(key) {
   return (
     typeof key === "string" &&
-    /^[a-z0-9][a-z0-9._-]*\/[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.v[1-9][0-9]*$/.test(
-      key,
-    )
-  );
-}
-
-function isServiceGrant(grant) {
-  const parts = grant.split("@");
-  return (
-    parts.length === 2 && isServiceKey(parts[0]) && SERVICE_REPO.test(parts[1])
+    /^[a-z0-9][a-z0-9._-]*\/[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*$/.test(key)
   );
 }
 
@@ -34,7 +21,7 @@ export class Permissions {
     const permissions = raw ?? {};
     const parsed = {};
     const services = parsePatternList(permissions.services).filter(
-      isServiceGrant,
+      isServiceKey,
     );
     if (services.length) parsed.services = services;
     const fetchPatterns = parsePatternList(permissions.fetch);
@@ -108,15 +95,8 @@ export class Permissions {
     );
   }
 
-  allowsService(key, repo) {
-    // Local development workers can only resolve other local workers.
-    return (
-      this.services?.some((grant) =>
-        repo === null
-          ? grant.startsWith(key + "@")
-          : grant === key + "@" + repo,
-      ) ?? false
-    );
+  allowsService(key) {
+    return this.services?.includes(key) ?? false;
   }
 
   allowsAction(action) {

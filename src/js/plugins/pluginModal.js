@@ -198,10 +198,7 @@ function permissionsListTemplate({ permissions }) {
     sections.push(
       permissionsSectionTemplate({
         title: "Share data with and invoke these plugin services:",
-        items: permissions.services.map((grant) => {
-          const [key, repo] = grant.split("@");
-          return `${key} from ${repo}`;
-        }),
+        items: permissions.services,
       }),
     );
   }

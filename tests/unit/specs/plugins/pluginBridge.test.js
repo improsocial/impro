@@ -1208,25 +1208,24 @@ describe("plugin services", () => {
   function setup() {
     const bridge = new PluginBridge(null, { unmount() {} });
     const caller = { pluginId: "consumer" };
-    const grant = { services: ["demo/mute.v1@alice/demo"] };
+    const grant = { services: ["demo/mute"] };
     setupPluginServices(bridge, {
       getStoredPermissions: (id) =>
         Permissions.parse(id === caller.pluginId ? grant : {}),
     });
     const { instance, worker } = makeRealInstance({
-      manifest: { services: ["mute.v1"] },
+      manifest: { services: ["mute"] },
       onRegister: (provider, message) =>
         bridge._handleRegistration(provider, message),
     });
-    instance.repo = "alice/demo";
-    const register = (name = "mute.v1", handlerId = 0) =>
+    const register = (name = "mute", handlerId = 0) =>
       worker.emit("message", {
         data: { type: "register", target: "service", name, handlerId },
       });
     const has = () =>
-      bridge._hostCallHandlers.get("hasService")(caller, "demo/mute.v1");
+      bridge._hostCallHandlers.get("hasService")(caller, "demo/mute");
     const call = () =>
-      bridge._hostCallHandlers.get("callService")(caller, "demo/mute.v1", {
+      bridge._hostCallHandlers.get("callService")(caller, "demo/mute", {
         did: "did:plc:a",
       });
     return { bridge, instance, worker, grant, register, has, call };
@@ -1238,7 +1237,7 @@ describe("plugin services", () => {
     assert.equal(has(), false);
     bridge.$loadedPlugins.set("demo", instance);
     assert.equal(has(), true);
-    captureConsole("warn", () => register("mute.v1", 1));
+    captureConsole("warn", () => register("mute", 1));
     const result = call();
     const sent = worker.posted[0];
     assert.equal(sent.handlerId, 0);
@@ -1258,13 +1257,12 @@ describe("plugin services", () => {
     instance.manifest.services = [];
     captureConsole("warn", () => register());
     assert.equal(has(), false);
-    instance.manifest.services = ["mute.v1"];
+    instance.manifest.services = ["mute"];
     register();
     assert.equal(has(), true);
-    instance.repo = "other/demo";
+    grant.services = ["demo/unmute"];
     assert.equal(has(), false);
     assert.throws(call, /unavailable/);
-    instance.repo = "alice/demo";
     grant.services = [];
     assert.equal(has(), false);
     assert.throws(call, /unavailable/);
