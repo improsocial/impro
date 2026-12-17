@@ -71,6 +71,20 @@
   transition: opacity 0.15s;
 }
 
+.alt-indicator.generating-alt {
+  animation: alt-indicator-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes alt-indicator-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
 .post-video-badges {
   position: absolute;
   right: 8px;

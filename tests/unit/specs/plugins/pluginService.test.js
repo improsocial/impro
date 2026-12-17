@@ -2850,6 +2850,102 @@ describe("getPostComposerInit", () => {
   });
 });
 
+describe("getComposerImageAltText", () => {
+  async function makeLoadedService() {
+    const { service } = await makeService();
+    service._completeInitialLoad();
+    return service;
+  }
+
+  function addListener(service, event, pluginId, handler) {
+    let listeners = service.registries.eventListeners.get(event);
+    if (!listeners) {
+      listeners = new Map();
+      service.registries.eventListeners.set(event, listeners);
+    }
+    listeners.set(pluginId, handler);
+  }
+
+  it("returns null when no listeners are registered", async () => {
+    const service = await makeLoadedService();
+    const result = await service.getComposerImageAltText(
+      "post-composer-image-added",
+      { imageId: "1", dataUrl: "data:image/jpeg;base64,abc" },
+    );
+    assert.equal(result, null);
+  });
+
+  it("returns trimmed altText from post-composer-image-added listener", async () => {
+    const service = await makeLoadedService();
+    addListener(service, "post-composer-image-added", "alpha", async () => ({
+      altText: "  A small orange cat on a windowsill  ",
+    }));
+    const result = await service.getComposerImageAltText(
+      "post-composer-image-added",
+      { imageId: "1", dataUrl: "data:image/jpeg;base64,abc" },
+    );
+    assert.deepEqual(result, { altText: "A small orange cat on a windowsill" });
+  });
+
+  it("falls back to post-composer-image-added on regenerate if no explicit listener", async () => {
+    const service = await makeLoadedService();
+    addListener(service, "post-composer-image-added", "alpha", async (ctx) => ({
+      altText: `From ${ctx.reason}`,
+    }));
+    const fallbackResult = await service.getComposerImageAltText(
+      "post-composer-image-alt-request",
+      { reason: "regenerate" },
+    );
+    assert.deepEqual(fallbackResult, { altText: "From regenerate" });
+
+    addListener(
+      service,
+      "post-composer-image-alt-request",
+      "beta",
+      async () => ({ altText: "Explicit regenerate" }),
+    );
+    const explicitResult = await service.getComposerImageAltText(
+      "post-composer-image-alt-request",
+      { reason: "regenerate" },
+    );
+    assert.deepEqual(explicitResult, { altText: "Explicit regenerate" });
+  });
+
+  it("clamps altText to 2000 characters", async () => {
+    const service = await makeLoadedService();
+    addListener(service, "post-composer-image-added", "alpha", async () => ({
+      altText: "x".repeat(2500),
+    }));
+    const result = await service.getComposerImageAltText(
+      "post-composer-image-added",
+      { imageId: "1" },
+    );
+    assert.equal(result.altText.length, 2000);
+  });
+
+  it("ignores listeners that throw and falls through to next plugin", async () => {
+    const service = await makeLoadedService();
+    addListener(service, "post-composer-image-added", "alpha", async () => {
+      throw new Error("boom");
+    });
+    addListener(service, "post-composer-image-added", "beta", async () => ({
+      altText: "Fallback alt",
+    }));
+    const originalError = console.error;
+    console.error = () => {};
+    let result;
+    try {
+      result = await service.getComposerImageAltText(
+        "post-composer-image-added",
+        { imageId: "1" },
+      );
+    } finally {
+      console.error = originalError;
+    }
+    assert.deepEqual(result, { altText: "Fallback alt" });
+  });
+});
+
 describe("user-granted fetch origins", () => {
   async function makeInstalledService({
     permissions = { userFetch: true },

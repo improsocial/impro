@@ -12,11 +12,11 @@ The plugin's handle to the running impro app. Exposed as `this.app` on a
 
 #### Properties
 
-| Property | Type | Description |
-| ------ | ------ | ------ |
-| <a id="property-binarycache"></a> `binaryCache` | [`BinaryCache`](#binarycache) | Host-mediated binary storage — see [BinaryCache](#binarycache). |
+| Property                                        | Type                                    | Description                                                                                           |
+| ----------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| <a id="property-binarycache"></a> `binaryCache` | [`BinaryCache`](#binarycache)           | Host-mediated binary storage — see [BinaryCache](#binarycache).                                       |
 | <a id="property-currentuser"></a> `currentUser` | [`ProfileView`](#profileview) \| `null` | The signed-in user's basic profile, populated before `onload()` runs. Null when no session is active. |
-| <a id="property-data"></a> `data` | [`PluginData`](#plugindata) | Read-only appview accessors — see [PluginData](#plugindata). |
+| <a id="property-data"></a> `data`               | [`PluginData`](#plugindata)             | Read-only appview accessors — see [PluginData](#plugindata).                                          |
 
 #### Methods
 
@@ -29,9 +29,9 @@ scope in the plugin manifest's `permissions.actions`.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
@@ -46,9 +46,9 @@ scope in the plugin manifest's `permissions.actions`.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
@@ -66,20 +66,24 @@ Register an event listener. Supported events:
   when the user opens a profile's context menu.
 - `"post-composer-open"` — `(composer: Composer, context: { kind, replyTo, replyRoot, quotedPost }) => void`,
   called when the post composer opens; use `composer` to seed text.
+- `"post-composer-image-added"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
+  called when an image is attached in the post composer; use `image.setAltText(...)` to populate alt text.
+- `"post-composer-image-alt-request"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
+  called when the user requests alt text generation in the alt text dialog.
 
 The `listener` signature varies per event — see [PluginEventMap](#plugineventmap).
 
 ###### Type Parameters
 
-| Type Parameter | Description |
-| ------ | ------ |
-| <a id="type-parameter-k"></a> `K` *extends* keyof [`PluginEventMap`](#plugineventmap) |  |
+| Type Parameter                                                                        | Description |
+| ------------------------------------------------------------------------------------- | ----------- |
+| <a id="type-parameter-k"></a> `K` _extends_ keyof [`PluginEventMap`](#plugineventmap) |             |
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `event` | `K` |
+| Parameter  | Type                                       |
+| ---------- | ------------------------------------------ |
+| `event`    | `K`                                        |
 | `listener` | [`PluginEventMap`](#plugineventmap)\[`K`\] |
 
 ###### Returns
@@ -95,9 +99,9 @@ to one feed, or omit/pass `null` to refresh every feed.
 
 ###### Parameters
 
-| Parameter | Type | Default value |
-| ------ | ------ | ------ |
-| `feedURI?` | `string` \| `null` | `null` |
+| Parameter  | Type               | Default value |
+| ---------- | ------------------ | ------------- |
+| `feedURI?` | `string` \| `null` | `null`        |
 
 ###### Returns
 
@@ -114,8 +118,8 @@ scope.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter | Type     |
+| --------- | -------- |
 | `postUri` | `string` |
 | `feedUri` | `string` |
 
@@ -132,8 +136,8 @@ Requires the `"feedFeedback"` scope.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter | Type     |
+| --------- | -------- |
 | `postUri` | `string` |
 | `feedUri` | `string` |
 
@@ -149,9 +153,9 @@ Unblock an actor. Requires the `"block"` scope.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
@@ -165,15 +169,15 @@ Unmute an actor. Requires the `"mute"` scope.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
 `Promise`\<`void`\>
 
-***
+---
 
 ### BinaryCache
 
@@ -200,9 +204,9 @@ uninstall.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `key` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `key`     | `string` |
 
 ###### Returns
 
@@ -214,9 +218,9 @@ uninstall.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `key` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `key`     | `string` |
 
 ###### Returns
 
@@ -230,9 +234,9 @@ Whether an entry is stored under `key`, without transferring its bytes.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `key` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `key`     | `string` |
 
 ###### Returns
 
@@ -254,16 +258,16 @@ Every key this plugin currently has stored, in no particular order.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `key` | `string` |
-| `data` | `ArrayBuffer` \| `ArrayBufferView`\<`ArrayBufferLike`\> |
+| Parameter | Type                                                    |
+| --------- | ------------------------------------------------------- |
+| `key`     | `string`                                                |
+| `data`    | `ArrayBuffer` \| `ArrayBufferView`\<`ArrayBufferLike`\> |
 
 ###### Returns
 
 `Promise`\<`void`\>
 
-***
+---
 
 ### BlobImageComponent
 
@@ -272,8 +276,8 @@ Renders a repo blob (by owning DID + blob CID) as an image. Built via
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                      | Type                      |
+| ----------------------------- | ------------------------- |
 | <a id="property-el"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -286,9 +290,9 @@ Set the image's alt text.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `alt` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `alt`     | `string` |
 
 ###### Returns
 
@@ -302,9 +306,9 @@ Override the CDN URL prefix used to fetch the blob.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `prefix` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `prefix`  | `string` |
 
 ###### Returns
 
@@ -318,9 +322,9 @@ CID of the blob to render.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `cid` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `cid`     | `string` |
 
 ###### Returns
 
@@ -334,15 +338,15 @@ DID of the repo the blob belongs to.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
 [`BlobImageComponent`](#blobimagecomponent)
 
-***
+---
 
 ### ButtonComponent
 
@@ -350,8 +354,8 @@ Clickable button, built via [Setting.addButton](#addbutton).
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-1"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -364,8 +368,8 @@ Register a click handler.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type         |
+| ---------- | ------------ |
 | `callback` | () => `void` |
 
 ###### Returns
@@ -380,9 +384,9 @@ Set the button's label.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `text` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `text`    | `string` |
 
 ###### Returns
 
@@ -398,7 +402,7 @@ Style the button as the row's primary call-to-action.
 
 [`ButtonComponent`](#buttoncomponent)
 
-***
+---
 
 ### Composer
 
@@ -426,9 +430,9 @@ Append text to the end of the composer.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `text` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `text`    | `string` |
 
 ###### Returns
 
@@ -442,9 +446,9 @@ Prepend text to the start of the composer.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `text` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `text`    | `string` |
 
 ###### Returns
 
@@ -458,9 +462,9 @@ Move the caret to the given character index in the final text.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `index` | `number` |
+| Parameter | Type     |
+| --------- | -------- |
+| `index`   | `number` |
 
 ###### Returns
 
@@ -474,15 +478,50 @@ Replace the composer's current text.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `text` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `text`    | `string` |
 
 ###### Returns
 
 [`Composer`](#composer)
 
-***
+---
+
+### ComposerImage
+
+Builder passed as the first argument to `post-composer-image-added` and
+`post-composer-image-alt-request` event listeners.
+
+#### Constructors
+
+##### Constructor
+
+> **new ComposerImage**(): [`ComposerImage`](#composerimage)
+
+###### Returns
+
+[`ComposerImage`](#composerimage)
+
+#### Methods
+
+##### setAltText()
+
+> **setAltText**(`altText`): [`ComposerImage`](#composerimage)
+
+Set the alt text for this image (capped to 2000 characters by the host).
+
+###### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `altText` | `string` |
+
+###### Returns
+
+[`ComposerImage`](#composerimage)
+
+---
 
 ### DropdownComponent
 
@@ -490,8 +529,8 @@ Single-select dropdown, built via [Setting.addDropdown](#adddropdown).
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-2"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -504,10 +543,10 @@ Append one option.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` |
-| `label` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `value`   | `string` |
+| `label`   | `string` |
 
 ###### Returns
 
@@ -521,9 +560,9 @@ Append every `{ value: label }` entry as an option.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `map` | `Record`\<`string`, `string`\> |
+| Parameter | Type                           |
+| --------- | ------------------------------ |
+| `map`     | `Record`\<`string`, `string`\> |
 
 ###### Returns
 
@@ -537,8 +576,8 @@ Fires with the newly selected value on every change.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                |
+| ---------- | ------------------- |
 | `callback` | (`value`) => `void` |
 
 ###### Returns
@@ -553,15 +592,15 @@ Select the option whose value matches.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `value`   | `string` |
 
 ###### Returns
 
 [`DropdownComponent`](#dropdowncomponent)
 
-***
+---
 
 ### FlattenedTokens
 
@@ -578,9 +617,9 @@ back to the original tokens.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `tokens` | [`RichTextToken`](#richtexttoken)[] |
+| Parameter | Type                                |
+| --------- | ----------------------------------- |
+| `tokens`  | [`RichTextToken`](#richtexttoken)[] |
 
 ###### Returns
 
@@ -588,8 +627,8 @@ back to the original tokens.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                          | Type     |
+| --------------------------------- | -------- |
 | <a id="property-text"></a> `text` | `string` |
 
 #### Methods
@@ -602,10 +641,10 @@ Return the plain-text slice for `[start, end)` — inert, with no facets.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `start` | `number` |
-| `end` | `number` |
+| Parameter | Type     |
+| --------- | -------- |
+| `start`   | `number` |
+| `end`     | `number` |
 
 ###### Returns
 
@@ -621,16 +660,16 @@ slice never carries a truncated facet.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `start` | `number` |
-| `end` | `number` |
+| Parameter | Type     |
+| --------- | -------- |
+| `start`   | `number` |
+| `end`     | `number` |
 
 ###### Returns
 
 [`RichTextToken`](#richtexttoken)[]
 
-***
+---
 
 ### IconComponent
 
@@ -638,8 +677,8 @@ Renders a host-provided icon by name. Built via [VirtualEl.createIcon](#createic
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-3"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -652,15 +691,15 @@ Set the icon name.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `name` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `name`    | `string` |
 
 ###### Returns
 
 [`IconComponent`](#iconcomponent)
 
-***
+---
 
 ### Menu
 
@@ -680,8 +719,8 @@ A context-menu builder passed as the first argument to
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                            | Type                      |
+| ----------------------------------- | ------------------------- |
 | <a id="property-items"></a> `items` | [`MenuItem`](#menuitem)[] |
 
 #### Methods
@@ -694,15 +733,15 @@ Append a menu item. The builder receives a [MenuItem](#menuitem) to configure.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter | Type               |
+| --------- | ------------------ |
 | `builder` | (`item`) => `void` |
 
 ###### Returns
 
 [`Menu`](#menu)
 
-***
+---
 
 ### MenuItem
 
@@ -722,11 +761,11 @@ an `onClick` handler. Not constructed directly — obtained via
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
-| <a id="property-icon"></a> `icon` | `string` \| [`VirtualEl`](#virtualel) \| `null` |
-| <a id="property-title"></a> `title` | `string` |
-| <a id="property-url"></a> `url` | `string` \| `null` |
+| Property                            | Type                                            |
+| ----------------------------------- | ----------------------------------------------- |
+| <a id="property-icon"></a> `icon`   | `string` \| [`VirtualEl`](#virtualel) \| `null` |
+| <a id="property-title"></a> `title` | `string`                                        |
+| <a id="property-url"></a> `url`     | `string` \| `null`                              |
 
 #### Methods
 
@@ -738,8 +777,8 @@ Called when the user activates the item.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type         |
+| ---------- | ------------ |
 | `callback` | () => `void` |
 
 ###### Returns
@@ -755,9 +794,9 @@ to render as the icon.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `icon` | `string` \| [`VirtualEl`](#virtualel) |
+| Parameter | Type                                  |
+| --------- | ------------------------------------- |
+| `icon`    | `string` \| [`VirtualEl`](#virtualel) |
 
 ###### Returns
 
@@ -771,9 +810,9 @@ Set the menu item's label.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `title` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `title`   | `string` |
 
 ###### Returns
 
@@ -789,15 +828,15 @@ host drops the item. Link items don't call their `onClick` handler.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `url` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `url`     | `string` |
 
 ###### Returns
 
 [`MenuItem`](#menuitem)
 
-***
+---
 
 ### Modal
 
@@ -817,10 +856,10 @@ Call `open()` to show and `close()` to hide.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                                    | Type                      |
+| ------------------------------------------- | ------------------------- |
 | <a id="property-contentel"></a> `contentEl` | [`VirtualEl`](#virtualel) |
-| <a id="property-titleel"></a> `titleEl` | [`VirtualEl`](#virtualel) |
+| <a id="property-titleel"></a> `titleEl`     | [`VirtualEl`](#virtualel) |
 
 #### Methods
 
@@ -874,7 +913,7 @@ Re-render the open modal from the current `titleEl` / `contentEl` state. No-op i
 
 `void`
 
-***
+---
 
 ### Notice
 
@@ -896,10 +935,10 @@ toast; call [Notice.hide](#hide) and create a new `Notice` to change it.
 
 ###### Parameters
 
-| Parameter | Type | Default value |
-| ------ | ------ | ------ |
-| `message` | `string` | `undefined` |
-| `timeout?` | `number` | `0` |
+| Parameter  | Type     | Default value |
+| ---------- | -------- | ------------- |
+| `message`  | `string` | `undefined`   |
+| `timeout?` | `number` | `0`           |
 
 ###### Returns
 
@@ -907,8 +946,8 @@ toast; call [Notice.hide](#hide) and create a new `Notice` to change it.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                                  | Type                      |
+| ----------------------------------------- | ------------------------- |
 | <a id="property-noticeel"></a> `noticeEl` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -932,15 +971,15 @@ before the microtask that snapshots the toast for the initial render.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter | Type     |
+| --------- | -------- |
 | `message` | `string` |
 
 ###### Returns
 
 [`Notice`](#notice)
 
-***
+---
 
 ### Plugin
 
@@ -951,8 +990,8 @@ data. Call `MyPlugin.register()` at the top of your plugin's main.js to boot.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type          |
+| ------------------------------- | ------------- |
 | <a id="property-app"></a> `app` | [`App`](#app) |
 
 #### Methods
@@ -967,8 +1006,8 @@ any other value is ignored, so one plugin can't un-hide what another hid.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter   | Type                                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
 | `callback?` | (`feedUri`, `feedItems`) => `Record`\<`string`, `boolean`\> \| `Promise`\<`Record`\<`string`, `boolean`\>\> |
 
 ###### Returns
@@ -984,9 +1023,9 @@ the app's settings.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `tab` | [`PluginSettingTab`](#pluginsettingtab) |
+| Parameter | Type                                    |
+| --------- | --------------------------------------- |
+| `tab`     | [`PluginSettingTab`](#pluginsettingtab) |
 
 ###### Returns
 
@@ -1004,14 +1043,14 @@ an SVG) or a string; `callback` runs when the item is clicked.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `icon` | `string` \| [`VirtualEl`](#virtualel) |
-| `title` | `string` |
-| `callback?` | () => `void` |
-| `options?` | \{ `activeIcon?`: `string` \| [`VirtualEl`](#virtualel) \| `null`; `id?`: `string` \| `null`; \} |
-| `options.activeIcon?` | `string` \| [`VirtualEl`](#virtualel) \| `null` |
-| `options.id?` | `string` \| `null` |
+| Parameter             | Type                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `icon`                | `string` \| [`VirtualEl`](#virtualel)                                                            |
+| `title`               | `string`                                                                                         |
+| `callback?`           | () => `void`                                                                                     |
+| `options?`            | \{ `activeIcon?`: `string` \| [`VirtualEl`](#virtualel) \| `null`; `id?`: `string` \| `null`; \} |
+| `options.activeIcon?` | `string` \| [`VirtualEl`](#virtualel) \| `null`                                                  |
+| `options.id?`         | `string` \| `null`                                                                               |
 
 ###### Returns
 
@@ -1069,9 +1108,9 @@ Navigates the user to one of this plugin's registered pages.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `pageId` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `pageId`  | `string` |
 
 ###### Returns
 
@@ -1086,11 +1125,11 @@ Re-invokes a registered page's display callback if the page is open.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `pageId` | `string` |
-| `options?` | \{ `reset?`: `boolean`; \} |
-| `options.reset?` | `boolean` |
+| Parameter        | Type                       |
+| ---------------- | -------------------------- |
+| `pageId`         | `string`                   |
+| `options?`       | \{ `reset?`: `boolean`; \} |
+| `options.reset?` | `boolean`                  |
 
 ###### Returns
 
@@ -1112,11 +1151,11 @@ nothing else.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `name` | `string` |
-| `options?` | \{ `keys?`: `Record`\<`string`, `string`\>[]; \} |
-| `options.keys?` | `Record`\<`string`, `string`\>[] |
+| Parameter       | Type                                             |
+| --------------- | ------------------------------------------------ |
+| `name`          | `string`                                         |
+| `options?`      | \{ `keys?`: `Record`\<`string`, `string`\>[]; \} |
+| `options.keys?` | `Record`\<`string`, `string`\>[]                 |
 
 ###### Returns
 
@@ -1133,13 +1172,13 @@ render an empty page. `sidebarItemId` names a sidebar item (see
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `options` | \{ `display?`: () => [`RenderResult`](#renderresult) \| `Promise`\<[`RenderResult`](#renderresult)\>; `id`: `string`; `sidebarItemId?`: `string` \| `null`; `title?`: `string` \| `null`; \} |
-| `options.display?` | () => [`RenderResult`](#renderresult) \| `Promise`\<[`RenderResult`](#renderresult)\> |
-| `options.id` | `string` |
-| `options.sidebarItemId?` | `string` \| `null` |
-| `options.title?` | `string` \| `null` |
+| Parameter                | Type                                                                                                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `options`                | \{ `display?`: () => [`RenderResult`](#renderresult) \| `Promise`\<[`RenderResult`](#renderresult)\>; `id`: `string`; `sidebarItemId?`: `string` \| `null`; `title?`: `string` \| `null`; \} |
+| `options.display?`       | () => [`RenderResult`](#renderresult) \| `Promise`\<[`RenderResult`](#renderresult)\>                                                                                                        |
+| `options.id`             | `string`                                                                                                                                                                                     |
+| `options.sidebarItemId?` | `string` \| `null`                                                                                                                                                                           |
+| `options.title?`         | `string` \| `null`                                                                                                                                                                           |
 
 ###### Returns
 
@@ -1165,11 +1204,11 @@ while the transform runs.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `callback?` | (`tokens`, `context`) => [`RichTextToken`](#richtexttoken)[] \| `Promise`\<[`RichTextToken`](#richtexttoken)[]\> |
-| `options?` | \{ `handlesFacetTypes?`: `string`[]; \} |
-| `options.handlesFacetTypes?` | `string`[] |
+| Parameter                    | Type                                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `callback?`                  | (`tokens`, `context`) => [`RichTextToken`](#richtexttoken)[] \| `Promise`\<[`RichTextToken`](#richtexttoken)[]\> |
+| `options?`                   | \{ `handlesFacetTypes?`: `string`[]; \}                                                                          |
+| `options.handlesFacetTypes?` | `string`[]                                                                                                       |
 
 ###### Returns
 
@@ -1195,12 +1234,12 @@ The host batches all pending contexts of a render into one call.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `name` | `string` |
-| `callback?` | (`context`) => [`RenderResult`](#renderresult) \| `Promise`\<[`RenderResult`](#renderresult)\> |
-| `options?` | \{ `cacheKey?`: `string`[]; \} |
-| `options.cacheKey?` | `string`[] |
+| Parameter           | Type                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `name`              | `string`                                                                                       |
+| `callback?`         | (`context`) => [`RenderResult`](#renderresult) \| `Promise`\<[`RenderResult`](#renderresult)\> |
+| `options?`          | \{ `cacheKey?`: `string`[]; \}                                                                 |
+| `options.cacheKey?` | `string`[]                                                                                     |
 
 ###### Returns
 
@@ -1214,9 +1253,9 @@ Persists `data` as this plugin's account-synced JSON blob.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `data` | [`Cloneable`](#cloneable) |
+| Parameter | Type                      |
+| --------- | ------------------------- |
+| `data`    | [`Cloneable`](#cloneable) |
 
 ###### Returns
 
@@ -1230,9 +1269,9 @@ Device-local counterpart to [Plugin.saveData](#savedata).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `data` | [`Cloneable`](#cloneable) |
+| Parameter | Type                      |
+| --------- | ------------------------- |
+| `data`    | [`Cloneable`](#cloneable) |
 
 ###### Returns
 
@@ -1250,7 +1289,7 @@ main.js — instantiates the subclass, resolves the current user onto
 
 `void`
 
-***
+---
 
 ### PluginData
 
@@ -1284,12 +1323,12 @@ with a narrower subject).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `params` | \{ `limit?`: `number`; `source`: `string`; `subject`: `string`; \} |
-| `params.limit?` | `number` |
-| `params.source` | `string` |
-| `params.subject` | `string` |
+| Parameter        | Type                                                               |
+| ---------------- | ------------------------------------------------------------------ |
+| `params`         | \{ `limit?`: `number`; `source`: `string`; `subject`: `string`; \} |
+| `params.limit?`  | `number`                                                           |
+| `params.source`  | `string`                                                           |
+| `params.subject` | `string`                                                           |
 
 ###### Returns
 
@@ -1317,9 +1356,9 @@ followers).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
@@ -1333,9 +1372,9 @@ Fetch a feed generator view by AT-URI.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `uri` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `uri`     | `string` |
 
 ###### Returns
 
@@ -1351,9 +1390,9 @@ capped to a handful; use this to paginate the complete list.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
@@ -1367,9 +1406,9 @@ Fetch a list's metadata view by AT-URI.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `uri` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `uri`     | `string` |
 
 ###### Returns
 
@@ -1383,9 +1422,9 @@ Fetch a hydrated post view by AT-URI, as seen by the current user.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `uri` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `uri`     | `string` |
 
 ###### Returns
 
@@ -1400,9 +1439,9 @@ replies), as the host renders it.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `uri` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `uri`     | `string` |
 
 ###### Returns
 
@@ -1416,9 +1455,9 @@ Fetch the basic profile view for a DID.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `did` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `did`     | `string` |
 
 ###### Returns
 
@@ -1432,11 +1471,11 @@ Fetch a raw repo record by `(repo, collection, rkey)`.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `repo` | `string` |
+| Parameter    | Type     |
+| ------------ | -------- |
+| `repo`       | `string` |
 | `collection` | `string` |
-| `rkey` | `string` |
+| `rkey`       | `string` |
 
 ###### Returns
 
@@ -1458,16 +1497,16 @@ while an optimistic update is in flight, and results are not cached.
 
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `nsid` | `string` | e.g. `"app.bsky.feed.getQuotes"` |
-| `params?` | `Record`\<`string`, `string` \| `number` \| `boolean` \| `string`[]\> | - |
+| Parameter | Type                                                                  | Description                      |
+| --------- | --------------------------------------------------------------------- | -------------------------------- |
+| `nsid`    | `string`                                                              | e.g. `"app.bsky.feed.getQuotes"` |
+| `params?` | `Record`\<`string`, `string` \| `number` \| `boolean` \| `string`[]\> | -                                |
 
 ###### Returns
 
 `Promise`\<[`XrpcQueryResponse`](#xrpcqueryresponse)\>
 
-***
+---
 
 ### PluginResponse
 
@@ -1478,11 +1517,11 @@ demand depending on which accessor is called. `status`, `ok`, and `headers`
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                                | Type                        |
+| --------------------------------------- | --------------------------- |
 | <a id="property-headers"></a> `headers` | `Map`\<`string`, `string`\> |
-| <a id="property-ok"></a> `ok` | `boolean` |
-| <a id="property-status"></a> `status` | `number` |
+| <a id="property-ok"></a> `ok`           | `boolean`                   |
+| <a id="property-status"></a> `status`   | `number`                    |
 
 #### Methods
 
@@ -1516,7 +1555,7 @@ Resolves with the response body decoded as UTF-8 text.
 
 `Promise`\<`string`\>
 
-***
+---
 
 ### PluginSettingTab
 
@@ -1532,9 +1571,9 @@ and register with `plugin.addSettingTab(tab)`.
 
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `plugin` | [`Plugin`](#plugin) | The owning plugin, available as `this.plugin`. |
+| Parameter | Type                | Description                                    |
+| --------- | ------------------- | ---------------------------------------------- |
+| `plugin`  | [`Plugin`](#plugin) | The owning plugin, available as `this.plugin`. |
 
 ###### Returns
 
@@ -1542,11 +1581,11 @@ and register with `plugin.addSettingTab(tab)`.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                                        | Type                      |
+| ----------------------------------------------- | ------------------------- |
 | <a id="property-containerel"></a> `containerEl` | [`VirtualEl`](#virtualel) |
-| <a id="property-name"></a> `name` | `string` \| `null` |
-| <a id="property-plugin"></a> `plugin` | [`Plugin`](#plugin) |
+| <a id="property-name"></a> `name`               | `string` \| `null`        |
+| <a id="property-plugin"></a> `plugin`           | [`Plugin`](#plugin)       |
 
 #### Methods
 
@@ -1568,10 +1607,10 @@ Re-invoke [PluginSettingTab.display](#display). `reset: true` also discards the 
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `options?` | \{ `reset?`: `boolean`; \} |
-| `options.reset?` | `boolean` |
+| Parameter        | Type                       |
+| ---------------- | -------------------------- |
+| `options?`       | \{ `reset?`: `boolean`; \} |
+| `options.reset?` | `boolean`                  |
 
 ###### Returns
 
@@ -1585,15 +1624,15 @@ Set the tab's label.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `name` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `name`    | `string` |
 
 ###### Returns
 
 [`PluginSettingTab`](#pluginsettingtab)
 
-***
+---
 
 ### PostsFeedComponent
 
@@ -1602,8 +1641,8 @@ Built via [VirtualEl.createPostsFeed](#createpostsfeed).
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-4"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -1616,8 +1655,8 @@ Message shown when the feed is empty.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter | Type     |
+| --------- | -------- |
 | `message` | `string` |
 
 ###### Returns
@@ -1632,15 +1671,15 @@ Set the post URIs to render (array or comma-separated string).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `uris` | `string` \| `string`[] |
+| Parameter | Type                   |
+| --------- | ---------------------- |
+| `uris`    | `string` \| `string`[] |
 
 ###### Returns
 
 [`PostsFeedComponent`](#postsfeedcomponent)
 
-***
+---
 
 ### ProfilesListComponent
 
@@ -1649,8 +1688,8 @@ Built via [VirtualEl.createProfilesList](#createprofileslist).
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-5"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -1663,9 +1702,9 @@ Set the DIDs to render (array or comma-separated string).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `dids` | `string` \| `string`[] |
+| Parameter | Type                   |
+| --------- | ---------------------- |
+| `dids`    | `string` \| `string`[] |
 
 ###### Returns
 
@@ -1679,15 +1718,15 @@ Message shown when the list is empty.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter | Type     |
+| --------- | -------- |
 | `message` | `string` |
 
 ###### Returns
 
 [`ProfilesListComponent`](#profileslistcomponent)
 
-***
+---
 
 ### Setting
 
@@ -1703,8 +1742,8 @@ returns a builder for populating it.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter     | Type                      |
+| ------------- | ------------------------- |
 | `containerEl` | [`VirtualEl`](#virtualel) |
 
 ###### Returns
@@ -1713,12 +1752,12 @@ returns a builder for populating it.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                                    | Type                      |
+| ------------------------------------------- | ------------------------- |
 | <a id="property-controlel"></a> `controlEl` | [`VirtualEl`](#virtualel) |
-| <a id="property-descel"></a> `descEl` | [`VirtualEl`](#virtualel) |
-| <a id="property-infoel"></a> `infoEl` | [`VirtualEl`](#virtualel) |
-| <a id="property-nameel"></a> `nameEl` | [`VirtualEl`](#virtualel) |
+| <a id="property-descel"></a> `descEl`       | [`VirtualEl`](#virtualel) |
+| <a id="property-infoel"></a> `infoEl`       | [`VirtualEl`](#virtualel) |
+| <a id="property-nameel"></a> `nameEl`       | [`VirtualEl`](#virtualel) |
 | <a id="property-settingel"></a> `settingEl` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -1731,8 +1770,8 @@ Add a button; the callback receives a [ButtonComponent](#buttoncomponent).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                    |
+| ---------- | ----------------------- |
 | `callback` | (`component`) => `void` |
 
 ###### Returns
@@ -1747,8 +1786,8 @@ Add a dropdown; the callback receives a [DropdownComponent](#dropdowncomponent).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                    |
+| ---------- | ----------------------- |
 | `callback` | (`component`) => `void` |
 
 ###### Returns
@@ -1763,8 +1802,8 @@ Add a text input; the callback receives a [TextComponent](#textcomponent).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                    |
+| ---------- | ----------------------- |
 | `callback` | (`component`) => `void` |
 
 ###### Returns
@@ -1779,8 +1818,8 @@ Add a multi-line text input; the callback receives a [TextAreaComponent](#textar
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                    |
+| ---------- | ----------------------- |
 | `callback` | (`component`) => `void` |
 
 ###### Returns
@@ -1795,8 +1834,8 @@ Add a toggle switch; the callback receives a [ToggleComponent](#togglecomponent)
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                    |
+| ---------- | ----------------------- |
 | `callback` | (`component`) => `void` |
 
 ###### Returns
@@ -1811,9 +1850,9 @@ Set the row's description text below the name.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `text` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `text`    | `string` |
 
 ###### Returns
 
@@ -1827,15 +1866,15 @@ Set the row's name/label.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `text` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `text`    | `string` |
 
 ###### Returns
 
 [`Setting`](#setting)
 
-***
+---
 
 ### SimpleUUID
 
@@ -1859,7 +1898,7 @@ Set the row's name/label.
 
 `number`
 
-***
+---
 
 ### StyleSnippet
 
@@ -1875,8 +1914,8 @@ plugin unloads.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter | Type     |
+| --------- | -------- |
 | `cssText` | `string` |
 
 ###### Returns
@@ -1885,8 +1924,8 @@ plugin unloads.
 
 #### Properties
 
-| Property | Type | Description |
-| ------ | ------ | ------ |
+| Property                            | Type                | Description                                             |
+| ----------------------------------- | ------------------- | ------------------------------------------------------- |
 | <a id="property-ready"></a> `ready` | `Promise`\<`void`\> | Resolves once the snippet has been applied by the host. |
 
 #### Methods
@@ -1901,7 +1940,7 @@ Removes the snippet from the document. No-op if already removed.
 
 `void`
 
-***
+---
 
 ### TextAreaComponent
 
@@ -1909,8 +1948,8 @@ Multi-line text input, built via [Setting.addTextArea](#addtextarea).
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-6"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -1923,8 +1962,8 @@ Fires with the new string value on every change.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                |
+| ---------- | ------------------- |
 | `callback` | (`value`) => `void` |
 
 ###### Returns
@@ -1939,9 +1978,9 @@ Set the placeholder text shown when the input is empty.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `value`   | `string` |
 
 ###### Returns
 
@@ -1955,15 +1994,15 @@ Set the current value.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` \| `null` |
+| Parameter | Type               |
+| --------- | ------------------ |
+| `value`   | `string` \| `null` |
 
 ###### Returns
 
 [`TextAreaComponent`](#textareacomponent)
 
-***
+---
 
 ### TextComponent
 
@@ -1971,8 +2010,8 @@ Single-line text input, built via [Setting.addText](#addtext).
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-7"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -1985,8 +2024,8 @@ Fires with the new string value on every change.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                |
+| ---------- | ------------------- |
 | `callback` | (`value`) => `void` |
 
 ###### Returns
@@ -2001,9 +2040,9 @@ Set the placeholder text shown when the input is empty.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `value`   | `string` |
 
 ###### Returns
 
@@ -2017,15 +2056,15 @@ Set the current value.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` \| `null` |
+| Parameter | Type               |
+| --------- | ------------------ |
+| `value`   | `string` \| `null` |
 
 ###### Returns
 
 [`TextComponent`](#textcomponent)
 
-***
+---
 
 ### ToggleComponent
 
@@ -2033,8 +2072,8 @@ On/off toggle switch, built via [Setting.addToggle](#addtoggle).
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                        | Type                      |
+| ------------------------------- | ------------------------- |
 | <a id="property-el-8"></a> `el` | [`VirtualEl`](#virtualel) |
 
 #### Methods
@@ -2047,8 +2086,8 @@ Fires with the new boolean value on every change.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter  | Type                  |
+| ---------- | --------------------- |
 | `callback` | (`checked`) => `void` |
 
 ###### Returns
@@ -2063,15 +2102,15 @@ Set the checked state.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `boolean` |
+| Parameter | Type      |
+| --------- | --------- |
+| `value`   | `boolean` |
 
 ###### Returns
 
 [`ToggleComponent`](#togglecomponent)
 
-***
+---
 
 ### VirtualEl
 
@@ -2087,9 +2126,9 @@ the host renders and reconciles.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `tag` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `tag`     | `string` |
 
 ###### Returns
 
@@ -2097,13 +2136,13 @@ the host renders and reconciles.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
-| <a id="property-attrs"></a> `attrs` | `Record`\<`string`, `string`\> |
+| Property                                  | Type                                                           |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| <a id="property-attrs"></a> `attrs`       | `Record`\<`string`, `string`\>                                 |
 | <a id="property-children"></a> `children` | ([`VirtualEl`](#virtualel) \| [`VirtualText`](#virtualtext))[] |
-| <a id="property-events"></a> `events` | `Record`\<`string`, `number`\> |
-| <a id="property-styles"></a> `styles` | `Record`\<`string`, `string`\> |
-| <a id="property-tag"></a> `tag` | `string` |
+| <a id="property-events"></a> `events`     | `Record`\<`string`, `number`\>                                 |
+| <a id="property-styles"></a> `styles`     | `Record`\<`string`, `string`\>                                 |
+| <a id="property-tag"></a> `tag`           | `string`                                                       |
 
 #### Methods
 
@@ -2115,9 +2154,9 @@ Add a CSS class, whitespace-joined with any existing classes.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `cls` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `cls`     | `string` |
 
 ###### Returns
 
@@ -2131,9 +2170,9 @@ Append a [VirtualEl](#virtualel) or [VirtualText](#virtualtext); throws on anyth
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `child` | [`VirtualEl`](#virtualel) \| [`VirtualText`](#virtualtext) |
+| Parameter | Type                                                       |
+| --------- | ---------------------------------------------------------- |
+| `child`   | [`VirtualEl`](#virtualel) \| [`VirtualText`](#virtualtext) |
 
 ###### Returns
 
@@ -2147,9 +2186,9 @@ Append a [VirtualText](#virtualtext) child.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `value`   | `string` |
 
 ###### Returns
 
@@ -2163,8 +2202,8 @@ Append a blob-image custom component and return its builder.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter   | Type            |
+| ----------- | --------------- |
 | `callback?` | (`c`) => `void` |
 
 ###### Returns
@@ -2179,13 +2218,13 @@ Shorthand for `createEl("div", ...)`.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `options?` | \{ `attr?`: `Record`\<`string`, `string`\>; `cls?`: `string` \| `string`[]; `text?`: `string`; \} |
-| `options.attr?` | `Record`\<`string`, `string`\> |
-| `options.cls?` | `string` \| `string`[] |
-| `options.text?` | `string` |
-| `callback?` | (`child`) => `void` |
+| Parameter       | Type                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| `options?`      | \{ `attr?`: `Record`\<`string`, `string`\>; `cls?`: `string` \| `string`[]; `text?`: `string`; \} |
+| `options.attr?` | `Record`\<`string`, `string`\>                                                                    |
+| `options.cls?`  | `string` \| `string`[]                                                                            |
+| `options.text?` | `string`                                                                                          |
+| `callback?`     | (`child`) => `void`                                                                               |
 
 ###### Returns
 
@@ -2201,14 +2240,14 @@ receives the new child for further building.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `tag` | `string` |
-| `options?` | \{ `attr?`: `Record`\<`string`, `string`\>; `cls?`: `string` \| `string`[]; `text?`: `string`; \} |
-| `options.attr?` | `Record`\<`string`, `string`\> |
-| `options.cls?` | `string` \| `string`[] |
-| `options.text?` | `string` |
-| `callback?` | (`child`) => `void` |
+| Parameter       | Type                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| `tag`           | `string`                                                                                          |
+| `options?`      | \{ `attr?`: `Record`\<`string`, `string`\>; `cls?`: `string` \| `string`[]; `text?`: `string`; \} |
+| `options.attr?` | `Record`\<`string`, `string`\>                                                                    |
+| `options.cls?`  | `string` \| `string`[]                                                                            |
+| `options.text?` | `string`                                                                                          |
+| `callback?`     | (`child`) => `void`                                                                               |
 
 ###### Returns
 
@@ -2222,8 +2261,8 @@ Append an icon custom component and return its builder.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter   | Type            |
+| ----------- | --------------- |
 | `callback?` | (`c`) => `void` |
 
 ###### Returns
@@ -2238,8 +2277,8 @@ Append a posts-feed custom component and return its builder.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter   | Type            |
+| ----------- | --------------- |
 | `callback?` | (`c`) => `void` |
 
 ###### Returns
@@ -2254,8 +2293,8 @@ Append a profiles-list custom component and return its builder.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
+| Parameter   | Type            |
+| ----------- | --------------- |
 | `callback?` | (`c`) => `void` |
 
 ###### Returns
@@ -2270,13 +2309,13 @@ Shorthand for `createEl("span", ...)`.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `options?` | \{ `attr?`: `Record`\<`string`, `string`\>; `cls?`: `string` \| `string`[]; `text?`: `string`; \} |
-| `options.attr?` | `Record`\<`string`, `string`\> |
-| `options.cls?` | `string` \| `string`[] |
-| `options.text?` | `string` |
-| `callback?` | (`child`) => `void` |
+| Parameter       | Type                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| `options?`      | \{ `attr?`: `Record`\<`string`, `string`\>; `cls?`: `string` \| `string`[]; `text?`: `string`; \} |
+| `options.attr?` | `Record`\<`string`, `string`\>                                                                    |
+| `options.cls?`  | `string` \| `string`[]                                                                            |
+| `options.text?` | `string`                                                                                          |
+| `callback?`     | (`child`) => `void`                                                                               |
 
 ###### Returns
 
@@ -2290,9 +2329,9 @@ Append and return a [VirtualText](#virtualtext) child.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `value`   | `string` |
 
 ###### Returns
 
@@ -2316,9 +2355,9 @@ Register a change handler (form controls).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `fn` | (`event`) => `void` |
+| Parameter | Type                |
+| --------- | ------------------- |
+| `fn`      | (`event`) => `void` |
 
 ###### Returns
 
@@ -2332,9 +2371,9 @@ Register a click handler.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `fn` | (`event?`) => `void` |
+| Parameter | Type                 |
+| --------- | -------------------- |
+| `fn`      | (`event?`) => `void` |
 
 ###### Returns
 
@@ -2348,9 +2387,9 @@ Register an input handler (text inputs).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `fn` | (`event`) => `void` |
+| Parameter | Type                |
+| --------- | ------------------- |
+| `fn`      | (`event`) => `void` |
 
 ###### Returns
 
@@ -2364,10 +2403,10 @@ Set an attribute; `undefined` coerces to `""`.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `name` | `string` |
-| `value` | `string` \| `undefined` |
+| Parameter | Type                    |
+| --------- | ----------------------- |
+| `name`    | `string`                |
+| `value`   | `string` \| `undefined` |
 
 ###### Returns
 
@@ -2381,10 +2420,10 @@ Set an inline style.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `name` | `string` |
-| `value` | `string` \| `null` |
+| Parameter | Type               |
+| --------- | ------------------ |
+| `name`    | `string`           |
+| `value`   | `string` \| `null` |
 
 ###### Returns
 
@@ -2398,15 +2437,15 @@ Replace all children with a single [VirtualText](#virtualtext) node.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `text` | `string` \| `null` |
+| Parameter | Type               |
+| --------- | ------------------ |
+| `text`    | `string` \| `null` |
 
 ###### Returns
 
 [`VirtualEl`](#virtualel)
 
-***
+---
 
 ### VirtualText
 
@@ -2420,9 +2459,9 @@ A text node in a [VirtualEl](#virtualel) tree. Null/undefined coerce to `""`.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `value` | `string` \| `null` \| `undefined` |
+| Parameter | Type                              |
+| --------- | --------------------------------- |
+| `value`   | `string` \| `null` \| `undefined` |
 
 ###### Returns
 
@@ -2430,8 +2469,8 @@ A text node in a [VirtualEl](#virtualel) tree. Null/undefined coerce to `""`.
 
 #### Properties
 
-| Property | Type |
-| ------ | ------ |
+| Property                            | Type     |
+| ----------------------------------- | -------- |
 | <a id="property-value"></a> `value` | `string` |
 
 ## Type Aliases
@@ -2445,32 +2484,32 @@ A record that links to a queried subject.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
+| Name                                          | Type     |
+| --------------------------------------------- | -------- |
 | <a id="property-collection"></a> `collection` | `string` |
-| <a id="property-did"></a> `did` | `string` |
-| <a id="property-rkey"></a> `rkey` | `string` |
+| <a id="property-did"></a> `did`               | `string` |
+| <a id="property-rkey"></a> `rkey`             | `string` |
 
-***
+---
 
 ### Cloneable
 
 > **Cloneable** = `null` \| `undefined` \| `boolean` \| `number` \| `string` \| `ArrayBuffer` \| [`CloneableArray`](#cloneablearray) \| [`CloneableObject`](#cloneableobject)
 
 JSON-shaped data, plus `ArrayBuffer` for binary payloads — the only thing
-  that can cross between a plugin and the host. Functions, class instances,
-  `Date`, `Map` and friends cannot.
+that can cross between a plugin and the host. Functions, class instances,
+`Date`, `Map` and friends cannot.
 
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### CloneableArray
 
@@ -2481,9 +2520,9 @@ An array of [Cloneable](#cloneable) values.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### CloneableObject
 
@@ -2494,13 +2533,13 @@ An object whose values are all [Cloneable](#cloneable).
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Index Signature
 
 \[`key`: `string`\]: [`Cloneable`](#cloneable)
 
-***
+---
 
 ### DetailedProfileView
 
@@ -2511,9 +2550,9 @@ Detailed profile view with viewer relationship fields.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### FeedGeneratorView
 
@@ -2524,9 +2563,9 @@ An `app.bsky.feed.defs#generatorView` shape.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### FeedItem
 
@@ -2537,9 +2576,9 @@ A `app.bsky.feed.defs#feedViewPost` (post + reply/repost context).
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### KnownFollowersResponse
 
@@ -2550,9 +2589,9 @@ Paginated response from `getKnownFollowers`: `{ followers, cursor }`.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### ListView
 
@@ -2563,9 +2602,9 @@ An `app.bsky.graph.defs#listView` shape.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### PluginEventMap
 
@@ -2576,17 +2615,19 @@ The events Plugin.on accepts, and the listener each one takes.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
-| <a id="property-post-composer-open"></a> `post-composer-open()` | (`composer`, `context`) => `void` |
-| <a id="property-post-context-menu"></a> `post-context-menu()` | (`menu`, `post`, `meta?`) => `void` |
-| <a id="property-profile-context-menu"></a> `profile-context-menu()` | (`menu`, `profile`) => `void` |
+| Name                                                                                      | Type                                                  |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| <a id="property-post-composer-image-added"></a> `post-composer-image-added()`             | (`image`, `context`) => `void` \| `Promise`\<`void`\> |
+| <a id="property-post-composer-image-alt-request"></a> `post-composer-image-alt-request()` | (`image`, `context`) => `void` \| `Promise`\<`void`\> |
+| <a id="property-post-composer-open"></a> `post-composer-open()`                           | (`composer`, `context`) => `void`                     |
+| <a id="property-post-context-menu"></a> `post-context-menu()`                             | (`menu`, `post`, `meta?`) => `void`                   |
+| <a id="property-profile-context-menu"></a> `profile-context-menu()`                       | (`menu`, `profile`) => `void`                         |
 
-***
+---
 
 ### PluginFetchHeaders
 
@@ -2597,9 +2638,9 @@ Any header collection [fetch](#fetch) accepts — read structurally, not by clas
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### PluginFetchInit
 
@@ -2610,17 +2651,17 @@ Options for [fetch](#fetch) — a subset of `RequestInit` the host proxy support
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
-| <a id="property-body"></a> `body?` | `string` |
+| Name                                       | Type                                        |
+| ------------------------------------------ | ------------------------------------------- |
+| <a id="property-body"></a> `body?`         | `string`                                    |
 | <a id="property-headers-1"></a> `headers?` | [`PluginFetchHeaders`](#pluginfetchheaders) |
-| <a id="property-method"></a> `method?` | `string` |
+| <a id="property-method"></a> `method?`     | `string`                                    |
 
-***
+---
 
 ### PostComposerContext
 
@@ -2631,18 +2672,45 @@ What the composer is being opened for, passed to `post-composer-open` listeners.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
-| <a id="property-kind"></a> `kind` | `"post"` \| `"reply"` \| `"quote"` |
-| <a id="property-quotedpost"></a> `quotedPost` | [`PostView`](#postview) \| `null` |
-| <a id="property-replyroot"></a> `replyRoot` | [`PostView`](#postview) \| `null` |
-| <a id="property-replyto"></a> `replyTo` | [`PostView`](#postview) \| `null` |
+| Name                                          | Type                               |
+| --------------------------------------------- | ---------------------------------- |
+| <a id="property-kind"></a> `kind`             | `"post"` \| `"reply"` \| `"quote"` |
+| <a id="property-quotedpost"></a> `quotedPost` | [`PostView`](#postview) \| `null`  |
+| <a id="property-replyroot"></a> `replyRoot`   | [`PostView`](#postview) \| `null`  |
+| <a id="property-replyto"></a> `replyTo`       | [`PostView`](#postview) \| `null`  |
 
-***
+---
+
+### PostComposerImageContext
+
+> **PostComposerImageContext** = `object`
+
+Resized image data and metadata passed to `post-composer-image-added`
+and `post-composer-image-alt-request` listeners.
+
+#### Type Parameters
+
+| Type Parameter |
+| -------------- |
+
+#### Type Declaration
+
+| Name                                      | Type                        |
+| ----------------------------------------- | --------------------------- |
+| <a id="property-alt"></a> `alt`           | `string`                    |
+| <a id="property-dataurl"></a> `dataUrl`   | `string`                    |
+| <a id="property-height"></a> `height`     | `number` \| `null`          |
+| <a id="property-imageid"></a> `imageId`   | `string`                    |
+| <a id="property-mimetype"></a> `mimeType` | `string`                    |
+| <a id="property-posttext"></a> `postText` | `string`                    |
+| <a id="property-reason"></a> `reason`     | `"added"` \| `"regenerate"` |
+| <a id="property-width"></a> `width`       | `number` \| `null`          |
+
+---
 
 ### PostContextMenuMeta
 
@@ -2653,17 +2721,17 @@ Where a post was seen, passed to `post-context-menu` listeners.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
-| <a id="property-feedcontext"></a> `feedContext` | `string` \| `null` |
+| Name                                                | Type                                      |
+| --------------------------------------------------- | ----------------------------------------- |
+| <a id="property-feedcontext"></a> `feedContext`     | `string` \| `null`                        |
 | <a id="property-feedgenerator"></a> `feedGenerator` | `Record`\<`string`, `unknown`\> \| `null` |
-| <a id="property-feedproxyurl"></a> `feedProxyUrl` | `string` \| `null` |
+| <a id="property-feedproxyurl"></a> `feedProxyUrl`   | `string` \| `null`                        |
 
-***
+---
 
 ### PostThreadView
 
@@ -2674,9 +2742,9 @@ Hydrated thread for a post: the post plus `parent`/`replies`.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### PostView
 
@@ -2687,9 +2755,9 @@ Hydrated `app.bsky.feed.defs#postView` shape.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### ProfileView
 
@@ -2700,9 +2768,9 @@ Basic `app.bsky.actor.defs#profileView` shape.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### RenderResult
 
@@ -2713,9 +2781,9 @@ What a render callback may return: a tree to render, or nothing.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### RepoRecord
 
@@ -2726,9 +2794,9 @@ A raw repo record: `{ uri, cid, value }`.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### RichTextFacet
 
@@ -2739,18 +2807,18 @@ An `app.bsky.richtext.facet` — a byte range plus the features applying to it.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
+| Name                                       | Type                                              |
+| ------------------------------------------ | ------------------------------------------------- |
 | <a id="property-features"></a> `features?` | [`RichTextFacetFeature`](#richtextfacetfeature)[] |
-| <a id="property-index"></a> `index` | `object` |
-| `index.byteEnd` | `number` |
-| `index.byteStart` | `number` |
+| <a id="property-index"></a> `index`        | `object`                                          |
+| `index.byteEnd`                            | `number`                                          |
+| `index.byteStart`                          | `number`                                          |
 
-***
+---
 
 ### RichTextFacetFeature
 
@@ -2761,15 +2829,15 @@ One feature of a facet; fields beyond `$type` vary by service.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
+| Name    | Type     |
+| ------- | -------- |
 | `$type` | `string` |
 
-***
+---
 
 ### RichTextFacetToken
 
@@ -2780,17 +2848,17 @@ The text covered by one facet; the host restores the original facet payload.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
+| Name                                | Type                              |
+| ----------------------------------- | --------------------------------- |
 | <a id="property-facet"></a> `facet` | [`RichTextFacet`](#richtextfacet) |
-| <a id="property-text-1"></a> `text` | `string` |
-| <a id="property-type"></a> `type` | `"facet"` |
+| <a id="property-text-1"></a> `text` | `string`                          |
+| <a id="property-type"></a> `type`   | `"facet"`                         |
 
-***
+---
 
 ### RichTextNodeToken
 
@@ -2801,17 +2869,17 @@ Custom content the plugin renders itself — `block` on its own line, `inline` i
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
-| <a id="property-node"></a> `node` | [`VirtualEl`](#virtualel) \| `Record`\<`string`, `unknown`\> |
-| <a id="property-pluginid"></a> `pluginId?` | `string` |
-| <a id="property-type-1"></a> `type` | `"inline"` \| `"block"` |
+| Name                                       | Type                                                         |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| <a id="property-node"></a> `node`          | [`VirtualEl`](#virtualel) \| `Record`\<`string`, `unknown`\> |
+| <a id="property-pluginid"></a> `pluginId?` | `string`                                                     |
+| <a id="property-type-1"></a> `type`        | `"inline"` \| `"block"`                                      |
 
-***
+---
 
 ### RichTextTextToken
 
@@ -2822,16 +2890,16 @@ A run of plain text.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
-| <a id="property-type-2"></a> `type` | `"text"` |
+| Name                                  | Type     |
+| ------------------------------------- | -------- |
+| <a id="property-type-2"></a> `type`   | `"text"` |
 | <a id="property-value-1"></a> `value` | `string` |
 
-***
+---
 
 ### RichTextToken
 
@@ -2842,29 +2910,29 @@ One token in a rich-text stream — `text`, `facet`, `inline`, or `block`.
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
-***
+---
 
 ### XrpcQueryResponse
 
 > **XrpcQueryResponse** = `object`
 
 Raw XRPC response: on failure `data` is the error body
-  (`{ error, message }`) when the service provided one.
+(`{ error, message }`) when the service provided one.
 
 #### Type Parameters
 
 | Type Parameter |
-| ------ |
+| -------------- |
 
 #### Type Declaration
 
-| Name | Type |
-| ------ | ------ |
-| <a id="property-data-1"></a> `data` | `unknown` |
-| <a id="property-ok-1"></a> `ok` | `boolean` |
-| <a id="property-status-1"></a> `status` | `number` |
+| Name                                    | Type      |
+| --------------------------------------- | --------- |
+| <a id="property-data-1"></a> `data`     | `unknown` |
+| <a id="property-ok-1"></a> `ok`         | `boolean` |
+| <a id="property-status-1"></a> `status` | `number`  |
 
 ## Functions
 
@@ -2881,16 +2949,16 @@ the user grants at install.
 
 #### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `url` | `string` |
-| `init?` | [`PluginFetchInit`](#pluginfetchinit) |
+| Parameter | Type                                  |
+| --------- | ------------------------------------- |
+| `url`     | `string`                              |
+| `init?`   | [`PluginFetchInit`](#pluginfetchinit) |
 
 #### Returns
 
 `Promise`\<[`PluginResponse`](#pluginresponse)\>
 
-***
+---
 
 ### flattenForScan()
 
@@ -2900,15 +2968,15 @@ Convenience wrapper that returns a new [FlattenedTokens](#flattenedtokens) for `
 
 #### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `tokens` | [`RichTextToken`](#richtexttoken)[] |
+| Parameter | Type                                |
+| --------- | ----------------------------------- |
+| `tokens`  | [`RichTextToken`](#richtexttoken)[] |
 
 #### Returns
 
 [`FlattenedTokens`](#flattenedtokens)
 
-***
+---
 
 ### getUserGrantedFetchOrigins()
 
@@ -2921,7 +2989,7 @@ The origins the user has granted this plugin, as fetch patterns
 
 `Promise`\<`string`[]\>
 
-***
+---
 
 ### requestFetchPermission()
 
@@ -2943,9 +3011,9 @@ syncs through the user's account preferences.
 
 #### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `url` | `string` |
+| Parameter | Type     |
+| --------- | -------- |
+| `url`     | `string` |
 
 #### Returns
 

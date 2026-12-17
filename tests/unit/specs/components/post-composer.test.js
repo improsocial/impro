@@ -3229,6 +3229,34 @@ describe("post-composer", () => {
       );
     });
 
+    it("populates image alt text from plugin listeners on attach without overwriting user edits", async () => {
+      let callCount = 0;
+      const element = createPostComposer();
+      element.pluginService = {
+        ...element.pluginService,
+        hasComposerImageListeners: () => true,
+        hasAnyComposerImageAltListeners: () => true,
+        getComposerImageAltText: async () => {
+          callCount++;
+          return { altText: "Auto-generated alt" };
+        },
+      };
+      connectElement(element);
+      element._prepareImagePayload = async (dataUrl) => ({
+        dataUrl,
+        mimeType: "image/png",
+        width: 10,
+        height: 10,
+      });
+      element.addImageFiles(getFirstPost(element).id, [makeImageFile()]);
+      await waitFor(
+        () => getFirstPost(element).images[0]?.alt === "Auto-generated alt",
+      );
+      await nextFrame();
+      assert.equal(callCount, 1);
+      assert.equal(getFirstPost(element).images[0].alt, "Auto-generated alt");
+    });
+
     it("closes the image alt-text dialog without saving on close", async () => {
       const element = createPostComposer();
       connectElement(element);

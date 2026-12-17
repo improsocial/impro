@@ -973,6 +973,38 @@ describe("app.on event listeners", () => {
     const result = postedMessages.find((message) => message.type === "result");
     assert.deepEqual(result.value, null);
   });
+
+  it("serializes ComposerImage#setAltText for post-composer-image-added and post-composer-image-alt-request", async () => {
+    for (const eventName of [
+      "post-composer-image-added",
+      "post-composer-image-alt-request",
+    ]) {
+      clearMessages();
+      const plugin = new Plugin();
+      plugin.app.on(eventName, async (image, context) => {
+        image.setAltText(`Alt for ${context.imageId}`);
+      });
+      const register = postedMessages.find(
+        (message) =>
+          message.type === "register" &&
+          message.target === "eventListener" &&
+          message.event === eventName,
+      );
+      assert(register, `expected register message for ${eventName}`);
+
+      clearMessages();
+      await dispatch({
+        type: "call",
+        handlerId: register.handlerId,
+        callId: 1,
+        args: [{ imageId: "img-1", dataUrl: "data:image/jpeg;base64,abc" }],
+      });
+      const result = postedMessages.find(
+        (message) => message.type === "result",
+      );
+      assert.deepEqual(result.value, { altText: "Alt for img-1" });
+    }
+  });
 });
 
 describe("PluginSettingTab.plugin", () => {

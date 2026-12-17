@@ -1234,6 +1234,44 @@ export class PluginService extends ReactiveStore {
     return { text, cursor };
   }
 
+  hasComposerImageListeners(event = "post-composer-image-added") {
+    return Boolean(this.registries.eventListeners.get(event)?.size);
+  }
+
+  hasAnyComposerImageAltListeners() {
+    return (
+      this.hasComposerImageListeners("post-composer-image-alt-request") ||
+      this.hasComposerImageListeners("post-composer-image-added")
+    );
+  }
+
+  async getComposerImageAltText(event, context) {
+    await this._waitForInitialPluginLoad();
+    let listeners = this.registries.eventListeners.get(event);
+    if (
+      (!listeners || listeners.size === 0) &&
+      event === "post-composer-image-alt-request"
+    ) {
+      listeners = this.registries.eventListeners.get(
+        "post-composer-image-added",
+      );
+    }
+    if (!listeners || listeners.size === 0) return null;
+    for (const [pluginId, handler] of listeners) {
+      try {
+        const result = await handler(context);
+        const altText =
+          typeof result?.altText === "string" ? result.altText.trim() : "";
+        if (altText) {
+          return { altText: altText.slice(0, 2000) };
+        }
+      } catch (error) {
+        console.error(`Plugin ${pluginId} ${event} handler failed:`, error);
+      }
+    }
+    return null;
+  }
+
   async _collectContextMenuItems(event, target, meta = null) {
     const listeners = this.registries.eventListeners.get(event);
     if (!listeners || listeners.size === 0) return [];

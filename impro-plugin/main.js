@@ -43,9 +43,23 @@
  * @typedef {{ kind: "post" | "reply" | "quote", replyTo: PostView | null, replyRoot: PostView | null, quotedPost: PostView | null }} PostComposerContext
  *   What the composer is being opened for, passed to `post-composer-open` listeners.
  * @typedef {{
+ *   imageId: string,
+ *   dataUrl: string,
+ *   mimeType: string,
+ *   width: number | null,
+ *   height: number | null,
+ *   alt: string,
+ *   postText: string,
+ *   reason: "added" | "regenerate",
+ * }} PostComposerImageContext
+ *   Resized image data and metadata passed to `post-composer-image-added`
+ *   and `post-composer-image-alt-request` listeners.
+ * @typedef {{
  *   "post-context-menu": (menu: Menu, post: PostView, meta?: PostContextMenuMeta) => void,
  *   "profile-context-menu": (menu: Menu, profile: ProfileView) => void,
  *   "post-composer-open": (composer: Composer, context: PostComposerContext) => void,
+ *   "post-composer-image-added": (image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>,
+ *   "post-composer-image-alt-request": (image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>,
  * }} PluginEventMap
  *   The events {@link Plugin.on} accepts, and the listener each one takes.
  * @typedef {VirtualEl | null | undefined} RenderResult
@@ -128,6 +142,12 @@ async function dispatchEvent(event, args) {
       const composer = new Composer();
       await invokeListeners(listeners, event, [composer, ...args]);
       return composer._serialize();
+    }
+    case "post-composer-image-added":
+    case "post-composer-image-alt-request": {
+      const image = new ComposerImage();
+      await invokeListeners(listeners, event, [image, ...args]);
+      return image._serialize();
     }
     default:
       console.warn(`No dispatch case for plugin event "${event}".`);
@@ -298,6 +318,28 @@ export class Composer {
   /** @internal */
   _serialize() {
     return { ops: this.#ops, cursor: this.#cursor };
+  }
+}
+
+/**
+ * Builder passed as the first argument to `post-composer-image-added` and
+ * `post-composer-image-alt-request` event listeners.
+ */
+export class ComposerImage {
+  /** @type {string | null} */
+  #altText = null;
+  /**
+   * Set the alt text for this image (capped to 2000 characters by the host).
+   * @param {string} altText
+   * @returns {this}
+   */
+  setAltText(altText) {
+    this.#altText = String(altText);
+    return this;
+  }
+  /** @internal */
+  _serialize() {
+    return { altText: this.#altText };
   }
 }
 
@@ -528,6 +570,10 @@ export class App {
    *   when the user opens a profile's context menu.
    * - `"post-composer-open"` — `(composer: Composer, context: { kind, replyTo, replyRoot, quotedPost }) => void`,
    *   called when the post composer opens; use `composer` to seed text.
+   * - `"post-composer-image-added"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
+   *   called when an image is attached in the post composer; use `image.setAltText(...)` to populate alt text.
+   * - `"post-composer-image-alt-request"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
+   *   called when the user requests alt text generation in the alt text dialog.
    *
    * The `listener` signature varies per event — see {@link PluginEventMap}.
    * @template {keyof PluginEventMap} K

@@ -19,6 +19,7 @@ import { scrollLocks } from "/js/scrollLocks.js";
 import { closeWithAnimation, resetScrollOnBlur } from "/js/dialogHelpers.js";
 import { enableDragToDismiss } from "/js/dragHelpers.js";
 import { DragAndDropObserver } from "/js/dragAndDropObserver.js";
+import { ImageCompressor } from "/js/imageCompressor.js";
 import { showToast } from "/js/toasts.js";
 import {
   validateVideoFile,
@@ -381,7 +382,10 @@ function externalLinkEmbedPreviewTemplate({ data, onClose }) {
   `;
 }
 
-function altIndicatorContentTemplate(hasAlt) {
+function altIndicatorContentTemplate(hasAlt, isGenerating = false) {
+  if (isGenerating) {
+    return html`ALT…`;
+  }
   return html`${hasAlt
     ? html`<app-icon icon="check"></app-icon>`
     : html`<app-icon icon="plus-line"></app-icon>`}
@@ -516,8 +520,14 @@ function imagePreviewTemplate({ images, onRemove, onEditAltText }) {
             >
               <app-icon icon="close-line"></app-icon>
             </button>
-            <div class="alt-indicator ${image.alt ? "has-alt" : "no-alt"}">
-              ${altIndicatorContentTemplate(!!image.alt)}
+            <div
+              class="alt-indicator ${image.altGenerating
+                ? "generating-alt"
+                : image.alt
+                  ? "has-alt"
+                  : "no-alt"}"
+            >
+              ${altIndicatorContentTemplate(!!image.alt, !!image.altGenerating)}
             </div>
           </div>
         `,
@@ -1279,7 +1289,14 @@ class PostComposer extends Component {
     this._isDirty = true;
   }
 
-  _openAltTextDialog({ value, imageUrl = null, placeholder = null, onSave }) {
+  _openAltTextDialog({
+    value,
+    imageUrl = null,
+    placeholder = null,
+    onGenerateAltText = null,
+    imageKey = null,
+    onSave,
+  }) {
     const dialog = document.createElement("image-alt-text-dialog");
     dialog.value = value || "";
     if (imageUrl) {
@@ -1287,6 +1304,12 @@ class PostComposer extends Component {
     }
     if (placeholder) {
       dialog.placeholder = placeholder;
+    }
+    if (onGenerateAltText) {
+      dialog.onGenerateAltText = onGenerateAltText;
+    }
+    if (imageKey) {
+      dialog.dataset.imageKey = imageKey;
     }
     dialog.addEventListener("alt-text-saved", (e) => {
       onSave(e.detail.altText);
@@ -1475,6 +1498,8 @@ class PostComposer extends Component {
         file,
         dataUrl,
         alt: "",
+        altGenerating: false,
+        altUserEdited: false,
         localRefPath: null,
       });
     }
@@ -1491,6 +1516,109 @@ class PostComposer extends Component {
     }
     this._updatePost(postId, patch);
     this._isDirty = true;
+
+    if (
+      this.pluginService?.hasComposerImageListeners?.(
+        "post-composer-image-added",
+      )
+    ) {
+      for (const image of newImages) {
+        this._generateImageAltText(postId, image.id, { reason: "added" });
+      }
+    }
+  }
+
+  _patchImage(postId, imageId, imagePatch) {
+    const latestPost = this._getPost(postId);
+    if (!latestPost) return null;
+    const target = latestPost.images.find((img) => img.id === imageId);
+    if (!target) return null;
+    this._updatePost(postId, {
+      images: latestPost.images.map((img) =>
+        img.id === imageId ? { ...img, ...imagePatch } : img,
+      ),
+    });
+    return target;
+  }
+
+  async _prepareImagePayload(dataUrl) {
+    const fallbackMime = dataUrl.match(/^data:([^;,]+)/)?.[1] || "image/jpeg";
+    try {
+      const compressed = await new ImageCompressor().compressImage(dataUrl, {
+        maxDimension: 768,
+        maxSize: 450_000,
+      });
+      const compressedDataUrl = await readFileAsDataUrl(compressed.blob);
+      return {
+        dataUrl: compressedDataUrl,
+        mimeType: compressed.blob.type || "image/jpeg",
+        width: compressed.width ?? null,
+        height: compressed.height ?? null,
+      };
+    } catch {
+      return {
+        dataUrl,
+        mimeType: fallbackMime,
+        width: null,
+        height: null,
+      };
+    }
+  }
+
+  async _generateImageAltText(
+    postId,
+    imageId,
+    { reason = "added", overwrite = false } = {},
+  ) {
+    if (!this.pluginService) return null;
+    const postState = this._getPost(postId);
+    const image = postState?.images.find((img) => img.id === imageId);
+    if (!image) return null;
+    this._patchImage(postId, imageId, { altGenerating: true });
+    try {
+      const payload = await this._prepareImagePayload(image.dataUrl);
+      const eventName =
+        reason === "regenerate"
+          ? "post-composer-image-alt-request"
+          : "post-composer-image-added";
+      const result = await this.pluginService.getComposerImageAltText(
+        eventName,
+        {
+          imageId,
+          dataUrl: payload.dataUrl,
+          mimeType: payload.mimeType,
+          width: payload.width,
+          height: payload.height,
+          alt: image.alt || "",
+          postText: postState.text || "",
+          reason,
+        },
+      );
+      const altText = result?.altText?.trim() || "";
+      if (!altText) return null;
+      const latestPost = this._getPost(postId);
+      const latestImage = latestPost?.images.find((img) => img.id === imageId);
+      if (!latestImage) return null;
+      if (
+        overwrite ||
+        (!latestImage.altUserEdited && !latestImage.alt.trim())
+      ) {
+        this._patchImage(postId, imageId, { alt: altText });
+        this._isDirty = true;
+        const openDialog = document.querySelector(
+          `image-alt-text-dialog[data-image-key="${postId}:${imageId}"]`,
+        );
+        if (openDialog && !openDialog._userEdited) {
+          openDialog.value = altText;
+        }
+      }
+      return altText;
+    } catch (error) {
+      console.error("Failed to generate alt text via plugin", error);
+      return null;
+    } finally {
+      this._patchImage(postId, imageId, { altGenerating: false });
+    }
   }
 
   handleRemoveImage(postId, imageId) {
@@ -1512,13 +1640,21 @@ class PostComposer extends Component {
     this._openAltTextDialog({
       value: image.alt,
       imageUrl: image.dataUrl,
+      imageKey: `${postId}:${imageId}`,
+      onGenerateAltText: this.pluginService?.hasAnyComposerImageAltListeners?.()
+        ? () =>
+            this._generateImageAltText(postId, imageId, {
+              reason: "regenerate",
+              overwrite: true,
+            })
+        : null,
       onSave: (altText) => {
         const latestPost = this._getPost(postId);
         if (!latestPost) return;
         this._updatePost(postId, {
           images: latestPost.images.map((selectedImage) =>
             selectedImage.id === imageId
-              ? { ...selectedImage, alt: altText }
+              ? { ...selectedImage, alt: altText, altUserEdited: true }
               : selectedImage,
           ),
         });

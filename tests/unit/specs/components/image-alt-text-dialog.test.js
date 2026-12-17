@@ -226,4 +226,28 @@ describe("image-alt-text-dialog", () => {
       assert.deepEqual(element.value, "Test value");
     });
   });
+
+  describe("ImageAltTextDialog - generate button", () => {
+    it("hides generate button when onGenerateAltText is not set", () => {
+      const element = document.createElement("image-alt-text-dialog");
+      connectElement(element);
+      assert.equal(
+        element.querySelector('[data-testid="alt-text-generate"]'),
+        null,
+      );
+    });
+
+    it("renders generate button and updates value when clicked", async () => {
+      const element = document.createElement("image-alt-text-dialog");
+      element.onGenerateAltText = async () => "Generated alt description";
+      connectElement(element);
+      const generateButton = element.querySelector(
+        '[data-testid="alt-text-generate"]',
+      );
+      assert(generateButton !== null);
+      generateButton.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(element.value, "Generated alt description");
+    });
+  });
 });
