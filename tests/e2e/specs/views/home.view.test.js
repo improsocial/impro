@@ -765,6 +765,10 @@ test.describe("Home view", () => {
     await expect(
       view.locator('.feed-container [data-testid="post-skeleton"]').first(),
     ).toBeVisible({ timeout: 10000 });
+    await expect(view.locator("tab-bar")).toHaveAttribute(
+      "active-tab",
+      "following",
+    );
     await expect(view.locator('[data-testid="tab-following"]')).toHaveCount(0);
     const skeletonList = await view
       .locator('.feed-container [data-testid="feed"]')
