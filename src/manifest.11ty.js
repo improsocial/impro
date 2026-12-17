@@ -41,7 +41,7 @@ export default {
           url: "/intent/compose",
           icons: [
             {
-              src: "/img/shortcut-newpost.png",
+              src: "/img/shortcuts/shortcut-newpost.png",
               sizes: "192x192",
               type: "image/png",
             },
@@ -67,7 +67,7 @@ export default {
           url: "/messages",
           icons: [
             {
-              src: "/img/shortcut-chat.png",
+              src: "/img/shortcuts/shortcut-chat.png",
               sizes: "192x192",
               type: "image/png",
             },
