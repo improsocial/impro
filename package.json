@@ -7,7 +7,7 @@
     "start:tunnel": "node scripts/dev-tunnel.js",
     "build": "rm -rf \"${BUILD_DIR:-build}\" && NODE_ENV=production eleventy",
     "vendor": "node scripts/vendor.js",
-    "favicon": "sh scripts/generate-favicon.sh",
+    "icons": "sh scripts/generate-icons.sh",
     "format": "pretty-quick --staged",
     "format:all": "prettier --write .",
     "test": "npm run test:unit",
