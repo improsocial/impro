@@ -1,0 +1,253 @@
+.report-dialog-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: calc(100dvh - 16px);
+  padding-top: 16px;
+}
+
+@media (min-width: 800px) {
+  .report-dialog-content {
+    max-height: 80vh;
+    padding-top: 0;
+  }
+}
+
+.report-dialog-close {
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--icon-button-border-radius);
+  opacity: 1;
+}
+
+.report-dialog-body {
+  flex: 1;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.report-step {
+  margin-bottom: 16px;
+}
+
+.report-step:last-child {
+  margin-bottom: 0;
+}
+
+.report-step-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.report-step-indicator {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: light-dark(var(--lighter-gray), var(--dark-gray));
+  color: var(--text-color-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.report-step-indicator.active,
+.report-step-indicator.completed {
+  background-color: var(--highlight-color);
+  color: var(--white);
+}
+
+.report-step-indicator app-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.report-step-title {
+  color: var(--text-color-secondary);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.report-step-title.active {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.report-step-content {
+  margin-left: 40px;
+}
+
+.report-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-option-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 16px;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--card-border-radius);
+  background-color: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+@media (hover: hover) {
+  .report-option-card:hover {
+    background-color: light-dark(var(--lightest-gray), var(--dark-gray));
+  }
+}
+
+.report-option-title {
+  color: var(--text-color);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.report-option-description {
+  color: var(--text-color-secondary);
+  font-size: 13px;
+}
+
+.report-labeler-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-labeler-avatar {
+  flex-shrink: 0;
+}
+
+.report-labeler-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.report-labeler-info .report-option-title,
+.report-labeler-info .report-option-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-selected-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--report-selected-item-border-radius);
+  background-color: light-dark(var(--lightest-gray), var(--dark-gray));
+}
+
+.report-selected-title {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.report-selected-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--icon-button-border-radius);
+  background: none;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+}
+
+.report-selected-clear app-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.report-submit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.report-submit-info {
+  margin: 0;
+  color: var(--text-color);
+  font-size: 14px;
+}
+
+.report-submit-info strong {
+  font-weight: 600;
+}
+
+.report-details-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-details-section label {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.report-details-input {
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--textarea-border-radius);
+  outline: none;
+  background-color: light-dark(var(--white), var(--mid-gray));
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 16px;
+  transition: border-color 0.2s;
+  resize: none;
+}
+
+.report-details-counter {
+  color: var(--text-color-secondary);
+  font-size: 12px;
+  text-align: right;
+}
+
+.report-error {
+  padding: 8px 12px;
+  border-radius: var(--card-border-radius);
+  color: var(--error-color);
+  font-size: 14px;
+}
+
+.report-submit-button {
+  width: 100%;
+  padding: 12px 20px;
+}
+
+.report-submit-button:disabled {
+  cursor: not-allowed;
+}
+
+.report-no-labelers {
+  padding: 12px 0;
+  color: var(--text-color-secondary);
+  font-size: 14px;
+  text-align: center;
+}

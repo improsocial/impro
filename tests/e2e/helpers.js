@@ -128,7 +128,7 @@ export async function pullToRefresh(view) {
     };
     dispatch("touchstart", 100);
     dispatch("touchmove", 110);
-    dispatch("touchmove", 300);
-    dispatch("touchend", 300);
+    dispatch("touchmove", 500);
+    dispatch("touchend", 500);
   });
 }

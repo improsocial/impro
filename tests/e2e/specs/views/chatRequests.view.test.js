@@ -597,6 +597,99 @@ test.describe("Chat requests view", () => {
     });
   });
 
+  test("should not show the header spinner while loading more requests", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addConvos(
+      Array.from({ length: 35 }, (_, i) =>
+        createConvo({
+          id: `convo-req-${i}`,
+          otherMember: createProfile({ did: `did:plc:requester${i}` }),
+          status: "request",
+        }),
+      ),
+    );
+    const releasePages = mockServer.holdListConvos({ onlyWithCursor: true });
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/messages/inbox");
+
+    const view = page.locator("#chat-requests-view");
+    const feedLoadingIndicator = view.locator(
+      '[data-testid="feed-loading-indicator"]',
+    );
+    const pageRequest = page.waitForRequest((request) =>
+      /listConvos.*[?&]cursor=\d/.test(request.url()),
+    );
+    await feedLoadingIndicator.scrollIntoViewIfNeeded({ timeout: 10000 });
+    await pageRequest;
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    await expect(feedLoadingIndicator).toBeVisible();
+    await expect(view.locator('[data-testid="loading-spinner"]')).toHaveCount(
+      0,
+    );
+
+    releasePages();
+    await expect(view.locator(".chat-request-item")).toHaveCount(35, {
+      timeout: 10000,
+    });
+  });
+
+  test("should not show the header spinner when pulled to refresh", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addConvos([
+      createConvo({
+        id: "convo-1",
+        otherMember: createProfile({ did: "did:plc:member1" }),
+        status: "request",
+      }),
+    ]);
+    await mockServer.setup(page);
+    await enableStandaloneMode(page);
+
+    await login(page);
+    await page.goto("/messages/inbox");
+
+    const view = page.locator("#chat-requests-view");
+    await expect(view.locator(".chat-request-item")).toHaveCount(1, {
+      timeout: 10000,
+    });
+
+    const releaseListConvos = mockServer.holdListConvos();
+    const reloadRequest = page.waitForRequest((request) =>
+      request.url().includes("listConvos"),
+    );
+    await pullToRefresh(view);
+    await reloadRequest;
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+
+    await expect(
+      view.locator(".pull-to-refresh-indicator.is-refreshing"),
+    ).toHaveCount(1);
+    await expect(view.locator('[data-testid="loading-spinner"]')).toHaveCount(
+      0,
+    );
+
+    releaseListConvos();
+    await expect(
+      view.locator(".pull-to-refresh-indicator.is-refreshing"),
+    ).toHaveCount(0, { timeout: 10000 });
+  });
+
   test("should reload requests when pulled to refresh", async ({ page }) => {
     const mockServer = new MockServer();
     const requester = createRequester();

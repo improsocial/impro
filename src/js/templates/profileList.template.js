@@ -210,7 +210,6 @@ export function profileListTemplate({
   onLoadMore,
   emptyMessage = null,
   skeletonCount = 10,
-  showEndMessage = false,
   isAuthenticated = false,
   currentUserDid = null,
   profileInteractionHandler = null,
@@ -250,6 +249,5 @@ export function profileListTemplate({
     hasMore,
     onLoadMore,
     emptyMessage: emptyMessage ?? "No profiles to show.",
-    endMessage: showEndMessage ? "End of feed" : null,
   });
 }

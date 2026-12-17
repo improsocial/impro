@@ -53,6 +53,14 @@ export function isRecordNotFoundError(error) {
   return error instanceof ApiError && error.data?.error === "RecordNotFound";
 }
 
+export function isRepoNotFoundError(error) {
+  return (
+    error instanceof ApiError &&
+    error.data?.error === "InvalidRequest" &&
+    !!error.data.message?.startsWith("Could not find repo")
+  );
+}
+
 export function isInvalidSwapError(error) {
   return error instanceof ApiError && error.data?.error === "InvalidSwap";
 }

@@ -6,6 +6,8 @@ import {
   APP_HOST,
   APP_DEV_HOST,
   APP_OG_IMAGE_URL,
+  CDN_URL,
+  PUBLIC_SERVICE_ENDPOINT_URL,
 } from "./js/config.js";
 import pkg from "../package.json" with { type: "json" };
 
@@ -22,6 +24,8 @@ export default {
     host: APP_HOST,
     ogImageUrl: APP_OG_IMAGE_URL,
   },
+  cdnUrl: CDN_URL,
+  publicServiceEndpointUrl: PUBLIC_SERVICE_ENDPOINT_URL,
   environment: process.env.ENVIRONMENT ?? "production",
   playwright: process.env.PLAYWRIGHT ? "true" : "",
   oauthScopes: OAUTH_SCOPES,

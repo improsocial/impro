@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { isAssetPath } from "./build-support/assetPaths.js";
-import { applyContentHashing } from "./build-support/contentHash.js";
+import { bundleCss } from "./build-support/bundleCss.js";
 import { bundleJs } from "./build-support/bundleJs.js";
 import { applyContentSecurityPolicy } from "./build-support/contentSecurityPolicy.js";
 import { watchLocalPlugins } from "./build-support/localPlugins.js";
@@ -15,7 +15,7 @@ const CACHE_SALT = "2";
 
 export default async function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/js");
-  eleventyConfig.addPassthroughCopy("src/css");
+  eleventyConfig.addWatchTarget("src/css");
   eleventyConfig.addPassthroughCopy(
     "src/img/*.{png,jpg,jpeg,ico,svg,webp,avif}",
   );
@@ -38,6 +38,10 @@ export default async function (eleventyConfig) {
   eleventyConfig.ignores.add("src/plugin-sandbox.html");
 
   const isDev = process.env.NODE_ENV !== "production";
+
+  eleventyConfig.addGlobalData("stylesheet", () =>
+    bundleCss({ isDev, cacheSalt: CACHE_SALT }),
+  );
 
   if (isDev) watchLocalPlugins(eleventyConfig, BUILD_DIR);
 
@@ -73,11 +77,6 @@ export default async function (eleventyConfig) {
       .filter((outputPath) => outputPath.endsWith(".html"));
     if (!isDev) {
       await bundleJs({
-        outputDir: dir.output,
-        htmlFiles,
-        cacheSalt: CACHE_SALT,
-      });
-      await applyContentHashing({
         outputDir: dir.output,
         htmlFiles,
         cacheSalt: CACHE_SALT,

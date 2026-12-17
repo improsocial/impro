@@ -1056,4 +1056,28 @@ test.describe("Post embeds view — feed generator / list", () => {
     await expect(listEmbed).toContainText("Curated Friends");
     await expect(listEmbed).toContainText("@creator1.bsky.social");
   });
+
+  test("clicking a list embed navigates to the list in-app", async ({
+    page,
+  }) => {
+    const list = createList({
+      uri: "at://did:plc:creator1/app.bsky.graph.list/list1",
+      name: "Curated Friends",
+      creatorHandle: "creator1.bsky.social",
+    });
+    const post = buildPost({
+      embed: {
+        $type: "app.bsky.embed.record#view",
+        record: { ...list, $type: "app.bsky.graph.defs#listView" },
+      },
+    });
+    await setupSinglePostThread(page, post);
+
+    const view = page.locator("#post-detail-view");
+    await view.locator(".list-embed a").click({ timeout: 10000 });
+
+    await expect(page).toHaveURL("/profile/creator1.bsky.social/lists/list1", {
+      timeout: 10000,
+    });
+  });
 });

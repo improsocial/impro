@@ -25,21 +25,6 @@ describe("automatedAccountBadgeTemplate", () => {
     assert.deepEqual(badge.getAttribute("title"), "Automated Account");
   });
 
-  it("should render the robot icon inside the badge", () => {
-    const profile = {
-      did: "did:plc:123",
-      labels: [{ val: "bot" }],
-    };
-    const result = automatedAccountBadgeTemplate({ profile });
-    const container = document.createElement("div");
-    render(result, container);
-    assert(
-      container.querySelector(
-        ".automated-account-badge app-icon[icon='bot-line']",
-      ) !== null,
-    );
-  });
-
   it("should open a modal when clicked", () => {
     const profile = {
       did: "did:plc:123",

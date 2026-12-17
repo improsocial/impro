@@ -1,9 +1,11 @@
 import { html, render } from "/js/lib/lit-html.js";
 import {
+  avatarThumbnailUrl,
   cdnImageUrl,
   getRKey,
   doHideAuthorOnUnauthenticated,
   getModerationWarningLabelName,
+  isModerationList,
   parseYouTubeVideoFromUrl,
   galleryItemsToImages,
 } from "/js/dataHelpers.js";
@@ -22,7 +24,7 @@ import {
   linkToPost,
   linkToFeed,
   linkToStarterPack,
-  getPermalinkForList,
+  linkToList,
 } from "/js/navigation.js";
 import { moderationWarningTemplate } from "/js/templates/moderationWarning.template.js";
 import "/js/components/container-link.js";
@@ -79,7 +81,7 @@ function notFoundQuoteTemplate() {
     class="quoted-post missing-quote-indicator embed-card"
     data-testid="not-found-quote"
   >
-    <app-icon icon="info-circle-line"></app-icon> Deleted
+    <app-icon icon="info-circle-line"></app-icon> Post not found
   </div>`;
 }
 
@@ -639,8 +641,9 @@ function starterPackTemplate({ starterPack }) {
 }
 
 function feedGeneratorTemplate({ feedGenerator }) {
-  const avatarUrl =
-    cdnImageUrl(feedGenerator.avatar) ?? FEED_AVATAR_FALLBACK_URL;
+  const avatarUrl = feedGenerator.avatar
+    ? cdnImageUrl(avatarThumbnailUrl(feedGenerator.avatar))
+    : FEED_AVATAR_FALLBACK_URL;
   return html`<div class="feed-generator-embed embed-card">
     <a href="${linkToFeed(feedGenerator)}">
       <div class="feed-generator-embed-content">
@@ -663,18 +666,19 @@ function feedGeneratorTemplate({ feedGenerator }) {
 }
 
 function listTemplate({ list }) {
-  const avatarUrl = cdnImageUrl(list.avatar) ?? LIST_AVATAR_FALLBACK_URL;
+  const avatarUrl = list.avatar
+    ? cdnImageUrl(avatarThumbnailUrl(list.avatar))
+    : LIST_AVATAR_FALLBACK_URL;
   return html`<div class="list-embed embed-card">
-    <a
-      href="${getPermalinkForList(list)}"
-      target="_blank"
-      @click=${(e) => e.stopPropagation()}
-    >
+    <a href="${linkToList(list)}">
       <div class="list-embed-content">
         <img class="list-avatar" src="${avatarUrl}" alt=${list.name} />
         <div class="list-embed-text">
           <div class="list-embed-title">${list.name}</div>
-          <div class="list-embed-subtitle">Feed by @${list.creator.handle}</div>
+          <div class="list-embed-subtitle">
+            ${isModerationList(list) ? "Moderation list" : "List"} by
+            @${list.creator.handle}
+          </div>
         </div>
       </div>
     </a>

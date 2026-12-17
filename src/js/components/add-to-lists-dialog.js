@@ -1,5 +1,9 @@
 import { MembershipDialog } from "/js/components/membership-dialog.js";
-import { cdnImageUrl, isModerationList } from "/js/dataHelpers.js";
+import {
+  avatarThumbnailUrl,
+  cdnImageUrl,
+  isModerationList,
+} from "/js/dataHelpers.js";
 import { linkToList } from "/js/navigation.js";
 import { LIST_AVATAR_FALLBACK_URL } from "/js/avatarFallbacks.js";
 
@@ -35,7 +39,9 @@ class AddToListsDialog extends MembershipDialog {
     return {
       uri: list.uri,
       name: list.name,
-      avatar: cdnImageUrl(list.avatar) || LIST_AVATAR_FALLBACK_URL,
+      avatar: list.avatar
+        ? cdnImageUrl(avatarThumbnailUrl(list.avatar))
+        : LIST_AVATAR_FALLBACK_URL,
       href: linkToList(list),
       subtitle: isOwnList
         ? `${kind} by you`

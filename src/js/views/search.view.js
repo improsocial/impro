@@ -134,16 +134,13 @@ export default async function searchView({
       dataLayer.mutations.addRecentSearch(query).catch(console.warn);
     }
     state.$showTypeahead.set(false);
-    const queryChanged = query !== state.$committedQuery.get();
     state.$committedQuery.set(query);
     const url = new URL(window.location);
     url.searchParams.set("q", query);
     window.history.replaceState({}, "", url);
-    if (queryChanged) {
-      loadedTabs.clear();
-      tabScroll.clear();
-      state.$visitedTabs.clear();
-    }
+    loadedTabs.clear();
+    tabScroll.clear();
+    state.$visitedTabs.clear();
     loadTabIfNeeded(state.$activeTab.get());
     root.querySelector(".search-input")?.blur();
   }

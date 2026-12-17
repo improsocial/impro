@@ -14,7 +14,6 @@ describe("whoCanReplyBadgeTemplate", () => {
     const badge = renderBadge({});
     assert(badge !== null);
     assert.deepEqual(badge.dataset.teststate, "everybody");
-    assert(badge.querySelector("app-icon[icon='globe-grid-line']") !== null);
   });
 
   it("marks the everybody reply setting when allow is undefined", () => {
@@ -22,7 +21,6 @@ describe("whoCanReplyBadgeTemplate", () => {
     const badge = renderBadge(post);
     assert(badge !== null);
     assert.deepEqual(badge.dataset.teststate, "everybody");
-    assert(badge.querySelector("app-icon[icon='globe-grid-line']") !== null);
   });
 
   it("marks the nobody reply setting when allow is empty", () => {

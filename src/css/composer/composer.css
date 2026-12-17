@@ -1,0 +1,394 @@
+.composer-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 16px 16px;
+  padding: 10px 12px;
+  border-radius: var(--callout-border-radius);
+  background-color: var(--error-subtle-color);
+}
+
+.composer-error-banner > app-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--error-color);
+}
+
+.composer-error-banner-message {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.composer-error-banner-dismiss {
+  flex-shrink: 0;
+  padding: 2px;
+  border: none;
+  border-radius: var(--icon-button-border-radius);
+  background: none;
+  color: var(--text-color-muted);
+  cursor: pointer;
+}
+
+.composer-error-banner-dismiss app-icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .composer-error-banner-dismiss:hover {
+    color: var(--text-color);
+  }
+}
+
+.post-composer-embed-preview {
+  position: relative;
+}
+
+.post-composer-join-link-loading,
+.post-composer-join-link-error {
+  padding: 24px 16px;
+  border-radius: var(--embed-border-radius);
+  border: var(--hair) solid var(--embed-border-color);
+}
+
+.post-composer-join-link-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+}
+
+.post-composer-image-preview {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  overflow-x: auto;
+}
+
+.post-composer-video-preview,
+.post-composer-gif-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.gif-preview-item {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+}
+
+.gif-preview-item .alt-indicator {
+  z-index: 1;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.post-composer.bottom-sheet {
+  padding-bottom: 0;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+/* Preserve the native hidden state between close() and the close event that
+   removes the composer, so the finished exit animation cannot flash back. */
+.post-composer.bottom-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 799px) {
+  .post-composer.bottom-sheet:not([data-closing]) {
+    /* Focus opens the iOS keyboard immediately. A sliding focus target can
+       make Safari pan the page using its offscreen opening position. */
+    animation: none;
+  }
+}
+
+@media (min-width: 800px) {
+  .post-composer.bottom-sheet {
+    max-width: 600px;
+    max-height: calc(100dvh - 64px);
+    overflow: hidden;
+    touch-action: auto;
+  }
+}
+
+.post-composer-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-top: 16px;
+  padding-bottom: 0;
+}
+
+.post-composer-scroll-area-content {
+  padding: 0 16px;
+}
+
+.post-composer-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (min-width: 800px) {
+  .post-composer-content {
+    padding-top: 10px;
+    padding-bottom: 0;
+  }
+
+  .post-composer-scroll-area-content {
+    padding: 0 10px;
+  }
+}
+
+.post-composer-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--highlight-color) 15%, transparent);
+  border: 2px dashed var(--highlight-color);
+}
+
+.post-composer-drop-overlay span {
+  padding: 12px 20px;
+  border-radius: var(--toast-border-radius);
+  background-color: var(--background-color);
+  color: var(--text-color);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.post-composer::backdrop {
+  background-color: var(--overlay-color-medium);
+  animation: fade-in 0.2s ease-out;
+}
+
+.post-composer-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 0 16px;
+}
+
+@media (min-width: 800px) {
+  .post-composer-top-bar {
+    padding: 0 10px;
+  }
+}
+
+.post-composer-drafts-button {
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+.post-composer-body {
+  display: flex;
+  gap: 13px;
+  margin-top: 16px;
+  margin-left: 12px;
+}
+
+.post-composer .reply-to {
+  margin-left: 12px;
+}
+
+.post-composer-body-left {
+  flex-shrink: 0;
+}
+
+.post-composer-body-right {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-composer-bottom-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: stretch;
+  margin-top: 16px;
+  padding: 8px 0 calc(var(--safe-area-inset-bottom) + 8px);
+  background-color: light-dark(var(--white), var(--mid-gray));
+}
+
+.post-composer-bottom-bar-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 16px;
+  padding-left: 10px;
+  padding-top: 8px;
+}
+
+.interaction-settings-section .pill-radio-group label,
+.interaction-settings-section .interaction-settings-row {
+  min-height: 48px;
+}
+
+.post-composer-interaction-settings-row {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 8px;
+  padding-right: 12px;
+  padding-left: 12px;
+}
+
+/* workaround for iOS Safari subpixel rounding */
+.post-composer-bottom-bar-main::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background-color: var(--post-border-color);
+  transform: scaleY(0.5);
+  transform-origin: top;
+}
+
+.post-composer-bottom-bar-left,
+.post-composer-bottom-bar-right {
+  display: flex;
+  align-items: center;
+}
+
+.composer-interaction-settings-button app-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.post-composer-post {
+  position: relative;
+  transition: opacity 0.15s;
+}
+
+.post-composer-post.is-inactive {
+  opacity: 0.5;
+}
+
+/* Threads stack several inputs, so each gets a shorter starting height */
+.post-composer-scroll-area-content:has(
+    .post-composer-post + .post-composer-post
+  )
+  .rich-text-input-container {
+  min-height: 60px;
+}
+
+.post-composer-remove-post-button {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--circular-button-border-radius);
+  border: none;
+  background: none;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.post-composer-remove-post-button app-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.post-composer-add-post-button {
+  padding: 6px;
+}
+
+@media (hover: hover) {
+  .post-composer-add-post-button:not(:disabled):hover {
+    background-color: var(--post-hover-color);
+  }
+}
+
+.post-composer-add-post-button app-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--highlight-color);
+}
+
+.post-composer-language-button {
+  display: flex;
+  align-items: center;
+  margin-right: 4px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--icon-button-border-radius);
+  background: none;
+  color: var(--highlight-color);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .post-composer-language-button:hover {
+    background-color: var(--post-hover-color);
+  }
+}
+
+.post-composer-language-button-label {
+  max-width: 100px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-composer .rich-text-input-container {
+  /* Keep blank writing space outside the focused element: iOS can pan the
+     entire dialog to center a tall editor when the keyboard opens. */
+  min-height: 140px;
+  cursor: text;
+}
+
+.post-composer .rich-text-input {
+  width: 100%;
+  min-height: 1lh;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-color);
+  font-size: 16px;
+  font-family: inherit;
+  resize: none;
+}
+
+.post-composer-emoji-wrapper {
+  display: flex;
+  align-items: center;
+}
+
+.post-composer-emoji-button {
+  padding: 6px;
+  color: var(--highlight-color);
+}
+
+@media (hover: hover) {
+  .post-composer-emoji-button:not(:disabled):hover {
+    background-color: var(--post-hover-color);
+  }
+}
+
+.post-composer-emoji-button app-icon {
+  width: 24px;
+  height: 24px;
+}

@@ -7,7 +7,7 @@ export function notFoundPostTemplate() {
     data-testid="post-tombstone-not-found"
   >
     <div class="missing-post-indicator">
-      <app-icon icon="delete-bin-line"></app-icon> Post not found
+      <app-icon icon="info-circle-line"></app-icon> Post not found
     </div>
   </div> `;
 }

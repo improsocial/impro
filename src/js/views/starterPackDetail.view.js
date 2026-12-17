@@ -386,7 +386,6 @@ export default async function starterPackDetailView({
                         profiles: members,
                         hasMore: false,
                         emptyMessage: "This starter pack has no members.",
-                        showEndMessage: true,
                         isAuthenticated,
                         currentUserDid: currentUser?.did ?? null,
                         profileInteractionHandler,

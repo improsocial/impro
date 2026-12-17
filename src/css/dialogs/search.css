@@ -1,0 +1,333 @@
+@media (max-width: 799px) {
+  .search-dialog {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .search-dialog-content {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .search-dialog-results {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 800px) {
+  .search-dialog {
+    top: 50%;
+    max-width: 480px;
+    max-height: calc(100dvh - var(--sheet-top));
+  }
+}
+
+.search-dialog-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 20px 24px;
+}
+
+@media (min-width: 800px) {
+  .search-dialog-content {
+    max-height: 80vh;
+    padding-top: 24px;
+  }
+}
+
+.search-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search-dialog-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.search-dialog-input-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.search-dialog-input-container > app-icon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 24px;
+  height: 24px;
+  color: var(--text-color-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.search-dialog-input-container .search-clear-button {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+.search-dialog-input {
+  padding: 12px 36px 12px 42px;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--text-input-border-radius);
+  outline: none;
+  background: var(--text-input-background-color);
+  color: var(--text-color);
+  font-size: 16px;
+}
+
+.search-dialog-results {
+  display: flex;
+  flex-direction: column;
+  height: 50vh;
+  overflow-y: auto;
+}
+
+.search-dialog-message {
+  padding: 20px 0;
+  color: var(--text-color-secondary);
+  text-align: center;
+}
+
+.search-dialog-section-header {
+  padding: 4px 4px 8px;
+  color: var(--text-color-secondary);
+  font-size: 0.85rem;
+}
+
+.new-chat-not-messageable-hint {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--text-color-muted);
+  font-size: 0.85rem;
+}
+
+.new-chat-dialog .search-dialog-title {
+  flex: 1;
+  text-align: left;
+}
+
+.new-chat-dialog .profile-list-item {
+  border: none;
+}
+
+.new-group-back-button {
+  display: flex;
+  align-items: center;
+  margin-left: -5px;
+}
+
+.search-dialog-header-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--highlight-color);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-dialog-header-action:disabled:not(.saving) {
+  color: var(--text-color-muted);
+  cursor: default;
+}
+
+.search-dialog-header-action .loading-spinner {
+  border-color: var(--highlight-color);
+}
+
+.new-group-entry-button,
+.new-chat-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  background: none;
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+.new-group-entry-button {
+  margin-bottom: 4px;
+  padding: 12px;
+  font-size: 1rem;
+}
+
+.new-group-entry-button app-icon:first-child {
+  color: var(--highlight-color);
+}
+
+.new-group-entry-button .new-group-entry-label {
+  flex: 1;
+  font-weight: 600;
+}
+
+.new-group-entry-button app-icon {
+  color: var(--text-color-muted);
+}
+
+.new-group-entry-button.is-disabled {
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  .new-group-entry-button:hover {
+    border-radius: var(--context-menu-button-radius);
+    background: var(--highlight-color-tint);
+  }
+}
+
+.new-group-chips {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.new-group-member-chip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 4px;
+  border-radius: var(--label-badge-border-radius);
+  background: var(--highlight-color-tint);
+}
+
+.new-group-member-chip .avatar-image-frame {
+  width: 24px;
+  height: 24px;
+}
+
+.new-group-chip-name {
+  max-width: 120px;
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-group-chip-remove {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-color-muted);
+  cursor: pointer;
+}
+
+.new-group-chip-remove app-icon {
+  width: 20px;
+  height: 20px;
+}
+
+@media (hover: hover) {
+  .new-group-chip-remove:hover {
+    color: var(--text-color);
+  }
+}
+
+.new-group-member-toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--post-border-color);
+  color: transparent;
+}
+
+.new-group-member-toggle.is-selected {
+  border-color: var(--highlight-color);
+  background: var(--highlight-color);
+  color: white;
+}
+
+.new-group-member-toggle app-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.new-group-name-section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+
+.new-group-name-input {
+  padding-left: 12px;
+}
+
+.new-chat-result {
+  padding: 10px 4px;
+}
+
+.new-chat-result.is-not-messageable {
+  cursor: not-allowed;
+}
+
+.new-chat-result .avatar {
+  flex-shrink: 0;
+}
+
+.new-chat-result .avatar-image-frame,
+.new-chat-skeleton-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--avatar-border-radius);
+}
+
+.new-chat-result-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.new-chat-result-name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-chat-result-handle {
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-chat-skeleton-name {
+  width: 120px;
+  height: 14px;
+  border-radius: var(--skeleton-border-radius);
+}
+
+.new-chat-skeleton-handle {
+  width: 90px;
+  height: 12px;
+  border-radius: var(--skeleton-border-radius);
+}

@@ -1,5 +1,9 @@
 import { html } from "/js/lib/lit-html.js";
-import { cdnImageUrl, getLabelNameAndDescription } from "/js/dataHelpers.js";
+import {
+  avatarThumbnailUrl,
+  cdnImageUrl,
+  getLabelNameAndDescription,
+} from "/js/dataHelpers.js";
 import { linkToLabeler } from "/js/navigation.js";
 import "/js/components/plugin-slot.js";
 import { LABELER_AVATAR_FALLBACK_URL } from "/js/avatarFallbacks.js";
@@ -29,8 +33,9 @@ function labelBadgesTemplate({ badgeLabels }) {
         <img
           class="label-badge-image"
           data-testid="label-badge-image"
-          src="${cdnImageUrl(labeler.creator?.avatar) ??
-          LABELER_AVATAR_FALLBACK_URL}"
+          src="${labeler.creator?.avatar
+            ? cdnImageUrl(avatarThumbnailUrl(labeler.creator.avatar))
+            : LABELER_AVATAR_FALLBACK_URL}"
           alt="${labeler.creator?.handle ?? "Labeler avatar"}"
         />
         <span class="label-badge-text" data-testid="label-badge-text"

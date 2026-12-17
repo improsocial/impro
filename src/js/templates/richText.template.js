@@ -5,11 +5,12 @@ import { linkToHashtag, linkToProfileByDid } from "/js/navigation.js";
 import { linkRequiresWarning } from "/js/facetHelpers.js";
 import { ExternalLinkWarningModal } from "/js/modals/externalLinkWarning.modal.js";
 
-const KNOWN_UNSUPPORTED_FACET_TYPES = [
-  "blue.poll.post.facet#option",
-  "blue.poll.post.facet#question",
+const KNOWN_UNSUPPORTED_FACET_TYPE_PREFIXES = [
+  "blue.poll.post.facet",
   "blue.moji.richtext.facet",
-  "com.example.richtext.facet#markup",
+  "com.example.richtext.facet",
+  "social.parfait.richtext.facet",
+  "blog.pckt.richtext.facet",
 ];
 
 // Matches social-app behavior
@@ -63,7 +64,11 @@ function facetTemplate({ facet, wrappedText, truncateUrls }) {
         >${wrappedText}</a
       >`;
     default:
-      if (!KNOWN_UNSUPPORTED_FACET_TYPES.includes(feature.$type)) {
+      if (
+        !KNOWN_UNSUPPORTED_FACET_TYPE_PREFIXES.some((prefix) =>
+          feature.$type.startsWith(prefix),
+        )
+      ) {
         console.warn("unknown facet type " + feature.$type, feature);
       }
       return wrappedText;

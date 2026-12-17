@@ -1,0 +1,192 @@
+.rich-text-input {
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rich-text-input .facet {
+  color: var(--text-link-color);
+}
+
+.rich-text-input-placeholder {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  outline: none;
+  color: var(--text-color-muted);
+  font-size: 16px;
+  font-family: inherit;
+  pointer-events: none;
+  resize: none;
+}
+
+.rich-text-input-placeholder.hidden {
+  display: none;
+}
+
+.rich-text-input-container {
+  position: relative;
+}
+
+.image-picker-button,
+.post-composer-gif-button {
+  padding: 6px;
+}
+
+@media (hover: hover) {
+  .image-picker-button:not(:disabled):hover,
+  .post-composer-gif-button:not(:disabled):hover {
+    background-color: var(--post-hover-color);
+  }
+}
+
+.image-picker-button app-icon,
+.post-composer-gif-button app-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--highlight-color);
+}
+
+.post-composer-gif-button:disabled app-icon,
+.image-picker-button:disabled app-icon {
+  color: var(--text-color-muted);
+}
+
+.word-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.word-count-text {
+  font-size: 13px;
+  color: var(--text-color-muted);
+  /* fixed width (fits "-999") so the layout doesn't shift while typing */
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.word-count-indicator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--highlight-color);
+}
+
+.word-count-indicator-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-color: var(--highlight-color);
+}
+
+.word-count.overflow .word-count-indicator {
+  border-color: var(--error-color);
+}
+
+.word-count.overflow .word-count-indicator-bar {
+  background-color: var(--error-color);
+}
+
+.word-count.overflow .word-count-text {
+  color: var(--error-color);
+}
+
+.mention-typeahead-host,
+.mention-typeahead-host:popover-open {
+  position: fixed;
+  inset: unset;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+.mention-typeahead {
+  position: fixed;
+  z-index: var(--mention-typeahead-z-index);
+  min-width: 240px;
+  max-width: min(320px, calc(100vw - 24px));
+  max-height: 320px;
+  margin-top: 8px;
+  overflow: hidden;
+  overflow-y: auto;
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--typeahead-border-radius);
+  box-shadow: var(--shadow-color-light);
+  background: var(--context-menu-background-color);
+}
+
+.mention-typeahead.mention-typeahead-above {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.mention-typeahead-empty {
+  display: flex;
+  align-items: center;
+  /* Match the height of a suggestion row: its avatar plus the row padding
+     (border-box, so the padding counts into min-height) */
+  min-height: calc(var(--avatar-size-post) + 20px);
+  padding: 10px 18px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.mention-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.mention-suggestion.selected {
+  background-color: var(--context-menu-item-hover-color);
+}
+
+@media (hover: hover) {
+  .mention-suggestion:hover {
+    background-color: var(--context-menu-item-hover-color);
+  }
+}
+
+.mention-suggestion .avatar {
+  flex-shrink: 0;
+}
+
+.mention-suggestion-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mention-suggestion-name {
+  overflow: hidden;
+  color: var(--text-color);
+  font-weight: 600;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mention-suggestion-handle {
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

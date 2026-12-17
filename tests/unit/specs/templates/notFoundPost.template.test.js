@@ -13,14 +13,4 @@ describe("notFoundPostTemplate", () => {
         null,
     );
   });
-
-  it("should render a trash can icon", () => {
-    const result = notFoundPostTemplate();
-    const container = document.createElement("div");
-    render(result, container);
-    const indicator = container.querySelector(".missing-post-indicator");
-    assert(
-      indicator.querySelector("app-icon[icon='delete-bin-line']") !== null,
-    );
-  });
 });

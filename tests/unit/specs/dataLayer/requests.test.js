@@ -3779,6 +3779,28 @@ describe("_loadBlockedPosts", () => {
     );
   });
 
+  it("should mark a post unavailable when its repo can't be found", async () => {
+    const { requests, dataStore } = setup({
+      getRecord: async () => {
+        throw new ApiError({
+          status: 400,
+          statusText: "Bad Request",
+          data: {
+            error: "InvalidRequest",
+            message: "Could not find repo: did:plc:blocked",
+          },
+          headers: {},
+          url: "",
+        });
+      },
+    });
+    await requests._loadBlockedPosts([deletedUri]);
+    assert.deepEqual(
+      dataStore.$unavailablePosts.get(deletedUri).uri,
+      deletedUri,
+    );
+  });
+
   it("should not mark a post unavailable when the record probe fails for other reasons", async () => {
     const { requests, dataStore } = setup({
       getRecord: async () => {

@@ -1,0 +1,243 @@
+.context-menu-container {
+  position: relative;
+}
+
+.context-menu-container.open {
+  position: fixed;
+  inset: 0;
+}
+
+.context-menu {
+  z-index: var(--context-menu-z-index);
+  flex-direction: column;
+  max-height: 90dvh;
+  padding: 16px 0 0;
+  background-color: var(--background-color);
+  touch-action: pan-y;
+}
+
+.context-menu[open] {
+  display: flex;
+}
+
+.context-menu-body {
+  padding: 0 16px calc(var(--safe-area-inset-bottom) + 16px);
+  overscroll-behavior: contain;
+}
+
+.context-menu::backdrop {
+  animation: fade-in 0.25s ease-out;
+}
+
+.context-menu-label {
+  padding: 4px 0 8px;
+  color: var(--text-color-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+context-menu-item,
+context-menu-item-group {
+  display: block;
+  color: var(--text-color);
+}
+
+context-menu-item {
+  margin-bottom: 12px;
+  white-space: nowrap;
+}
+
+context-menu-item:last-child {
+  margin-bottom: 0;
+}
+
+context-menu-item > button,
+context-menu-item > .context-menu-item-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 14px;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--context-menu-button-radius);
+  background-color: light-dark(var(--off-white), var(--gray));
+  color: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+context-menu-item > :is(button, .context-menu-item-link) > app-icon,
+context-menu-item
+  > :is(button, .context-menu-item-link)
+  > .context-menu-item-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--text-color-muted);
+}
+
+context-menu-item
+  > :is(button, .context-menu-item-link)
+  > .context-menu-item-icon {
+  margin-left: 10px;
+}
+
+context-menu-item
+  > :is(button, .context-menu-item-link)
+  > .context-menu-item-icon
+  svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+context-menu-item
+  > :is(button, .context-menu-item-link)
+  > svg.context-menu-item-icon {
+  display: block;
+}
+
+context-menu-item > button.context-menu-item-style-danger,
+context-menu-item
+  > button.context-menu-item-style-danger
+  > .context-menu-item-icon {
+  color: var(--error-color);
+}
+
+context-menu-item > .context-menu-item-link {
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+context-menu-item-group {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--context-menu-item-group-border-radius);
+}
+
+context-menu-item-group:last-child {
+  margin-bottom: 0;
+}
+
+context-menu-item-group > context-menu-item {
+  margin-bottom: 0;
+}
+
+/* workaround for iOS Safari subpixel rounding */
+context-menu-item-group > context-menu-item:not(:last-child)::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 1px;
+  background-color: var(--post-border-color);
+  transform: scaleY(0.5);
+  transform-origin: bottom;
+}
+
+context-menu-item-group > context-menu-item > button,
+context-menu-item-group > context-menu-item > .context-menu-item-link {
+  border: none;
+  border-radius: 0;
+}
+
+@media (hover: hover) {
+  context-menu-item > .context-menu-item-link:hover,
+  context-menu-item > button:not([disabled]):hover {
+    background-color: var(--context-menu-item-hover-color);
+  }
+}
+
+@media (min-width: 800px) {
+  .context-menu-container.open {
+    position: relative;
+    inset: auto;
+  }
+
+  .context-menu {
+    position: absolute;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    padding: 4px;
+    border-radius: var(--context-menu-border-radius);
+    box-shadow: var(--shadow-color-sidebar);
+    background-color: var(--context-menu-background-color);
+    touch-action: auto;
+    transform: none;
+    animation: none;
+  }
+
+  .context-menu-body {
+    padding: 0;
+  }
+
+  .context-menu::backdrop {
+    background-color: transparent;
+    animation: none;
+  }
+
+  .context-menu-label {
+    padding: 12px 14px 4px;
+    font-size: 14px;
+    font-weight: normal;
+  }
+
+  context-menu-item {
+    margin-bottom: 0;
+  }
+
+  .context-menu-body > context-menu-item {
+    padding: 4px 0;
+  }
+
+  .context-menu-body > context-menu-item:first-child {
+    padding-top: 0;
+  }
+
+  .context-menu-body > context-menu-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .context-menu-body > context-menu-item:not(:last-child) {
+    border-bottom: var(--hair) solid var(--post-border-color);
+  }
+
+  context-menu-item > button,
+  context-menu-item > .context-menu-item-link {
+    padding: 10px 12px;
+    border: none;
+    background-color: transparent;
+    font-size: 14px;
+  }
+
+  context-menu-item-group > context-menu-item > button,
+  context-menu-item-group > context-menu-item > .context-menu-item-link {
+    border-radius: var(--context-menu-button-radius);
+  }
+
+  context-menu-item-group {
+    margin-bottom: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  context-menu-item-group > context-menu-item:not(:last-child)::after {
+    display: none;
+  }
+
+  context-menu-item-group:not(:last-child) {
+    padding-bottom: 4px;
+    border-bottom: var(--hair) solid var(--post-border-color);
+  }
+
+  context-menu-item-group:not(:first-child) {
+    padding-top: 4px;
+  }
+}

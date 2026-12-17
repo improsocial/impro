@@ -3,6 +3,27 @@
   <head>
     {% include "head.html" %}
     <link rel="modulepreload" href="/js/boot.js" />
+    <link rel="preconnect" href="{{ cdnUrl }}" />
+    <script>
+      // Preconnect to the public service endpoint URL, or the service endpoint URL from the current session if available.
+      (() => {
+        let apiUrl = "{{ publicServiceEndpointUrl }}";
+        try {
+          const did = localStorage.getItem("oauth_current_did");
+          const session = did
+            ? JSON.parse(localStorage.getItem("oauth_session:" + did))
+            : null;
+          if (session?.serviceEndpoint) {
+            apiUrl = session.serviceEndpoint;
+          }
+        } catch {}
+        const link = document.createElement("link");
+        link.rel = "preconnect";
+        link.href = apiUrl;
+        link.crossOrigin = "anonymous";
+        document.head.append(link);
+      })();
+    </script>
   </head>
   <body>
     <div id="app-root"></div>

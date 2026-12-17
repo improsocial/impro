@@ -1,0 +1,166 @@
+.form-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+}
+
+.button-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.button-group button {
+  width: fit-content;
+}
+
+form input:not([type="radio"]):not([type="checkbox"]) {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--text-input-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+  background: var(--text-input-background-color);
+  color: var(--text-color);
+}
+
+form label {
+  margin-bottom: 8px;
+  margin-left: 2px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-color-muted);
+}
+
+input[type="color"] {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+  border-radius: 50%;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: 50%;
+  background-clip: padding-box;
+  color-scheme: inherit;
+}
+
+/* Firefox */
+input[type="color"]::-moz-color-swatch {
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: 50%;
+  background-clip: padding-box;
+}
+
+.select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.select-wrapper::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 12px;
+  height: 8px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background-color: var(--text-color-muted);
+  -webkit-mask: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  mask: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+}
+
+.select-wrapper select {
+  width: 100%;
+  padding: 12px 40px 12px 12px;
+  border-radius: var(--text-input-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+  background-color: var(--text-input-background-color);
+  color: var(--text-color);
+  font-size: 16px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+@media (hover: hover) {
+  .select-wrapper select:hover {
+    border-color: var(--text-color-muted);
+  }
+}
+
+/* Toggle Switch */
+
+toggle-switch {
+  display: inline-block;
+}
+
+label:has(toggle-switch) {
+  cursor: pointer;
+}
+
+label:has(toggle-switch[disabled]) {
+  cursor: not-allowed;
+}
+
+.toggle-switch-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--pill-button-border-radius);
+  background-color: light-dark(var(--lighter-gray), var(--light-gray));
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.toggle-switch-track.checked {
+  background-color: var(--highlight-color);
+}
+
+.toggle-switch-track.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.toggle-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: var(--shadow-color-subtle);
+  background-color: var(--white);
+  transition: transform 0.2s ease;
+}
+
+.toggle-switch-track.checked .toggle-switch-knob {
+  transform: translateX(18px);
+}

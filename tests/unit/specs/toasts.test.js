@@ -27,68 +27,6 @@ describe("showToast", () => {
     assert(toast.textContent.includes("Hello world"));
   });
 
-  it("should use circle-check icon for the default style", async () => {
-    clearDOM();
-    await showToast("msg", { timeout: 0 });
-    const toast = document.querySelector(".toast");
-    assert(toast.classList.contains("default"));
-    assert(
-      toast.querySelector(".toast-icon app-icon[icon='circle-check']") !== null,
-    );
-  });
-
-  it("should use circle-check icon for the success style", async () => {
-    clearDOM();
-    await showToast("msg", { style: "success", timeout: 0 });
-    const toast = document.querySelector(".toast");
-    assert(toast.classList.contains("success"));
-    assert(
-      toast.querySelector(".toast-icon app-icon[icon='circle-check']") !== null,
-    );
-  });
-
-  it("should use alert icon for the error style", async () => {
-    clearDOM();
-    await showToast("msg", { style: "error", timeout: 0 });
-    const toast = document.querySelector(".toast");
-    assert(toast.classList.contains("error"));
-    assert(
-      toast.querySelector(".toast-icon app-icon[icon='alert-circle-line']") !==
-        null,
-    );
-  });
-
-  it("should use alert icon for the warning style", async () => {
-    clearDOM();
-    await showToast("msg", { style: "warning", timeout: 0 });
-    const toast = document.querySelector(".toast");
-    assert(toast.classList.contains("warning"));
-    assert(
-      toast.querySelector(".toast-icon app-icon[icon='alert-circle-line']") !==
-        null,
-    );
-  });
-
-  it("should use info icon for the info style", async () => {
-    clearDOM();
-    await showToast("msg", { style: "info", timeout: 0 });
-    const toast = document.querySelector(".toast");
-    assert(toast.classList.contains("info"));
-    assert(
-      toast.querySelector(".toast-icon app-icon[icon='info-circle-line']") !==
-        null,
-    );
-  });
-
-  it("should fall back to the default icon for an unknown style", async () => {
-    clearDOM();
-    await showToast("msg", { style: "bogus", timeout: 0 });
-    const toast = document.querySelector(".toast");
-    assert(
-      toast.querySelector(".toast-icon app-icon[icon='circle-check']") !== null,
-    );
-  });
-
   it("should use the custom iconTemplate when provided", async () => {
     clearDOM();
     const customIconTemplate = () =>

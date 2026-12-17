@@ -1075,6 +1075,39 @@ test.describe("Search view", () => {
       ).toHaveCount(0);
     });
 
+    test("should re-run the search on Enter when the query is unchanged", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      mockServer.addSearchPosts([
+        createPost({
+          uri: "at://did:plc:author1/app.bsky.feed.post/post1",
+          text: "A matching post",
+          authorHandle: "author1.bsky.social",
+          authorDisplayName: "Author One",
+        }),
+      ]);
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/search?q=test");
+
+      const view = page.locator("#search-view");
+      await expect(
+        view.locator(".search-post-results-top [data-post-uri]"),
+      ).toHaveCount(1, { timeout: 10000 });
+      expect(mockServer.searchRequestCounts.top).toBe(1);
+
+      await view.locator(".search-input").press("Enter");
+
+      await expect
+        .poll(() => mockServer.searchRequestCounts.top, { timeout: 10000 })
+        .toBe(2);
+      await expect(
+        view.locator(".search-post-results-top [data-post-uri]"),
+      ).toHaveCount(1, { timeout: 10000 });
+    });
+
     test("should commit the search when clicking the search row", async ({
       page,
     }) => {

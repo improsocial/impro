@@ -5,7 +5,11 @@ import { closeWithAnimation, resetScrollOnBlur } from "/js/dialogHelpers.js";
 import { enableDragToDismiss } from "/js/dragHelpers.js";
 import { Signal, SignalMap, ReactiveStore, effect } from "/js/signals.js";
 import { classnames, graphemeCount, truncateGraphemes } from "/js/utils.js";
-import { cdnImageUrl, getDisplayName } from "/js/dataHelpers.js";
+import {
+  avatarThumbnailUrl,
+  cdnImageUrl,
+  getDisplayName,
+} from "/js/dataHelpers.js";
 import { profileListTemplate } from "/js/templates/profileList.template.js";
 import { avatarTemplate } from "/js/templates/avatar.template.js";
 import { showToast } from "/js/toasts.js";
@@ -414,7 +418,9 @@ function feedRowTemplate({ feed, currentUserDid, toggleState, onToggle }) {
   >
     <div class="feeds-list-item-avatar">
       <img
-        src=${feed.avatar ? cdnImageUrl(feed.avatar) : FEED_AVATAR_FALLBACK_URL}
+        src=${feed.avatar
+          ? cdnImageUrl(avatarThumbnailUrl(feed.avatar))
+          : FEED_AVATAR_FALLBACK_URL}
         alt=${feed.displayName}
         class="feed-avatar"
       />
@@ -536,7 +542,7 @@ function feedsStepTemplate({
             <img
               class="feed-avatar"
               src=${feed.avatar
-                ? cdnImageUrl(feed.avatar)
+                ? cdnImageUrl(avatarThumbnailUrl(feed.avatar))
                 : FEED_AVATAR_FALLBACK_URL}
               alt=${feed.displayName}
             />
@@ -608,7 +614,7 @@ function reviewTemplate({
                   <div class="feeds-list-item-avatar">
                     <img
                       src=${feed.avatar
-                        ? cdnImageUrl(feed.avatar)
+                        ? cdnImageUrl(avatarThumbnailUrl(feed.avatar))
                         : FEED_AVATAR_FALLBACK_URL}
                       alt=${feed.displayName}
                       class="feed-avatar"

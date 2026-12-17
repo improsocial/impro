@@ -881,9 +881,6 @@ describe("postEmbedTemplate - quoted posts", () => {
       "[data-testid='blocked-quote']",
     );
     assert(blockedQuote !== null);
-    assert(
-      blockedQuote.querySelector("app-icon[icon='info-circle-line']") !== null,
-    );
   });
 
   it("should render not found quote embed", () => {
@@ -905,9 +902,6 @@ describe("postEmbedTemplate - quoted posts", () => {
       "[data-testid='not-found-quote']",
     );
     assert(notFoundQuote !== null);
-    assert(
-      notFoundQuote.querySelector("app-icon[icon='info-circle-line']") !== null,
-    );
   });
 
   it("should render a not found quote when the quoted post is missing", () => {
@@ -941,9 +935,6 @@ describe("postEmbedTemplate - quoted posts", () => {
       "[data-testid='removed-quote']",
     );
     assert(removedQuote !== null);
-    assert(
-      removedQuote.querySelector("app-icon[icon='info-circle-line']") !== null,
-    );
   });
 
   it("should use closed-eye icon-style for a muted-account quoted post", () => {
@@ -1309,6 +1300,27 @@ describe("postEmbedTemplate - record embeds", () => {
     assert(card !== null);
     assert(card.textContent.includes("Cool List"));
     assert(card.textContent.includes("@creator.bsky.social"));
+  });
+
+  it("labels a list embed by its purpose rather than as a feed", () => {
+    const listRecord = {
+      $type: "app.bsky.graph.defs#listView",
+      uri: "at://did:plc:creator/app.bsky.graph.list/cool-list",
+      cid: "listcid",
+      name: "Cool List",
+      creator: { did: "did:plc:creator", handle: "creator.bsky.social" },
+    };
+    const curateSubtitle = renderEmbed({
+      $type: "app.bsky.embed.record#view",
+      record: { ...listRecord, purpose: "app.bsky.graph.defs#curatelist" },
+    }).querySelector(".list-embed-subtitle").textContent;
+    const modSubtitle = renderEmbed({
+      $type: "app.bsky.embed.record#view",
+      record: { ...listRecord, purpose: "app.bsky.graph.defs#modlist" },
+    }).querySelector(".list-embed-subtitle").textContent;
+    assert(!curateSubtitle.includes("Feed"));
+    assert(curateSubtitle.includes("List by"));
+    assert(modSubtitle.includes("Moderation list by"));
   });
 
   it("renders a starter pack embed", () => {

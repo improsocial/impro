@@ -1,0 +1,238 @@
+@media (min-width: 800px) {
+  .bottom-sheet.live-status-dialog {
+    max-width: 400px;
+  }
+}
+
+.live-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.live-status-dialog-content {
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+  overflow-y: auto;
+}
+
+.live-status-thumb {
+  position: relative;
+  aspect-ratio: 1.91 / 1;
+  overflow: hidden;
+  border-radius: var(--image-preview-border-radius);
+  background-color: var(--image-placeholder-color);
+}
+
+.live-status-thumb-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.live-status-thumb-image.is-blurred {
+  transform: translateZ(0);
+  filter: blur(20px);
+}
+
+.live-status-thumb-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 7px;
+  border-radius: var(--tag-border-radius);
+  background-color: var(--live-color);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.03em;
+}
+
+.live-status-title {
+  font-size: 17px;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.live-status-domain {
+  margin-top: 4px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.live-status-watch-button {
+  text-align: center;
+  text-decoration: none;
+}
+
+.live-status-divider {
+  border-top: var(--hair) solid var(--generic-border-color);
+}
+
+.live-status-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-status-profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.live-status-profile-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-status-profile-handle {
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-status-footer {
+  padding: 0 16px 16px;
+  color: var(--text-color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (min-width: 800px) {
+  .go-live-dialog.bottom-sheet,
+  .edit-live-dialog.bottom-sheet {
+    max-width: 500px;
+  }
+}
+
+.live-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.live-dialog-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.live-dialog-explainer {
+  margin: 0;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.live-dialog-expiry {
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
+.live-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.live-dialog-label {
+  color: var(--text-color-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.live-dialog-field input {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--text-input-border-radius);
+  background: var(--background-color);
+  color: var(--text-color);
+  font-size: 16px;
+}
+
+.live-dialog-info-box {
+  padding: 8px 12px;
+  border-radius: var(--callout-border-radius);
+  background: color-mix(in srgb, var(--text-color-muted) 12%, transparent);
+  color: var(--text-color-muted);
+  font-size: 13px;
+}
+
+.live-dialog-info-box.is-error {
+  background: color-mix(in srgb, var(--live-color) 15%, transparent);
+  color: var(--live-color);
+}
+
+.live-link-form-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--card-border-radius);
+}
+
+.live-link-form-preview-image {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 114px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: calc(var(--card-border-radius) - 8px);
+  background: color-mix(in srgb, var(--text-color-muted) 12%, transparent);
+}
+
+.live-link-form-preview-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.live-link-form-preview-image-placeholder {
+  color: var(--text-color-muted);
+  font-size: 12px;
+}
+
+.live-link-form-preview-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.live-link-form-preview-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.live-link-form-preview-domain {
+  color: var(--text-color-muted);
+  font-size: 12px;
+}
+
+.live-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

@@ -1,0 +1,88 @@
+.footer-nav {
+  position: fixed;
+  bottom: 0;
+  z-index: var(--footer-z-index);
+  width: 100%;
+  height: calc(var(--footer-height) + var(--safe-area-inset-bottom));
+  padding-bottom: var(--safe-area-inset-bottom);
+  border-top: var(--hair) solid var(--post-border-color);
+  background: var(--background-color);
+}
+
+@media (min-width: 800px) {
+  .footer-nav {
+    display: none !important;
+  }
+}
+
+.footer-nav nav {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.footer-nav-item {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  cursor: pointer;
+}
+
+.footer-nav.logged-out-footer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 20px;
+  padding-left: 20px;
+}
+
+.footer-nav-item.active {
+  cursor: default;
+}
+
+.footer-nav-item app-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--text-color);
+}
+
+.nav-icon-anchor {
+  position: relative;
+  display: flex;
+}
+
+.status-badge {
+  position: absolute;
+  top: -5px;
+  left: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 1px 4px;
+  border-radius: var(--label-badge-border-radius);
+  border: 1px solid var(--background-color);
+  background: var(--highlight-color);
+  color: var(--white);
+  font-size: 12px;
+}
+
+.sidebar-action-items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+@media (min-width: 800px) and (max-width: 1199.98px) {
+  .logged-out-sidebar .sidebar-action-items {
+    display: none;
+  }
+
+  .footer-nav.logged-out-footer {
+    display: flex !important;
+  }
+}

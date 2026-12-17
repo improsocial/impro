@@ -1,0 +1,246 @@
+.external-link,
+.feed-generator-embed,
+.list-embed,
+.starter-pack-embed {
+  overflow: hidden;
+}
+
+.embed-card {
+  position: relative;
+  border-radius: var(--embed-border-radius);
+  border: var(--hair) solid var(--embed-border-color);
+}
+
+.external-link hr {
+  margin-top: 4px;
+  margin-bottom: 2px;
+}
+
+.external-link-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.external-link-image-wrapper {
+  position: relative;
+}
+
+.external-link-image,
+.starter-pack-embed-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  border-bottom: var(--hair) solid var(--post-border-color);
+}
+
+.external-link-image-wrapper app-icon {
+  pointer-events: none;
+}
+
+.external-link-video-placeholder {
+  height: 96px;
+  border-bottom: var(--hair) solid var(--post-border-color);
+  background: var(--background-color);
+}
+
+.external-link-uri {
+  color: var(--text-color-muted);
+  font-size: 12px;
+}
+
+.external-link-title,
+.feed-generator-embed-title,
+.list-embed-title,
+.starter-pack-embed-title {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: bold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-generator-embed-subtitle,
+.list-embed-subtitle,
+.starter-pack-embed-subtitle {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.external-link-description,
+.starter-pack-embed-description {
+  word-break: break-word;
+  overflow: hidden;
+  width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.external-link-description {
+  font-size: 12px;
+}
+
+.external-link-text,
+.starter-pack-embed-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.external-link-text {
+  padding: 10px 12px;
+}
+
+.feed-generator-embed-content,
+.list-embed-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.feed-generator-embed-text,
+.list-embed-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.feed-avatar,
+.list-avatar {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+
+.feed-avatar {
+  border-radius: var(--feed-avatar-border-radius);
+}
+
+.list-avatar {
+  border-radius: var(--list-avatar-border-radius);
+}
+
+.starter-pack-embed-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.starter-pack-embed-description {
+  font-size: 13px;
+}
+
+.starter-pack-embed-text {
+  padding: 12px 16px;
+}
+
+.quoted-post {
+  margin-top: 8px;
+  padding: 10px 16px;
+  background: var(--background-color);
+  transition: background-color 0.2s;
+}
+
+.post-composer .quoted-post,
+.notification-reply-wrapper .quoted-post {
+  background: transparent;
+}
+
+.quoted-post-link {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .quoted-post-link:hover > .quoted-post {
+    background-color: var(--quoted-post-hover-color);
+    --nested-surface-color: color-mix(
+      in srgb,
+      var(--text-color) 6%,
+      var(--quoted-post-hover-color)
+    );
+    --secondary-button-color: var(--nested-surface-color);
+  }
+
+  .quoted-post-link:hover > .quoted-post > * {
+    --embed-border-color: color-mix(
+      in srgb,
+      var(--text-color) 12%,
+      var(--quoted-post-hover-color)
+    );
+    --post-border-color: var(--embed-border-color);
+    --avatar-border-color: var(--embed-border-color);
+  }
+}
+
+.quoted-post .quoted-post-link {
+  --quoted-post-hover-color: var(--nested-surface-color);
+}
+
+.quoted-post-link .quoted-post-body {
+  padding-right: 16px;
+}
+
+.quoted-post .post-text {
+  font-size: 14px;
+}
+
+.quoted-post .avatar-image-frame {
+  width: var(--avatar-size-quoted-post);
+  height: var(--avatar-size-quoted-post);
+}
+
+.quoted-post-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.quoted-post-header .post-header-text .post-separator,
+.quoted-post-header .post-header-text .post-time {
+  flex-shrink: 0;
+}
+
+.quoted-post-body > .post-text {
+  margin-top: 5px;
+}
+
+/* Quoted-post cards carry a margin-top for the feed context; inside preview
+   containers it would leave the close button flush with the card's top edge. */
+.post-composer-embed-preview .quoted-post,
+.message-embed-preview .quoted-post {
+  margin-top: 0;
+}
+
+.embed-preview-close-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  border-radius: var(--circular-button-border-radius);
+  border: var(--hair) solid var(--post-border-color);
+  background: light-dark(var(--lightest-gray), var(--dark-gray));
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.embed-preview-close-button app-icon {
+  width: 18px;
+  height: 18px;
+}

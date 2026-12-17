@@ -1,0 +1,673 @@
+.profile-container {
+  min-height: 100dvh;
+  padding: 0;
+}
+
+.profile-banner-container {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  background-color: var(--image-placeholder-color);
+}
+
+.profile-banner {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-banner.is-blurred {
+  filter: blur(100px);
+}
+
+.profile-banner-container lightbox-image-group {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.profile-header {
+  position: relative;
+  z-index: var(--profile-header-z-index);
+  padding: 16px 16px 4px;
+}
+
+.profile-header .avatar {
+  position: absolute;
+  top: -65px;
+  left: 0;
+}
+
+.profile-header .avatar-image-frame {
+  width: var(--avatar-size-profile);
+  height: var(--avatar-size-profile);
+  border-color: var(--background-color);
+  border-width: 2px;
+}
+
+.profile-top-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.profile-top-row .rounded-button {
+  height: var(--profile-action-button-size);
+  margin-left: 4px;
+}
+
+.profile-info {
+  margin-top: 10px;
+}
+
+.profile-name {
+  margin: 0 0 4px;
+  overflow: clip;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.verification-badge,
+.automated-account-badge,
+.profile-badges {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.verification-badge {
+  color: var(--highlight-color);
+}
+
+.profile-badges {
+  gap: 4px;
+  margin-left: 3px;
+  margin-bottom: 2px;
+}
+
+.post-header-text > .profile-badges,
+.profile-hover-card-name > .profile-badges,
+.chat-info-panel-name > .profile-badges,
+.chat-join-link-embed-owner > .profile-badges {
+  margin: 0;
+}
+
+.profile-info .profile-badges {
+  gap: 6px;
+  margin-left: 6px;
+}
+
+.hide-verification-badges .verification-badge,
+.hide-verification-badges .profile-badges:not(:has(.automated-account-badge)) {
+  display: none;
+}
+
+.automated-account-badge {
+  color: var(--text-color-muted);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.verification-badge app-icon,
+.automated-account-badge app-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.profile-name .verification-badge app-icon,
+.profile-name .automated-account-badge app-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.profile-handle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-handle-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.profile-handle-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-color-muted);
+  text-decoration: none;
+}
+
+.profile-handle-link .profile-handle {
+  color: inherit;
+}
+
+.profile-handle-link > app-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .profile-handle-link:hover {
+    color: var(--text-color);
+  }
+}
+
+.profile-card .author-badges {
+  gap: 4px;
+  margin-top: 12px;
+  padding: 0 16px;
+}
+
+.profile-card .label-badge {
+  min-height: 23px;
+  padding: 3px 8px 4px;
+  background: light-dark(var(--lightest-gray), var(--gray));
+  font-size: 13px;
+}
+
+@media (hover: hover) {
+  .profile-card .label-badge:hover {
+    background: light-dark(var(--lighter-gray), var(--light-gray));
+  }
+}
+
+.profile-card .label-badge-image {
+  width: 16px;
+  height: 16px;
+}
+
+.profile-tag {
+  font-size: 13px;
+  color: var(--text-color);
+  background: var(--secondary-button-color);
+  padding: 3px 6px;
+  border-radius: var(--tag-border-radius);
+  display: inline-block;
+  width: fit-content;
+  flex: none;
+}
+
+.pronoun-badge {
+  display: inline-block;
+  flex: none;
+  align-self: flex-end;
+  font-size: 13px;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  background: none;
+  color: var(--text-color-muted);
+  padding: 0;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.profile-name .pronoun-badge {
+  margin-left: 6px;
+  font-size: 14px;
+  vertical-align: baseline;
+}
+
+.profile-tag-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.profile-tag-with-icon app-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.profile-blocked-badge {
+  font-size: 13px;
+  background: var(--secondary-button-color);
+  padding: 3px 8px;
+  border-radius: var(--tag-border-radius);
+  display: inline-block;
+  margin-left: 1em;
+}
+
+.profile-stats {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.profile-stat {
+  color: var(--text-color-muted);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.profile-stat strong {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  a.profile-stat:hover {
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.labeler-likes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 0 16px;
+}
+
+.rounded-button.labeler-like-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.labeler-like-button .post-action-icon,
+.labeler-like-button .post-action-icon app-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.labeler-like-button.active {
+  color: var(--like-color);
+}
+
+.known-followers-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 16px;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .known-followers-summary:hover .known-followers-text {
+    text-decoration: underline;
+  }
+}
+
+.known-followers-summary strong {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.known-followers-avatars {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.known-followers-avatar {
+  width: 30px;
+  height: 30px;
+  margin-left: -5px;
+  overflow: hidden;
+  border-radius: var(--avatar-border-radius);
+  border: 1px solid var(--background-color);
+}
+
+.known-followers-avatar:first-child {
+  margin-left: 0;
+}
+
+.chat-request-follow-status .known-followers-summary {
+  margin-top: 0;
+  padding: 0;
+}
+
+.chat-request-follow-status .known-followers-avatar {
+  width: 20px;
+  height: 20px;
+}
+
+.known-followers-avatar .avatar,
+.known-followers-avatar .avatar-image-frame,
+.known-followers-avatar .avatar-image {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--avatar-border-radius);
+}
+
+.profile-description {
+  display: block;
+  margin-top: 12px;
+  padding: 0 16px;
+  line-height: 1.3;
+  --collapsible-content-max-lines: 15;
+  overflow: clip;
+}
+
+collapsible-content {
+  display: block;
+}
+
+.collapsible-content-body.is-collapsed {
+  max-height: calc(var(--collapsible-content-max-lines) * 1lh);
+  overflow: hidden;
+}
+
+.collapsible-content-body.is-collapsed.is-overflowing {
+  mask-image: linear-gradient(to bottom, black calc(100% - 3lh), transparent);
+}
+
+.collapsible-content-toggle {
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-link-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .collapsible-content-toggle:hover {
+    text-decoration: underline;
+  }
+}
+
+.profile-description a {
+  color: var(--text-link-color);
+}
+
+@media (hover: hover) {
+  .profile-description a:hover {
+    text-decoration: underline;
+  }
+}
+
+profile-links {
+  display: block;
+  margin-top: 12px;
+  padding: 0 16px;
+}
+
+.profile-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--pill-button-border-radius);
+  background-color: var(--secondary-button-color);
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+@media (hover: hover) {
+  .profile-link-pill:hover {
+    background-color: var(--secondary-button-hover-color);
+  }
+}
+
+.profile-link-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-link-icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.profile-link-icon img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.profile-link-icon app-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.profile-link-icon img + app-icon,
+.profile-link-icon.favicon-failed img {
+  display: none;
+}
+
+.profile-link-icon.favicon-failed app-icon {
+  display: block;
+}
+
+.profile-link-arrow {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: -2px;
+}
+
+.profile-link-tooltip {
+  max-width: 360px;
+  padding: 8px 12px;
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--card-border-radius);
+  box-shadow: var(--shadow-color-light);
+  background: var(--context-menu-background-color);
+  animation: fade-in 150ms both;
+}
+
+.profile-link-destination {
+  overflow-wrap: anywhere;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.profile-link-destination strong {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.profile-skeleton {
+  pointer-events: none;
+}
+
+.profile-skeleton .profile-list-item-body {
+  gap: 8px;
+}
+
+.profile-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: var(--hair) solid var(--post-border-color);
+}
+
+container-link.profile-list-item,
+button.profile-list-item-button {
+  cursor: pointer;
+}
+
+button.profile-list-item-button {
+  display: flex;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+button.profile-list-item-button.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.profile-list-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+@media (hover: hover) {
+  container-link.profile-list-item:hover,
+  button.profile-list-item-button:not(:disabled):hover {
+    background: var(--post-hover-color);
+  }
+}
+
+/* This element fixes a weird bug on iOS safari
+  where the chatDetail page would render extra slowly.
+  I don't know why it works, but it does. */
+.hack-x {
+  color: transparent;
+}
+
+.profile-list-item-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-list-item-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .profile-list-item-name:hover {
+    text-decoration: underline;
+  }
+}
+
+.profile-list-item-display-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-list-item-handle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-list-item-badges {
+  display: contents;
+}
+
+.profile-list-item .label-badge {
+  margin-top: 5px;
+  margin-right: 2px;
+  padding-right: 5px;
+  font-size: 12px;
+}
+
+.profile-list-item .label-badge-image {
+  width: 12px;
+  height: 12px;
+}
+
+.profile-list-item-follow {
+  flex-shrink: 0;
+  align-self: center;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.profile-list-item-follow.is-compact {
+  gap: 3px;
+  padding: 5px 10px;
+  border: none;
+  background-color: transparent;
+  color: var(--text-color-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-list-item-follow.is-compact app-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.profile-list-item-follow.is-compact.rounded-button-primary {
+  background-color: color-mix(
+    in srgb,
+    var(--highlight-color) 15%,
+    var(--background-color)
+  );
+  color: var(--highlight-color);
+}
+
+@media (hover: hover) {
+  .profile-list-item-follow.is-compact.rounded-button-primary:not(
+      :disabled
+    ):hover {
+    background-color: color-mix(
+      in srgb,
+      var(--highlight-color) 25%,
+      var(--background-color)
+    );
+  }
+}
+
+.profile-list-item-skeleton-bio {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.profile-list-item-description {
+  color: var(--text-color-muted);
+  font-size: 13px;
+}
+
+.profile-list-item-description .rich-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
