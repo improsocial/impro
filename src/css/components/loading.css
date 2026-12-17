@@ -51,6 +51,17 @@
   }
 }
 
+@keyframes spinner-unfill {
+  0% {
+    --spinner-start: 0deg;
+    --spinner-arc: 360deg;
+  }
+  100% {
+    --spinner-start: 360deg;
+    --spinner-arc: 15deg;
+  }
+}
+
 .skeleton-animate {
   background: linear-gradient(
     90deg,

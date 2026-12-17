@@ -156,6 +156,10 @@ pull-to-refresh {
 
 .pull-to-refresh-indicator.is-refreshing .loading-spinner {
   display: block;
+  animation:
+    spin 2s linear infinite,
+    spinner-unfill 0.7s ease-in-out,
+    spinner-stretch 1.4s ease-in-out 0.7s infinite;
 }
 
 .header > .header-row.has-bottom-row {
