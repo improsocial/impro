@@ -8,12 +8,28 @@
     "production": {
       "routes": [
         { "pattern": "impro.social/profile/*", "zone_name": "impro.social" },
+        {
+          "pattern": "impro.social/plugins/community",
+          "zone_name": "impro.social",
+        },
+        {
+          "pattern": "impro.social/plugins/community/*",
+          "zone_name": "impro.social",
+        },
       ],
     },
     "dev": {
       "routes": [
         {
           "pattern": "dev.impro.social/profile/*",
+          "zone_name": "impro.social",
+        },
+        {
+          "pattern": "dev.impro.social/plugins/community",
+          "zone_name": "impro.social",
+        },
+        {
+          "pattern": "dev.impro.social/plugins/community/*",
           "zone_name": "impro.social",
         },
       ],
