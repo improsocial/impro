@@ -31,14 +31,7 @@ export function rewritePage(page, preview, pageUrl) {
     metaTag("property", "og:url", pageUrl),
     metaTag("property", "og:site_name", APP_NAME),
   ].join("");
-  const imageTags = images
-    .map(
-      (url) =>
-        metaTag("property", "og:image", url) +
-        metaTag("name", "twitter:image", url),
-    )
-    .join("");
-  return new HTMLRewriter()
+  const rewriter = new HTMLRewriter()
     .on("title", {
       element: (element) =>
         element.setInnerContent(`${pageTitle} on ${APP_NAME}`),
@@ -53,7 +46,16 @@ export function rewritePage(page, preview, pageUrl) {
       'meta[property="og:title"], meta[name="twitter:title"]',
       setContent(title),
     )
-    .on('meta[property="og:description"]', setContentOrRemove(description))
+    .on('meta[property="og:description"]', setContentOrRemove(description));
+  if (images === null) return rewriter.transform(page);
+  const imageTags = images
+    .map(
+      (url) =>
+        metaTag("property", "og:image", url) +
+        metaTag("name", "twitter:image", url),
+    )
+    .join("");
+  return rewriter
     .on('meta[property="og:image"]', {
       element: (element) => element.replace(imageTags, { html: true }),
     })

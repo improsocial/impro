@@ -21,7 +21,6 @@ export default {
   brand: {
     name: APP_NAME,
     description: APP_DESCRIPTION,
-    host: APP_HOST,
     ogImageUrl: APP_OG_IMAGE_URL,
   },
   cdnUrl: CDN_URL,

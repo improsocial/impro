@@ -366,6 +366,21 @@ a.plugin-list-item-info {
   white-space: nowrap;
 }
 
+.plugin-update-status-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .plugin-update-status-button:hover {
+    color: var(--text-color);
+  }
+}
+
 .plugin-update-status app-icon {
   width: 16px;
   height: 16px;

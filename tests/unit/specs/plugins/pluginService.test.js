@@ -736,6 +736,49 @@ describe("enablePlugin", () => {
   });
 });
 
+describe("reloadPlugins", () => {
+  it("reloads only enabled plugins", async () => {
+    const { service, reloadCalls } = await makeService({
+      installedPlugins: [
+        { id: "a", version: "1.0.0", repo: "ow/a", enabled: true },
+        { id: "b", version: "1.0.0", repo: "ow/b", enabled: false },
+      ],
+    });
+    await service.reloadPlugins();
+    assert.deepEqual(
+      reloadCalls.map((call) => call.id),
+      ["a"],
+    );
+  });
+
+  it("disables plugins that throw and re-throws the first failure", async () => {
+    const { service, server } = await makeService({
+      installedPlugins: [
+        { id: "a", version: "1.0.0", repo: "ow/a", enabled: true },
+        { id: "b", version: "1.0.0", repo: "ow/b", enabled: true },
+      ],
+    });
+    service.pluginBridge.reloadPlugin = async (id) => {
+      if (id === "b") throw new Error("b broke");
+    };
+    let caught = null;
+    try {
+      await service.reloadPlugins();
+    } catch (error) {
+      caught = error;
+    }
+    assert(caught?.message.includes("b broke"));
+    assert.deepEqual(
+      storedInstalledPlugins(server).find((entry) => entry.id === "b").enabled,
+      false,
+    );
+    assert.deepEqual(
+      storedInstalledPlugins(server).find((entry) => entry.id === "a").enabled,
+      true,
+    );
+  });
+});
+
 describe("checkForUpdates", () => {
   it("populates $availableUpdates with plugins whose live version is newer", async () => {
     const { service } = await makeService({

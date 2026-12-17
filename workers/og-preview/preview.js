@@ -1,3 +1,5 @@
+import { APP_NAME, PLUGIN_REGISTRY_URL } from "../../src/js/config.js";
+
 const PUBLIC_API_URL = "https://public.api.bsky.app";
 const HIDE_EMBED_LABELS = new Set([
   "nudity",
@@ -39,6 +41,16 @@ export function createPublicApiClient({ timeoutMs }) {
   return async function fetchJson(method, params) {
     const url = `${PUBLIC_API_URL}/xrpc/${method}?${new URLSearchParams(params)}`;
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(timeoutMs),
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    return response.ok ? response.json() : null;
+  };
+}
+
+export function createRegistryClient({ timeoutMs }) {
+  return async function fetchRegistry() {
+    const response = await fetch(PLUGIN_REGISTRY_URL, {
       signal: AbortSignal.timeout(timeoutMs),
       cf: { cacheTtl: 300, cacheEverything: true },
     });
@@ -247,11 +259,39 @@ const RECORD_PREVIEWS = {
   "starter-pack": starterPackPreview,
 };
 
-export async function previewForPath(pathname, fetchJson) {
+const COMMUNITY_PLUGINS_PREVIEW = {
+  type: "website",
+  pageTitle: "Community plugins",
+  title: `Community plugins for ${APP_NAME}`,
+  description: `Plugins built by other people using ${APP_NAME}. They can add new themes, display options, and functionality to the app.`,
+  images: null,
+};
+
+async function communityPluginPreview(pluginId, fetchRegistry) {
+  const listings = await fetchRegistry();
+  const listing = listings?.find((candidate) => candidate.id === pluginId);
+  if (!listing) return null;
+  return {
+    type: "website",
+    pageTitle: listing.name,
+    title: `${listing.name} by ${listing.author}`,
+    description: listing.description || null,
+    images: null,
+  };
+}
+
+export async function previewForPath(pathname, { fetchJson, fetchRegistry }) {
   const segments = pathname
     .split("/")
     .filter(Boolean)
     .map((segment) => decodeURIComponent(segment));
+  if (segments[0] === "plugins" && segments[1] === "community") {
+    if (segments.length === 2) return COMMUNITY_PLUGINS_PREVIEW;
+    if (segments.length === 3) {
+      return communityPluginPreview(segments[2], fetchRegistry);
+    }
+    return null;
+  }
   if (segments[0] !== "profile") return null;
   if (segments.length === 2) return profilePreview(segments[1], fetchJson);
   if (segments.length === 4 && Object.hasOwn(RECORD_PREVIEWS, segments[2])) {

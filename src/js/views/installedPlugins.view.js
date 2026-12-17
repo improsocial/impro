@@ -14,6 +14,7 @@ function updateActionsTemplate({
   updatingAll,
   availableUpdates,
   onUpdateAll,
+  onCheckForUpdates,
 }) {
   if (updatingAll || availableUpdates?.size > 0) {
     return html`<button
@@ -38,14 +39,16 @@ function updateActionsTemplate({
     </span>`;
   }
   if (availableUpdates === null) return "";
-  return html`<span
-    class="plugin-update-status"
+  return html`<button
+    class="plugin-update-status plugin-update-status-button"
     data-testid="plugin-update-status"
     data-teststate="up-to-date"
+    aria-label="Up to date. Check for updates"
+    @click=${onCheckForUpdates}
   >
     <app-icon icon="check"></app-icon>
     Up to date
-  </span>`;
+  </button>`;
 }
 
 export default async function installedPluginsView({
@@ -61,6 +64,7 @@ export default async function installedPluginsView({
   state.$disablingIds = new SignalSet();
   state.$updatingIds = new SignalSet();
   state.$updatingAll = new Signal.State(false);
+  state.$reloading = new Signal.State(false);
 
   async function uninstallPlugin(plugin) {
     const confirmed = await confirmModal(
@@ -124,6 +128,29 @@ export default async function installedPluginsView({
     }
   }
 
+  async function reloadPlugins() {
+    if (state.$reloading.get()) return;
+    state.$reloading.set(true);
+    try {
+      await pluginService.reloadPlugins();
+      showToast("Reloaded plugins");
+    } catch (e) {
+      console.error(e);
+      showToast("Failed to reload plugins", { style: "error" });
+    } finally {
+      state.$reloading.set(false);
+    }
+  }
+
+  async function checkForUpdates() {
+    try {
+      await pluginService.checkForUpdates();
+    } catch (error) {
+      console.error(error);
+      showToast("Failed to check for updates", { style: "error" });
+    }
+  }
+
   async function togglePlugin(plugin) {
     const pendingIds = plugin.enabled
       ? state.$disablingIds
@@ -160,6 +187,7 @@ export default async function installedPluginsView({
   pageEffect(root, () => {
     const checkingForUpdates = pluginService.$checkingForUpdates.get();
     const updatingAll = state.$updatingAll.get();
+    const reloading = state.$reloading.get();
     const pluginsInfo = pluginService.$pluginsInfo.get();
     const availableUpdates = pluginService.$availableUpdates.get();
     render(
@@ -202,7 +230,17 @@ export default async function installedPluginsView({
                         updatingAll,
                         availableUpdates,
                         onUpdateAll: () => updateAllPlugins(),
+                        onCheckForUpdates: () => checkForUpdates(),
                       })}
+                      <button
+                        class="plugin-reload-button icon-button"
+                        data-testid="plugin-reload-button"
+                        aria-label="Reload plugins"
+                        ?disabled=${reloading}
+                        @click=${() => reloadPlugins()}
+                      >
+                        <app-icon icon="sync-line"></app-icon>
+                      </button>
                     </div>
                   </div>
                   <ul class="plugin-list">

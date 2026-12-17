@@ -42,7 +42,9 @@ function imagesEmbed(count) {
 }
 
 async function postPreviewOf(post) {
-  return previewForPath("/profile/alice.test/post/3abc", postApi(post));
+  return previewForPath("/profile/alice.test/post/3abc", {
+    fetchJson: postApi(post),
+  });
 }
 
 function api(handlers) {
@@ -62,7 +64,9 @@ function creatorApi(profile, method, view) {
 }
 
 async function profilePreviewOf(profile) {
-  return previewForPath("/profile/alice.test", profileApi(profile));
+  return previewForPath("/profile/alice.test", {
+    fetchJson: profileApi(profile),
+  });
 }
 
 function profileApi(profile) {
@@ -205,7 +209,9 @@ describe("og preview", () => {
     it("returns no preview for a missing profile", async () => {
       const profile = createProfile({ did: DID, handle: "alice.test" });
       assert.equal(
-        await previewForPath("/profile/bob.test", profileApi(profile)),
+        await previewForPath("/profile/bob.test", {
+          fetchJson: profileApi(profile),
+        }),
         null,
       );
     });
@@ -374,7 +380,7 @@ describe("og preview", () => {
         },
       }));
       assert.equal(
-        await previewForPath("/profile/alice.test/post/3abc", fetchJson),
+        await previewForPath("/profile/alice.test/post/3abc", { fetchJson }),
         null,
       );
     });
@@ -397,10 +403,9 @@ describe("og preview", () => {
           view: feed,
         },
       );
-      const preview = await previewForPath(
-        "/profile/alice.test/feed/cats",
+      const preview = await previewForPath("/profile/alice.test/feed/cats", {
         fetchJson,
-      );
+      });
       assert.deepEqual(preview, {
         type: "website",
         pageTitle: "Cats by @alice.test",
@@ -423,10 +428,9 @@ describe("og preview", () => {
           view: { ...feed, avatar: "" },
         },
       );
-      const preview = await previewForPath(
-        "/profile/alice.test/feed/cats",
+      const preview = await previewForPath("/profile/alice.test/feed/cats", {
         fetchJson,
-      );
+      });
       assert.deepEqual(preview.images, []);
       assert.equal(preview.card, null);
     });
@@ -438,7 +442,7 @@ describe("og preview", () => {
         { view: feed },
       );
       assert.equal(
-        await previewForPath("/profile/alice.test/feed/cats", fetchJson),
+        await previewForPath("/profile/alice.test/feed/cats", { fetchJson }),
         null,
       );
       assert.equal(fetchJson.mock.callCount(), 1);
@@ -456,7 +460,7 @@ describe("og preview", () => {
         },
       );
       assert.equal(
-        await previewForPath("/profile/alice.test/feed/cats", fetchJson),
+        await previewForPath("/profile/alice.test/feed/cats", { fetchJson }),
         null,
       );
     });
@@ -476,7 +480,7 @@ describe("og preview", () => {
       });
       const preview = await previewForPath(
         "/profile/alice.test/lists/friends",
-        fetchJson,
+        { fetchJson },
       );
       assert.deepEqual(preview, {
         type: "website",
@@ -505,7 +509,7 @@ describe("og preview", () => {
       });
       const preview = await previewForPath(
         "/profile/alice.test/lists/friends",
-        fetchJson,
+        { fetchJson },
       );
       assert.deepEqual(preview.images, ["https://cdn.example/list-avatar"]);
       assert.equal(preview.card, "summary");
@@ -532,7 +536,7 @@ describe("og preview", () => {
     it("previews a starter pack with its name and description, without a picture", async () => {
       const preview = await previewForPath(
         "/profile/alice.test/starter-pack/pack",
-        starterPackApi(starterPack),
+        { fetchJson: starterPackApi(starterPack) },
       );
       assert.deepEqual(preview, {
         type: "website",
@@ -553,11 +557,103 @@ describe("og preview", () => {
         },
       };
       assert.equal(
-        await previewForPath(
-          "/profile/alice.test/starter-pack/pack",
-          starterPackApi(view),
+        await previewForPath("/profile/alice.test/starter-pack/pack", {
+          fetchJson: starterPackApi(view),
+        }),
+        null,
+      );
+    });
+  });
+
+  describe("community plugin previews", () => {
+    const listings = [
+      {
+        id: "mute-in-feeds",
+        name: "Mute in Feeds",
+        author: "alice",
+        description: "Mute an account exclusively in feeds",
+        repo: "alice/impro-plugin-mute-in-feeds",
+      },
+      {
+        id: "no-description",
+        name: "No Description",
+        author: "bob",
+        description: "",
+        repo: "bob/impro-plugin-no-description",
+      },
+    ];
+
+    function pluginPreviewOf(pluginId, fetchRegistry) {
+      return previewForPath(`/plugins/community/${pluginId}`, {
+        fetchJson: mock.fn(),
+        fetchRegistry,
+      });
+    }
+
+    it("previews a plugin with its name, author and description, keeping the site image", async () => {
+      assert.deepEqual(
+        await pluginPreviewOf(
+          "mute-in-feeds",
+          mock.fn(async () => listings),
+        ),
+        {
+          type: "website",
+          pageTitle: "Mute in Feeds",
+          title: "Mute in Feeds by alice",
+          description: "Mute an account exclusively in feeds",
+          images: null,
+        },
+      );
+    });
+
+    it("has no description when the listing's is empty", async () => {
+      const preview = await pluginPreviewOf(
+        "no-description",
+        mock.fn(async () => listings),
+      );
+      assert.equal(preview.description, null);
+    });
+
+    it("returns no preview for a plugin that isn't listed", async () => {
+      assert.equal(
+        await pluginPreviewOf(
+          "missing",
+          mock.fn(async () => listings),
         ),
         null,
+      );
+    });
+
+    it("returns no preview when the registry can't be loaded", async () => {
+      assert.equal(
+        await pluginPreviewOf(
+          "mute-in-feeds",
+          mock.fn(async () => null),
+        ),
+        null,
+      );
+    });
+
+    it("previews the community plugins list without calling the registry", async () => {
+      const fetchRegistry = mock.fn();
+      const preview = await previewForPath("/plugins/community", {
+        fetchJson: mock.fn(),
+        fetchRegistry,
+      });
+      assert.equal(preview.pageTitle, "Community plugins");
+      assert.equal(preview.images, null);
+      assert.equal(fetchRegistry.mock.callCount(), 0);
+    });
+
+    it("decodes encoded plugin ids", async () => {
+      assert.equal(
+        (
+          await pluginPreviewOf(
+            "mute%2Din%2Dfeeds",
+            mock.fn(async () => listings),
+          )
+        ).title,
+        "Mute in Feeds by alice",
       );
     });
   });
@@ -570,17 +666,24 @@ describe("og preview", () => {
       "/profile/alice.test/post/3abc/likes",
       "/profile/alice.test/feed/whats-hot/extra",
       "/profile/alice.test/constructor/x",
+      "/plugins/community/mute-in-feeds/extra",
+      "/plugins/installed",
     ]) {
       it(`returns no preview for ${pathname} without calling the API`, async () => {
         const fetchJson = mock.fn();
-        assert.equal(await previewForPath(pathname, fetchJson), null);
+        const fetchRegistry = mock.fn();
+        assert.equal(
+          await previewForPath(pathname, { fetchJson, fetchRegistry }),
+          null,
+        );
         assert.equal(fetchJson.mock.callCount(), 0);
+        assert.equal(fetchRegistry.mock.callCount(), 0);
       });
     }
 
     it("decodes encoded DIDs", async () => {
       const fetchJson = mock.fn(async () => null);
-      await previewForPath("/profile/did%3Aplc%3Aalice", fetchJson);
+      await previewForPath("/profile/did%3Aplc%3Aalice", { fetchJson });
       assert.deepEqual(fetchJson.mock.calls[0].arguments, [
         "app.bsky.actor.getProfile",
         { actor: DID },

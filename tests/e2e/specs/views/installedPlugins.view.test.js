@@ -194,6 +194,32 @@ test.describe("Installed plugins view", () => {
     await expect(view.locator(".plugin-update-button")).toHaveCount(0);
   });
 
+  test("clicking up-to-date status re-checks for updates", async ({ page }) => {
+    const mockServer = new MockServer();
+    seedRemoteInstalled(mockServer, {
+      installedVersion: "1.0.0",
+      liveVersion: "1.0.0",
+    });
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/plugins/installed");
+
+    const view = page.locator("#installed-plugins-view");
+    const status = view.locator('[data-testid="plugin-update-status"]');
+    await expect(status).toHaveAttribute("data-teststate", "up-to-date", {
+      timeout: 10000,
+    });
+
+    mockServer.liveManifest = { ...mockServer.liveManifest, version: "1.0.1" };
+    await status.click();
+
+    await expect(
+      view.locator('[data-testid="plugin-update-all-button"]'),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(view.locator(".plugin-update-button")).toHaveCount(1);
+  });
+
   test("entering the view surfaces per-plugin Update button", async ({
     page,
   }) => {
