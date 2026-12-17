@@ -4,6 +4,11 @@ import { LOGGED_OUT_FEED_URI, BSKY_LABELER_DID } from "/js/config.js";
 import { getTagsFromFacets } from "/js/facetHelpers.js";
 import { getFeedTypeFromUri } from "/js/dataHelpers.js";
 import { isValidGif, createMinimalGifObject } from "/js/embedHelpers.js";
+import {
+  hasActiveSearchFilters,
+  pickActiveSearchFilters,
+  serializeSearchFiltersKey,
+} from "/js/searchFilters.js";
 
 export const HIDDEN_POSTS_PREF_TYPE =
   "app.bsky.actor.defs#improHiddenPostsPref";
@@ -52,6 +57,13 @@ function getContentTextFromEmbed(embed) {
 }
 
 const MAX_RECENT_SEARCHES = 5;
+
+function getRecentSearchEntryKey(entry) {
+  return serializeSearchFiltersKey(
+    entry?.q,
+    pickActiveSearchFilters(entry?.filters),
+  );
+}
 const MAX_RECENT_SEARCH_PROFILES = 10;
 const MAX_RECENT_SEARCH_QUERY_LENGTH = 300;
 const MAX_RECENT_GIFS = 20;
@@ -195,11 +207,15 @@ export class Preferences {
       .filter(
         (entry) => typeof entry?.q === "string" && entry.q.trim().length > 0,
       )
-      .map((entry) => ({ ...entry, ts: Number(entry.ts) || 0 }))
+      .map((entry) => ({
+        ...entry,
+        ts: Number(entry.ts) || 0,
+        filters: pickActiveSearchFilters(entry.filters),
+      }))
       .slice(0, MAX_RECENT_SEARCHES);
   }
 
-  addRecentSearch(q) {
+  addRecentSearch(q, filters = {}) {
     const clone = this.clone();
     const query = (q ?? "").trim().slice(0, MAX_RECENT_SEARCH_QUERY_LENGTH);
     if (!query) {
@@ -209,19 +225,33 @@ export class Preferences {
     if (!Array.isArray(pref.searches)) {
       pref.searches = [];
     }
-    pref.searches = pref.searches.filter((entry) => entry?.q !== query);
-    pref.searches.unshift({ q: query, ts: Date.now() });
+    const activeFilters = pickActiveSearchFilters(filters);
+    const entryKey = serializeSearchFiltersKey(query, activeFilters);
+    pref.searches = pref.searches.filter(
+      (entry) => getRecentSearchEntryKey(entry) !== entryKey,
+    );
+    const newEntry = { q: query, ts: Date.now() };
+    if (hasActiveSearchFilters(activeFilters)) {
+      newEntry.filters = activeFilters;
+    }
+    pref.searches.unshift(newEntry);
     pref.searches = pref.searches.slice(0, MAX_RECENT_SEARCHES);
     return clone;
   }
 
-  removeRecentSearch(q) {
+  removeRecentSearch(q, filters = {}) {
     const clone = this.clone();
     const pref = Preferences.getSearchHistoryPreference(clone.obj);
     if (!pref || !Array.isArray(pref.searches)) {
       return clone;
     }
-    pref.searches = pref.searches.filter((entry) => entry?.q !== q);
+    const entryKey = serializeSearchFiltersKey(
+      q,
+      pickActiveSearchFilters(filters),
+    );
+    pref.searches = pref.searches.filter(
+      (entry) => getRecentSearchEntryKey(entry) !== entryKey,
+    );
     return clone;
   }
 

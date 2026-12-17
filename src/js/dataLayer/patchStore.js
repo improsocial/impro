@@ -565,7 +565,7 @@ export class PatchStore extends ReactiveStore {
           labelerDid: patchBody.labelerDid,
         });
       case "removeRecentSearch":
-        return preferences.removeRecentSearch(patchBody.q);
+        return preferences.removeRecentSearch(patchBody.q, patchBody.filters);
       case "removeRecentSearchProfile":
         return preferences.removeRecentSearchProfile(patchBody.did);
       case "setThreadView":

@@ -1701,6 +1701,47 @@ test.describe("Search view", () => {
       ).toHaveCount(1, { timeout: 10000 });
     });
 
+    test("stores filters with a search and restores them from the recent row", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/search?q=kittens&following=true&media=true");
+
+      const view = page.locator("#search-view");
+      const input = view.locator(".search-input");
+      await expect(input).toHaveValue("kittens", { timeout: 10000 });
+      await input.press("Enter");
+
+      await expect
+        .poll(() => mockServer.searchHistory?.searches?.[0], {
+          timeout: 10000,
+        })
+        .toMatchObject({
+          q: "kittens",
+          filters: { following: "true", media: "true" },
+        });
+
+      await view.locator(".search-clear-button").click();
+      await expect(page).not.toHaveURL(/following=true/);
+      const row = view.locator('[data-testid="search-recent-row"]');
+      await expect(row).toHaveCount(1, { timeout: 10000 });
+      await expect(
+        row.locator('[data-testid="search-recent-filter-count"]'),
+      ).toBeVisible();
+
+      await row.locator('[data-testid="search-recent-row-button"]').click();
+
+      await expect(page).toHaveURL(/[?&]q=kittens/);
+      await expect(page).toHaveURL(/following=true/);
+      await expect(page).toHaveURL(/media=true/);
+      await expect(
+        view.locator('[data-testid="search-filter-following"]'),
+      ).toHaveAttribute("data-teststate", "active");
+    });
+
     test("removing a middle entry keeps the others and does not navigate", async ({
       page,
     }) => {

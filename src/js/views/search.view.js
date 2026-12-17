@@ -22,6 +22,7 @@ import {
   readSearchFiltersFromUrl,
   writeSearchFiltersToUrl,
   hasActiveSearchFilters,
+  countActiveSearchFilters,
   serializeSearchFiltersKey,
   describeActiveFilters,
 } from "/js/searchFilters.js";
@@ -174,7 +175,9 @@ export default async function searchView({
       return;
     }
     if (trimmed && isAuthenticated) {
-      dataLayer.mutations.addRecentSearch(trimmed).catch(console.warn);
+      dataLayer.mutations
+        .addRecentSearch(trimmed, nextFilters)
+        .catch(console.warn);
     }
     state.$inputValue.set(trimmed);
     state.$showTypeahead.set(false);
@@ -204,14 +207,22 @@ export default async function searchView({
     root.querySelector(".search-input")?.blur();
   }
 
-  function getFiltersWithStagedAuthor() {
-    const filters = state.$filters.get();
+  function withStagedAuthor(filters) {
     const stagedAuthorMode = state.$stagedAuthorMode.get();
-    if (stagedAuthorMode === "me") return { ...filters, from: "me" };
-    if (stagedAuthorMode === "following") {
-      return { ...filters, following: "true" };
+    if (!stagedAuthorMode) return filters;
+    const next = { ...filters };
+    delete next.from;
+    delete next.following;
+    if (stagedAuthorMode === "me") {
+      next.from = "me";
+    } else {
+      next.following = "true";
     }
-    return filters;
+    return next;
+  }
+
+  function getFiltersWithStagedAuthor() {
+    return withStagedAuthor(state.$filters.get());
   }
 
   function commitSearch() {
@@ -273,14 +284,14 @@ export default async function searchView({
     root.querySelector(".search-input")?.focus();
   }
 
-  function handleRecentSearchSelect(q) {
-    state.$inputValue.set(q);
-    state.$showTypeahead.set(false);
-    commitSearch();
+  function handleRecentSearchSelect(entry) {
+    applySearchAndFilters(entry.q, withStagedAuthor(entry.filters));
   }
 
-  function handleRecentSearchRemove(q) {
-    dataLayer.mutations.removeRecentSearch(q).catch(console.warn);
+  function handleRecentSearchRemove(entry) {
+    dataLayer.mutations
+      .removeRecentSearch(entry.q, entry.filters)
+      .catch(console.warn);
   }
 
   function handleRecentProfileRecord(did) {
@@ -469,18 +480,28 @@ export default async function searchView({
     </div>`;
   }
 
-  function recentSearchRowTemplate(q) {
+  function recentSearchRowTemplate(entry) {
+    const q = entry.q;
+    const filterCount = countActiveSearchFilters(entry.filters);
     return html`<div class="search-recent-row" data-testid="search-recent-row">
       <button
         type="button"
         class="search-typeahead-row search-recent-row-button"
         data-testid="search-recent-row-button"
-        @click=${() => handleRecentSearchSelect(q)}
+        @click=${() => handleRecentSearchSelect(entry)}
       >
         <div class="search-typeahead-icon">
           <app-icon icon="search-line"></app-icon>
         </div>
         <div class="search-typeahead-text">${q}</div>
+        ${filterCount > 0
+          ? html`<div
+              class="search-recent-filter-count"
+              data-testid="search-recent-filter-count"
+            >
+              ${filterCount} ${filterCount === 1 ? "filter" : "filters"}
+            </div>`
+          : ""}
       </button>
       <button
         type="button"
@@ -490,7 +511,7 @@ export default async function searchView({
         @mousedown=${(event) => event.preventDefault()}
         @click=${(event) => {
           event.stopPropagation();
-          handleRecentSearchRemove(q);
+          handleRecentSearchRemove(entry);
         }}
       >
         <app-icon icon="close-line"></app-icon>
@@ -555,7 +576,7 @@ export default async function searchView({
             )}
           </div>`
         : ""}
-      ${terms.map((entry) => recentSearchRowTemplate(entry.q))}
+      ${terms.map((entry) => recentSearchRowTemplate(entry))}
     </div>`;
   }
 

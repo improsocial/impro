@@ -178,6 +178,12 @@
   padding-right: 48px;
 }
 
+.search-recent-filter-count {
+  flex-shrink: 0;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
 .search-recent-remove-button {
   position: absolute;
   right: 12px;

@@ -130,6 +130,18 @@ export function writeSearchFiltersToUrl(url, filters) {
   return url;
 }
 
+export function pickActiveSearchFilters(filters) {
+  const active = {};
+  if (!filters || typeof filters !== "object") return active;
+  for (const key of FILTER_PARAM_KEYS) {
+    const value = filters[key];
+    if (typeof value === "string" && value) {
+      active[key] = value;
+    }
+  }
+  return active;
+}
+
 export function countActiveSearchFilters(filters) {
   if (!filters || typeof filters !== "object") return 0;
   return FILTER_PARAM_KEYS.filter((key) => Boolean(filters[key])).length;
