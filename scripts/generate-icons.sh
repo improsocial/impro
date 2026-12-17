@@ -31,4 +31,7 @@ done
 rsvg-convert -w 1008 -h 1008 -b white src/img/logo.svg -o "$tmp/impro-logo-1008.png"
 magick "$tmp/impro-logo-1008.png" -quality 92 src/img/impro-logo.jpg
 
-magick identify src/img/favicon.ico src/img/apple-touch-icon.png src/img/impro-logo-192.png src/img/impro-logo-512.png src/img/impro-logo.jpg
+rsvg-convert -w 1200 -h 630 src/img/impro-logo-og.svg -o "$tmp/impro-logo-og.png"
+magick "$tmp/impro-logo-og.png" -quality 92 src/img/impro-logo-og.jpg
+
+magick identify src/img/favicon.ico src/img/apple-touch-icon.png src/img/impro-logo-192.png src/img/impro-logo-512.png src/img/impro-logo.jpg src/img/impro-logo-og.jpg
