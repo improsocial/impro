@@ -14,6 +14,7 @@ function updateActionsTemplate({
   updatingAll,
   availableUpdates,
   onUpdateAll,
+  onCheckForUpdates,
 }) {
   if (updatingAll || availableUpdates?.size > 0) {
     return html`<button
@@ -38,14 +39,16 @@ function updateActionsTemplate({
     </span>`;
   }
   if (availableUpdates === null) return "";
-  return html`<span
-    class="plugin-update-status"
+  return html`<button
+    class="plugin-update-status plugin-update-status-button"
     data-testid="plugin-update-status"
     data-teststate="up-to-date"
+    aria-label="Up to date. Check for updates"
+    @click=${onCheckForUpdates}
   >
     <app-icon icon="check"></app-icon>
     Up to date
-  </span>`;
+  </button>`;
 }
 
 export default async function installedPluginsView({
@@ -121,6 +124,15 @@ export default async function installedPluginsView({
       }
     } finally {
       state.$updatingAll.set(false);
+    }
+  }
+
+  async function checkForUpdates() {
+    try {
+      await pluginService.checkForUpdates();
+    } catch (error) {
+      console.error(error);
+      showToast("Failed to check for updates", { style: "error" });
     }
   }
 
@@ -202,6 +214,7 @@ export default async function installedPluginsView({
                         updatingAll,
                         availableUpdates,
                         onUpdateAll: () => updateAllPlugins(),
+                        onCheckForUpdates: () => checkForUpdates(),
                       })}
                     </div>
                   </div>
