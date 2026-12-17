@@ -257,8 +257,15 @@
   left: 0;
   height: 1px;
   background-color: var(--post-border-color);
-  transform: scaleY(0.5);
-  transform-origin: top;
+}
+
+@media (-webkit-min-device-pixel-ratio: 2),
+  (min-resolution: 192dpi),
+  (min-resolution: 2dppx) {
+  .post-composer-bottom-bar-main::before {
+    transform: scaleY(0.5);
+    transform-origin: top;
+  }
 }
 
 .post-composer-bottom-bar-left,
