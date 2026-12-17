@@ -337,9 +337,6 @@ export function buildSearchPostsV1Params(query = "", filters = null) {
 
 export function describeActiveFilters(filters = {}) {
   const chips = [];
-  if (filters.from === "me") {
-    chips.push({ key: "from", label: "From me" });
-  }
   if (filters.media === "true") {
     chips.push({ key: "media", label: "Has media" });
   }

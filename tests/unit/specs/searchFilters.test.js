@@ -111,6 +111,7 @@ describe("searchFilters", () => {
 
   it("describes active filters as human-readable chips", () => {
     const chips = describeActiveFilters({
+      from: "me",
       following: "true",
       media: "true",
       replies: "none",

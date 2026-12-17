@@ -373,23 +373,9 @@ sidebar-search {
   cursor: pointer;
 }
 
-.search-filters-icon-button.active {
-  color: var(--highlight-color);
-}
-
 .search-filters-icon-button app-icon {
   width: 18px;
   height: 18px;
-}
-
-.search-filters-badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--highlight-color);
 }
 
 .search-filter-bar {

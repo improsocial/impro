@@ -305,7 +305,7 @@ class AdvancedSearchDialog extends Component {
                     value="following"
                     ?selected=${s.authorMode === "following"}
                   >
-                    People I follow
+                    Following
                   </option>
                   <option value="me" ?selected=${s.authorMode === "me"}>
                     Me
@@ -366,13 +366,13 @@ class AdvancedSearchDialog extends Component {
                             value="include"
                             ?selected=${row.mode === "include"}
                           >
-                            Include
+                            includes
                           </option>
                           <option
                             value="exclude"
                             ?selected=${row.mode === "exclude"}
                           >
-                            Exclude
+                            excludes
                           </option>
                         </select>
                         <input

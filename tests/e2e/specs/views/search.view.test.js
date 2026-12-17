@@ -27,6 +27,41 @@ test.describe("Search view", () => {
     ).toBeVisible();
   });
 
+  test("author pill on the initial screen is staged until a search is committed", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search");
+
+    const view = page.locator("#search-view");
+    const followingPill = view.locator(
+      '[data-testid="search-filter-following"]',
+    );
+    await expect(followingPill).toHaveAttribute("data-teststate", "inactive", {
+      timeout: 10000,
+    });
+
+    await followingPill.click();
+    await expect(followingPill).toHaveAttribute("data-teststate", "active");
+    await expect(
+      view.locator('[data-testid="search-placeholder"]'),
+    ).toBeVisible();
+    expect(new URL(page.url()).searchParams.has("following")).toBe(false);
+
+    await view.locator(".search-input").fill("coffee");
+    await view.locator(".search-input").press("Enter");
+
+    await expect(page).toHaveURL(/following=true/);
+    await expect(page).toHaveURL(/q=coffee/);
+    await expect(followingPill).toHaveAttribute("data-teststate", "active");
+    await expect(
+      view.locator('[data-testid="search-placeholder"]'),
+    ).toHaveCount(0);
+  });
+
   test("should display profile search results", async ({ page }) => {
     const mockServer = new MockServer();
     const profile1 = createProfile({

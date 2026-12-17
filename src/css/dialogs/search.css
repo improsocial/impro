@@ -408,7 +408,8 @@
   border-radius: var(--text-input-border-radius);
   background: var(--text-input-background-color);
   color: var(--text-color);
-  font-size: 15px;
+  font-family: inherit;
+  font-size: 16px;
   outline: none;
 }
 

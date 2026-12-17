@@ -49,6 +49,7 @@ export default async function searchView({
   state.$inputValue = new Signal.State(initialQuery);
   state.$committedQuery = new Signal.State(initialQuery);
   state.$filters = new Signal.State(initialFilters);
+  state.$stagedAuthorMode = new Signal.State(null);
   state.$showTypeahead = new Signal.State(false);
   state.$recentProfilesLoading = new Signal.State(true);
   state.$visitedTabs = new SignalSet();
@@ -126,6 +127,7 @@ export default async function searchView({
     state.$committedQuery.set("");
     if (!keepFilters) {
       state.$filters.set({});
+      state.$stagedAuthorMode.set(null);
     }
     loadedTabs.clear();
     tabScroll.clear();
@@ -178,6 +180,7 @@ export default async function searchView({
     state.$showTypeahead.set(false);
     state.$committedQuery.set(trimmed);
     state.$filters.set(nextFilters);
+    state.$stagedAuthorMode.set(null);
     const url = new URL(window.location);
     if (trimmed) {
       url.searchParams.set("q", trimmed);
@@ -201,8 +204,21 @@ export default async function searchView({
     root.querySelector(".search-input")?.blur();
   }
 
+  function getFiltersWithStagedAuthor() {
+    const filters = state.$filters.get();
+    const stagedAuthorMode = state.$stagedAuthorMode.get();
+    if (stagedAuthorMode === "me") return { ...filters, from: "me" };
+    if (stagedAuthorMode === "following") {
+      return { ...filters, following: "true" };
+    }
+    return filters;
+  }
+
   function commitSearch() {
-    applySearchAndFilters(state.$inputValue.get(), state.$filters.get());
+    applySearchAndFilters(
+      state.$inputValue.get(),
+      getFiltersWithStagedAuthor(),
+    );
   }
 
   function openFiltersDialog() {
@@ -210,7 +226,7 @@ export default async function searchView({
     const dialog = document.createElement("advanced-search-dialog");
     dialog.setInitialState({
       query: state.$inputValue.get(),
-      filters: state.$filters.get(),
+      filters: getFiltersWithStagedAuthor(),
     });
     dialog.addEventListener("advanced-search-apply", (e) => {
       applySearchAndFilters(e.detail.query, e.detail.filters);
@@ -223,16 +239,27 @@ export default async function searchView({
     dialog.open();
   }
 
-  function toggleFollowingFilter() {
-    const current = state.$filters.get();
-    const next = { ...current };
-    if (next.following === "true") {
-      delete next.following;
-    } else {
-      delete next.from;
-      next.following = "true";
+  function toggleAuthorFilter(authorMode) {
+    const query = state.$inputValue.get();
+    if (!query.trim() && !hasActiveSearchFilters(state.$filters.get())) {
+      state.$stagedAuthorMode.set(
+        state.$stagedAuthorMode.get() === authorMode ? null : authorMode,
+      );
+      return;
     }
-    applySearchAndFilters(state.$inputValue.get(), next);
+    const next = { ...getFiltersWithStagedAuthor() };
+    const wasActive =
+      authorMode === "me" ? next.from === "me" : next.following === "true";
+    delete next.from;
+    delete next.following;
+    if (!wasActive) {
+      if (authorMode === "me") {
+        next.from = "me";
+      } else {
+        next.following = "true";
+      }
+    }
+    applySearchAndFilters(query, next);
   }
 
   function removeFilterKey(key) {
@@ -758,6 +785,7 @@ export default async function searchView({
     const showTypeahead = state.$showTypeahead.get();
     const committedQuery = state.$committedQuery.get();
     const filters = state.$filters.get();
+    const stagedAuthorMode = state.$stagedAuthorMode.get();
     const hasFilters = hasActiveSearchFilters(filters);
     const activeTab = state.$activeTab.get();
     const trimmedInput = inputValue.trim();
@@ -849,7 +877,10 @@ export default async function searchView({
             const activeChips = isAuthenticated
               ? describeActiveFilters(filters)
               : [];
-            const isFollowingActive = filters.following === "true";
+            const isFromMeActive =
+              filters.from === "me" || stagedAuthorMode === "me";
+            const isFollowingActive =
+              filters.following === "true" || stagedAuthorMode === "following";
             return html`
               <div
                 class=${classnames("search-input-container", {
@@ -897,27 +928,37 @@ export default async function searchView({
                 ${isAuthenticated
                   ? html`
                       <button
-                        class=${classnames("search-filters-icon-button", {
-                          active: hasFilters,
-                        })}
+                        class="search-filters-icon-button"
                         data-testid="search-filters-button"
                         aria-label="Search filters"
                         @click=${() => openFiltersDialog()}
                       >
                         <app-icon icon="sliders-line"></app-icon>
-                        ${hasFilters
-                          ? html`<span class="search-filters-badge"></span>`
-                          : ""}
                       </button>
                       <div class="search-filter-bar">
+                        <button
+                          class=${classnames("search-filter-chip", {
+                            active: isFromMeActive,
+                          })}
+                          data-testid="search-filter-from-me"
+                          data-teststate=${isFromMeActive
+                            ? "active"
+                            : "inactive"}
+                          @click=${() => toggleAuthorFilter("me")}
+                        >
+                          Author: Me
+                        </button>
                         <button
                           class=${classnames("search-filter-chip", {
                             active: isFollowingActive,
                           })}
                           data-testid="search-filter-following"
-                          @click=${() => toggleFollowingFilter()}
+                          data-teststate=${isFollowingActive
+                            ? "active"
+                            : "inactive"}
+                          @click=${() => toggleAuthorFilter("following")}
                         >
-                          Following
+                          Author: Following
                         </button>
                         ${activeChips.map(
                           (chip) => html`
@@ -930,13 +971,6 @@ export default async function searchView({
                             </button>
                           `,
                         )}
-                        <button
-                          class="search-filter-chip"
-                          @click=${() => openFiltersDialog()}
-                        >
-                          <app-icon icon="sliders-line"></app-icon>
-                          <span>Filters</span>
-                        </button>
                       </div>
                     `
                   : ""}
