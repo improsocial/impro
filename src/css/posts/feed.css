@@ -305,6 +305,7 @@ container-link {
 
 .large-post-follow-button {
   white-space: nowrap;
+  margin-right: 8px;
 }
 
 .small-post-header {
