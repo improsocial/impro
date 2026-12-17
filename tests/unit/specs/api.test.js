@@ -1223,6 +1223,31 @@ describe("searchPosts", () => {
     assert.equal(parsed.searchParams.get("allTime"), null);
     assert.deepEqual(result.cursor, "next");
   });
+
+  it("should pass structured searchPostsV2 filter params", async () => {
+    const session = createMockSession({ posts: [] });
+    const api = new Api(session, { searchPostsV2Enabled: true });
+
+    await api.searchPosts("cats", {
+      filters: {
+        following: "true",
+        media: "true",
+        replies: "none",
+        lang: "en",
+        author: "alice.bsky.social",
+      },
+    });
+
+    const { url } = session.getLastFetchOptions();
+    const parsed = new URL(url);
+    assert(parsed.pathname.endsWith("/app.bsky.feed.searchPostsV2"));
+    assert.equal(parsed.searchParams.get("query"), "cats");
+    assert.equal(parsed.searchParams.get("following"), "true");
+    assert.equal(parsed.searchParams.get("hasMedia"), "true");
+    assert.equal(parsed.searchParams.get("excludeReplies"), "true");
+    assert.equal(parsed.searchParams.get("languages"), "en");
+    assert.equal(parsed.searchParams.get("authors"), "alice.bsky.social");
+  });
 });
 
 describe("sendInteractions", () => {
