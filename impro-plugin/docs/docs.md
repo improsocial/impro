@@ -1216,13 +1216,14 @@ while the transform runs.
 
 Registers a handler for a name in the manifest's `services`.
 Validate input before acting. The host supplies the calling plugin's id.
+Handlers may return a cloneable value or omit the return value.
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
 | `name` | `string` |
-| `handler` | (`params`, `context`) => [`Cloneable`](#cloneable) \| `Promise`\<[`Cloneable`](#cloneable)\> |
+| `handler` | (`params`, `context`) => `void` \| [`Cloneable`](#cloneable) \| `Promise`\<void \| Cloneable\> |
 
 ###### Returns
 

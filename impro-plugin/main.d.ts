@@ -531,13 +531,14 @@ export class Plugin {
     /**
      * Registers a handler for a name in the manifest's `services`.
      * Validate input before acting. The host supplies the calling plugin's id.
+     * Handlers may return a cloneable value or omit the return value.
      * @param {string} name
-     * @param {(params: Cloneable, context: {callerId: string}) => Cloneable | Promise<Cloneable>} handler
+     * @param {(params: Cloneable, context: {callerId: string}) => Cloneable | void | Promise<Cloneable | void>} handler
      * @returns {void}
      */
     registerService(name: string, handler: (params: Cloneable, context: {
         callerId: string;
-    }) => Cloneable | Promise<Cloneable>): void;
+    }) => Cloneable | void | Promise<Cloneable | void>): void;
     /**
      * Checks whether a granted service is currently available. Check when
      * building the UI, since plugins can load and unload independently.

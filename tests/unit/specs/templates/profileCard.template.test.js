@@ -870,6 +870,52 @@ describe("profileCardTemplate - blocked profile", () => {
     );
   });
 
+  it("should render label badges for a profile the user is blocking", () => {
+    const profile = {
+      ...mockProfile,
+      badgeLabels: mockBadgeLabels,
+      viewer: { following: false, followedBy: false, blocking: "block-uri" },
+    };
+    const container = document.createElement("div");
+    render(
+      profileCardTemplate({
+        profile,
+        isAuthenticated: true,
+        isCurrentUser: false,
+      }),
+      container,
+    );
+    assert(container.querySelector("[data-testid='blocked-badge']") !== null);
+    assert.equal(
+      container.querySelectorAll("[data-testid='label-badge']").length,
+      mockBadgeLabels.length,
+    );
+  });
+
+  it("should render label badges for a profile that is blocking the user", () => {
+    const profile = {
+      ...mockProfile,
+      badgeLabels: mockBadgeLabels,
+      viewer: { following: false, followedBy: false, blockedBy: true },
+    };
+    const container = document.createElement("div");
+    render(
+      profileCardTemplate({
+        profile,
+        isAuthenticated: true,
+        isCurrentUser: false,
+      }),
+      container,
+    );
+    assert(
+      container.querySelector("[data-testid='blocked-by-badge']") !== null,
+    );
+    assert.equal(
+      container.querySelectorAll("[data-testid='label-badge']").length,
+      mockBadgeLabels.length,
+    );
+  });
+
   it("should hide followedBy badge for blocked profile", () => {
     const profile = {
       ...mockProfile,
