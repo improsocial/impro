@@ -19,6 +19,10 @@ import {
   buildProfileFromRecord,
 } from "/js/dataHelpers.js";
 import {
+  hasActiveSearchFilters,
+  serializeSearchFiltersKey,
+} from "/js/searchFilters.js";
+import {
   getLocalRefsFromDraft,
   profileLinksFromRecords,
 } from "/js/dataHelpers.js";
@@ -232,11 +236,14 @@ export class Requests {
     );
     this.enableStatus(
       this.loadPostSearchTop,
-      (query) => "loadPostSearchTop-" + query,
+      (query, opts) =>
+        "loadPostSearchTop-" + serializeSearchFiltersKey(query, opts?.filters),
     );
     this.enableStatus(
       this.loadPostSearchLatest,
-      (query) => "loadPostSearchLatest-" + query,
+      (query, opts) =>
+        "loadPostSearchLatest-" +
+        serializeSearchFiltersKey(query, opts?.filters),
     );
     this.enableStatus(
       this.loadFeedSearch,
@@ -806,21 +813,29 @@ export class Requests {
     });
   }
 
-  async loadPostSearchTop(query, { limit = 25, cursor = "" } = {}) {
+  async loadPostSearchTop(
+    query,
+    { limit = 25, cursor = "", filters = null } = {},
+  ) {
     await this._loadPostSearch(query, {
       limit,
       cursor,
       sort: "top",
+      filters,
       $results: this.dataStore.$postSearchResultsTop,
       $latestRequestTime: this.dataStore.$latestPostSearchRequestTimeTop,
     });
   }
 
-  async loadPostSearchLatest(query, { limit = 25, cursor = "" } = {}) {
+  async loadPostSearchLatest(
+    query,
+    { limit = 25, cursor = "", filters = null } = {},
+  ) {
     await this._loadPostSearch(query, {
       limit,
       cursor,
       sort: "latest",
+      filters,
       $results: this.dataStore.$postSearchResultsLatest,
       $latestRequestTime: this.dataStore.$latestPostSearchRequestTimeLatest,
     });
@@ -828,9 +843,9 @@ export class Requests {
 
   async _loadPostSearch(
     query,
-    { limit, cursor, sort, $results, $latestRequestTime },
+    { limit, cursor, sort, filters = null, $results, $latestRequestTime },
   ) {
-    if (!query) {
+    if (!query && !hasActiveSearchFilters(filters)) {
       // Invalidate in-flight searches so they can't repopulate cleared results
       $latestRequestTime.set(null);
       $results.set(null);
@@ -845,6 +860,7 @@ export class Requests {
       limit,
       sort,
       cursor,
+      filters,
     });
     if (requestTime !== $latestRequestTime.get()) {
       return;

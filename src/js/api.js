@@ -11,6 +11,10 @@ import {
 import { logAuthEvent } from "/js/errorLogs.js";
 import { linkToLogin } from "/js/navigation.js";
 import {
+  buildSearchPostsV2Params,
+  buildSearchPostsV1Params,
+} from "/js/searchFilters.js";
+import {
   PUBLIC_SERVICE_ENDPOINT_URL,
   BSKY_APPVIEW_SERVICE_DID,
   BSKY_CHAT_SERVICE_DID,
@@ -769,12 +773,15 @@ export class Api {
     return res.data;
   }
 
-  async searchPosts(query, { limit = 25, sort = "top", cursor = "" } = {}) {
+  async searchPosts(
+    query,
+    { limit = 25, sort = "top", cursor = "", filters = null } = {},
+  ) {
     if (!this.searchPostsV2Enabled) {
-      return this._searchPostsV1(query, { limit, sort, cursor });
+      return this._searchPostsV1(query, { limit, sort, cursor, filters });
     }
     const queryParams = {
-      query,
+      ...buildSearchPostsV2Params(query, filters),
       limit,
       sort: sort === "latest" ? "recent" : sort,
       allTime: true,
@@ -788,8 +795,12 @@ export class Api {
     return res.data;
   }
 
-  async _searchPostsV1(query, { limit, sort, cursor }) {
-    const queryParams = { q: query, limit, sort };
+  async _searchPostsV1(query, { limit, sort, cursor, filters = null }) {
+    const queryParams = {
+      ...buildSearchPostsV1Params(query, filters),
+      limit,
+      sort,
+    };
     if (cursor) {
       queryParams.cursor = cursor;
     }
