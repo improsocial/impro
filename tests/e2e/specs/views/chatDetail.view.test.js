@@ -880,6 +880,43 @@ test.describe("Chat detail view", () => {
     ).toBeVisible({ timeout: 10000 });
   });
 
+  test("should show the info panel again after leaving and reopening the chat", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    const alice = createProfile({
+      did: "did:plc:alice1",
+      handle: "alice.bsky.social",
+      displayName: "Alice",
+    });
+    const convo = createConvo({
+      id: "convo-1",
+      otherMember: alice,
+    });
+    mockServer.addConvos([convo]);
+    mockServer.addConvoMessages("convo-1", [
+      createMessage({ id: "msg-1", text: "Hi", senderDid: alice.did }),
+    ]);
+    mockServer.setConvoMessagesTrailingCursor(true);
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/messages");
+    await page.locator("#chat-view .convo-item").first().click();
+
+    const chatDetailView = page.locator("#chat-detail-view");
+    const infoPanel = chatDetailView.locator('[data-testid="chat-info-panel"]');
+    await expect(infoPanel).toBeVisible({ timeout: 10000 });
+
+    await chatDetailView.locator('[data-testid="back-button"]').click();
+    await expect(
+      page.locator('#chat-view [data-testid="header-title"]'),
+    ).toBeVisible({ timeout: 10000 });
+
+    await page.locator("#chat-view .convo-item").first().click();
+    await expect(infoPanel).toBeVisible({ timeout: 10000 });
+  });
+
   test("should open bsky.app link from chat menu", async ({ page }) => {
     const mockServer = new MockServer();
     const alice = createProfile({

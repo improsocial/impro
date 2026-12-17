@@ -14,6 +14,7 @@ export class MockServer {
     this.bookmarks = [];
     this.convos = [];
     this.convoMessages = new Map();
+    this.convoMessagesTrailingCursor = false;
     this.convoMemberLists = new Map();
     this.convoDelays = new Map();
     this.chatLogs = [];
@@ -739,6 +740,10 @@ export class MockServer {
   // poll, simulating events arriving while a conversation is open.
   addChatLogs(logs) {
     this.chatLogs.push(...logs);
+  }
+
+  setConvoMessagesTrailingCursor(enabled) {
+    this.convoMessagesTrailingCursor = enabled;
   }
 
   addConvoMessages(convoId, messages) {
@@ -1644,6 +1649,16 @@ export class MockServer {
       const url = new URL(route.request().url());
       const convoId = url.searchParams.get("convoId");
       const messages = this.convoMessages.get(convoId) || [];
+      if (this.convoMessagesTrailingCursor) {
+        const isFirstPage = !url.searchParams.get("cursor");
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(
+            isFirstPage ? { messages, cursor: "end" } : { messages: [] },
+          ),
+        });
+      }
       return route.fulfill({
         status: 200,
         contentType: "application/json",

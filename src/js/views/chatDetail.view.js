@@ -1280,7 +1280,7 @@ export default async function chatDetailView({
             attachScrollListener(el);
           }
         })}
-        ?disabled=${!loadingEnabled}
+        ?disabled=${!loadingEnabled || !hasMore}
         lookahead="0px"
         inverted
         @load-more=${async (e) => {
