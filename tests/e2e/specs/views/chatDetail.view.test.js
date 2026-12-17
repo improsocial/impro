@@ -2047,24 +2047,27 @@ test.describe("Chat detail view", () => {
     test("should enable message pagination when the viewer is the only listed member", async ({
       page,
     }) => {
+      const messages = Array.from({ length: 25 }, (_, i) =>
+        createMessage({
+          id: `msg-${i + 1}`,
+          text: `Hello group ${i + 1}`,
+          senderDid: alice.did,
+          sentAt: `2025-01-15T12:${String(i).padStart(2, "0")}:00.000Z`,
+        }),
+      );
       const mockServer = setupGroupConvo({
         otherMembers: [],
         memberCount: 1,
-        messages: [
-          createMessage({
-            id: "msg-1",
-            text: "Hello group",
-            senderDid: alice.did,
-          }),
-        ],
+        messages,
       });
+      mockServer.setConvoMessagesTrailingCursor(true);
       await mockServer.setup(page);
 
       await login(page);
       await page.goto("/messages/group-1");
 
       const chatDetailView = page.locator("#chat-detail-view");
-      await expect(chatDetailView.locator(".message-bubble")).toHaveCount(1, {
+      await expect(chatDetailView.locator(".message-bubble")).toHaveCount(25, {
         timeout: 10000,
       });
       await expect(
