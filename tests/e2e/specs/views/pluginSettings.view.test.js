@@ -297,6 +297,38 @@ test.describe("Plugin settings view", () => {
     await expect(firstSetting).toContainText("Reloaded", { timeout: 10000 });
   });
 
+  test("re-renders the tab after the plugin is reloaded", async ({ page }) => {
+    const mockServer = new MockServer();
+    await mockServer.setup(page);
+    await login(page);
+    seedEnabled(mockServer);
+
+    await page.goto("/plugins/installed");
+    await expect(page.locator("#installed-plugins-view")).toBeVisible({
+      timeout: 10000,
+    });
+    const settingsLink = page
+      .locator(`[href="/plugin/${PLUGIN_ID}/settings"]`)
+      .first();
+    await settingsLink.click();
+    const view = page.locator("#plugin-settings-view");
+    const firstSetting = view.locator(".setting-item").first();
+    await expect(firstSetting).toContainText("Greeting", { timeout: 10000 });
+
+    mockServer.localPluginSource = getTestPluginSource().replace(
+      '.setName("Greeting")',
+      '.setName("Reloaded")',
+    );
+    await page.goBack();
+    await expect(page.locator("#installed-plugins-view")).toBeVisible({
+      timeout: 10000,
+    });
+    await page.locator('[data-testid="plugin-reload-button"]').click();
+    await settingsLink.click();
+
+    await expect(firstSetting).toContainText("Reloaded", { timeout: 10000 });
+  });
+
   test("surfaces the reason a plugin failed to load", async ({ page }) => {
     const mockServer = new MockServer();
     mockServer.localPluginSource = getFailingPluginSource();

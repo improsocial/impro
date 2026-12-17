@@ -851,6 +851,28 @@ export class PluginService extends ReactiveStore {
     this.$availableUpdates.set(next);
   }
 
+  async reloadPlugins() {
+    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const results = await Promise.allSettled(
+      installedPlugins
+        .filter((entry) => entry.enabled === true)
+        .map(async (entry) => {
+          try {
+            await this.pluginBridge.reloadPlugin(
+              entry.id,
+              entry.version,
+              entry.repo,
+            );
+          } catch (e) {
+            await this.prefManager.setPluginDisabled(entry.id);
+            throw e;
+          }
+        }),
+    );
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) throw failure.reason;
+  }
+
   async getManifest(pluginId) {
     const installedPlugin = await this.prefManager.getInstalledPlugin(pluginId);
     return this.sourceProvider
