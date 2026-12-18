@@ -308,10 +308,22 @@ export default async function listDetailView({
         ${!list
           ? html`<main>
               <div
-                class="list-detail-loading loading-block"
+                class="list-detail-header loading-block"
                 data-testid="list-detail-loading"
               >
-                <div class="loading-spinner"></div>
+                <div class="list-detail-avatar skeleton-animate"></div>
+                <div class="list-detail-header-text">
+                  <div class="list-detail-name">
+                    &#8203;<span
+                      class="detail-header-skeleton-line detail-header-skeleton-name-line skeleton-animate"
+                    ></span>
+                  </div>
+                  <div class="list-detail-creator">
+                    &#8203;<span
+                      class="detail-header-skeleton-line skeleton-line-shorter skeleton-animate"
+                    ></span>
+                  </div>
+                </div>
               </div>
             </main>`
           : html`<main>

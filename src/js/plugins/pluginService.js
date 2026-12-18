@@ -1,3 +1,4 @@
+import { setupPluginServices } from "/js/plugins/pluginServices.js";
 import { PluginBridge } from "/js/plugins/pluginBridge.js";
 import {
   showPluginModal,
@@ -238,6 +239,7 @@ export class PluginService extends ReactiveStore {
       constellation: this.constellation,
       session,
     });
+    setupPluginServices(this.pluginBridge, this.permissionsManager);
     this._setupRegistries();
     this._setupHostMethods();
     this._setupFeedFilterIntegration();
@@ -1066,11 +1068,14 @@ export class PluginService extends ReactiveStore {
         }
         return next;
       });
-      await this.pluginBridge.reloadPlugin(
-        pluginId,
-        version,
-        installedPlugin.repo,
-      );
+      const updatedPlugin = await this.prefManager.getInstalledPlugin(pluginId);
+      if (updatedPlugin?.enabled) {
+        await this.pluginBridge.reloadPlugin(
+          pluginId,
+          updatedPlugin.version,
+          updatedPlugin.repo,
+        );
+      }
       this._clearAvailableUpdate(pluginId);
       return { updated: true, version };
     }

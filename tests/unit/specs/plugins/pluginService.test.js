@@ -315,6 +315,34 @@ describe("updatePlugin", () => {
     ]);
   });
 
+  it("updates a disabled provider without loading it until enabled", async () => {
+    const { service, server, loadCalls, reloadCalls } = await makeService({
+      installedPlugins: [
+        { id: "alpha", version: "1.0.0", repo: "ow/alpha", enabled: false },
+      ],
+      liveManifests: {
+        alpha: {
+          id: "alpha",
+          name: "Alpha",
+          version: "1.1.0",
+          services: ["mute"],
+        },
+      },
+    });
+
+    await service.updatePlugin("alpha");
+    const [plugin] = storedInstalledPlugins(server);
+    assert.equal(plugin.version, "1.1.0");
+    assert.equal(plugin.enabled, false);
+    assert.deepEqual(reloadCalls, []);
+    assert.deepEqual(loadCalls, []);
+
+    await service.enablePlugin("alpha");
+    assert.deepEqual(loadCalls, [
+      { id: "alpha", version: "1.1.0", repo: "ow/alpha" },
+    ]);
+  });
+
   it("does nothing when live manifest is not newer", async () => {
     const { service, server, reloadCalls } = await makeService({
       remoteListings: [{ id: "alpha", repo: "ow/alpha" }],

@@ -178,6 +178,12 @@
   padding-right: 48px;
 }
 
+.search-recent-filter-count {
+  flex-shrink: 0;
+  color: var(--text-color-muted);
+  font-size: 14px;
+}
+
 .search-recent-remove-button {
   position: absolute;
   right: 12px;
@@ -347,4 +353,74 @@ sidebar-search {
 .sidebar-search-typeahead-row {
   padding: 10px 8px 8px;
   border-bottom: none;
+}
+
+.search-input-container.has-filters-button .search-input {
+  padding-right: 72px;
+}
+
+.search-input-container.has-filters-button .search-clear-button {
+  right: 54px;
+}
+
+.search-filters-icon-button {
+  position: absolute;
+  top: 21px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--circular-button-border-radius);
+  background: none;
+  color: var(--text-color-muted);
+  cursor: pointer;
+}
+
+.search-filters-icon-button app-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.search-filter-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.search-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.search-filter-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: 999px;
+  background: var(--text-input-background-color);
+  color: var(--text-color-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.search-filter-chip.active {
+  border-color: var(--highlight-color);
+  background: color-mix(in srgb, var(--highlight-color) 16%, transparent);
+  color: var(--highlight-color);
+}
+
+.search-filter-chip app-icon {
+  width: 14px;
+  height: 14px;
 }

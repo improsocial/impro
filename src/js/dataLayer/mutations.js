@@ -722,20 +722,21 @@ export class Mutations {
     }
   }
 
-  async addRecentSearch(q) {
+  async addRecentSearch(q, filters = {}) {
     await this.preferencesProvider.updatePreferences((preferences) =>
-      preferences.addRecentSearch(q),
+      preferences.addRecentSearch(q, filters),
     );
   }
 
-  async removeRecentSearch(q) {
+  async removeRecentSearch(q, filters) {
     const patchId = this.patchStore.addPreferencePatch({
       type: "removeRecentSearch",
       q,
+      filters,
     });
     try {
       await this.preferencesProvider.updatePreferences((preferences) =>
-        preferences.removeRecentSearch(q),
+        preferences.removeRecentSearch(q, filters),
       );
     } catch (error) {
       console.error(error);

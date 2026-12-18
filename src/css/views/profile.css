@@ -57,6 +57,23 @@
   margin-left: 4px;
 }
 
+.profile-card-skeleton-button {
+  width: 90px;
+  border-color: transparent;
+  cursor: default;
+}
+
+.profile-card-skeleton-line {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.profile-card-skeleton-name-line {
+  width: 180px;
+  height: 20px;
+  border-radius: var(--skeleton-border-radius);
+}
+
 .profile-info {
   margin-top: 10px;
 }

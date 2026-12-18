@@ -2058,18 +2058,22 @@ test.describe("Chat detail view", () => {
           }),
         ],
       });
+      mockServer.setConvoMessagesTrailingCursor(true);
       await mockServer.setup(page);
 
       await login(page);
+      const nextPageRequest = page.waitForRequest(
+        (request) =>
+          request.url().includes("chat.bsky.convo.getMessages") &&
+          new URL(request.url()).searchParams.get("cursor") === "end",
+      );
       await page.goto("/messages/group-1");
 
       const chatDetailView = page.locator("#chat-detail-view");
       await expect(chatDetailView.locator(".message-bubble")).toHaveCount(1, {
         timeout: 10000,
       });
-      await expect(
-        chatDetailView.locator("infinite-scroll-container"),
-      ).not.toHaveAttribute("disabled");
+      await nextPageRequest;
     });
 
     test("opens the reactions dialog from the pill with own reactions listed first", async ({

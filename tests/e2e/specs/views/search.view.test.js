@@ -27,6 +27,69 @@ test.describe("Search view", () => {
     ).toBeVisible();
   });
 
+  test("author pill on the initial screen is staged until a search is committed", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search");
+
+    const view = page.locator("#search-view");
+    const followingPill = view.locator(
+      '[data-testid="search-filter-following"]',
+    );
+    await expect(followingPill).toHaveAttribute("data-teststate", "inactive", {
+      timeout: 10000,
+    });
+
+    await followingPill.click();
+    await expect(followingPill).toHaveAttribute("data-teststate", "active");
+    await expect(
+      view.locator('[data-testid="search-placeholder"]'),
+    ).toBeVisible();
+    expect(new URL(page.url()).searchParams.has("following")).toBe(false);
+
+    await view.locator(".search-input").fill("coffee");
+    await view.locator(".search-input").press("Enter");
+
+    await expect(page).toHaveURL(/following=true/);
+    await expect(page).toHaveURL(/q=coffee/);
+    await expect(followingPill).toHaveAttribute("data-teststate", "active");
+    await expect(
+      view.locator('[data-testid="search-placeholder"]'),
+    ).toHaveCount(0);
+  });
+
+  test("author pills replace a specific author filter", async ({ page }) => {
+    const mockServer = new MockServer();
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search?author=alice.bsky.social&tab=top");
+
+    const view = page.locator("#search-view");
+    const followingPill = view.locator(
+      '[data-testid="search-filter-following"]',
+    );
+    await expect(followingPill).toHaveAttribute("data-teststate", "inactive", {
+      timeout: 10000,
+    });
+
+    await followingPill.click();
+    await expect(followingPill).toHaveAttribute("data-teststate", "active");
+    await expect(page).toHaveURL(/following=true/);
+    expect(new URL(page.url()).searchParams.has("author")).toBe(false);
+
+    await page.goto("/search?author=alice.bsky.social&tab=top");
+    const fromMePill = view.locator('[data-testid="search-filter-from-me"]');
+    await fromMePill.click();
+    await expect(fromMePill).toHaveAttribute("data-teststate", "active");
+    await expect(page).toHaveURL(/from=me/);
+    expect(new URL(page.url()).searchParams.has("author")).toBe(false);
+  });
+
   test("should display profile search results", async ({ page }) => {
     const mockServer = new MockServer();
     const profile1 = createProfile({
@@ -139,6 +202,65 @@ test.describe("Search view", () => {
     expect(mockServer.searchPostsEndpoints).toEqual([
       "app.bsky.feed.searchPosts",
     ]);
+  });
+
+  test("should show a loading spinner until post results arrive", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addSearchPosts([
+      createPost({
+        uri: "at://did:plc:author1/app.bsky.feed.post/post1",
+        text: "Hello world from search",
+        authorHandle: "author1.bsky.social",
+        authorDisplayName: "Author One",
+      }),
+    ]);
+    mockServer.searchDelayMs = 1000;
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search?q=hello");
+
+    const panel = page.locator("#search-view .search-post-results-top");
+    await expect(panel.locator('[data-testid="search-loading"]')).toBeVisible({
+      timeout: 10000,
+    });
+
+    await expect(panel.locator("[data-post-uri]")).toHaveCount(1, {
+      timeout: 10000,
+    });
+    await expect(panel.locator('[data-testid="search-loading"]')).toHaveCount(
+      0,
+    );
+  });
+
+  test("should show a loading spinner until profile results arrive", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addSearchProfiles([
+      createProfile({
+        did: "did:plc:profile1",
+        handle: "alice.bsky.social",
+        displayName: "Alice",
+      }),
+    ]);
+    mockServer.searchDelayMs = 1000;
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search?q=alice&tab=profiles");
+
+    const view = page.locator("#search-view");
+    await expect(view.locator('[data-testid="search-loading"]')).toBeVisible({
+      timeout: 10000,
+    });
+
+    await expect(view.locator(".profile-list-item")).toHaveCount(1, {
+      timeout: 10000,
+    });
+    await expect(view.locator('[data-testid="search-loading"]')).toHaveCount(0);
   });
 
   test("should show Top tab as active by default", async ({ page }) => {
@@ -1664,6 +1786,85 @@ test.describe("Search view", () => {
       await expect(
         view.locator(".search-post-results-top [data-post-uri]"),
       ).toHaveCount(1, { timeout: 10000 });
+    });
+
+    test("stores filters with a search and restores them from the recent row", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/search?q=kittens&following=true&media=true");
+
+      const view = page.locator("#search-view");
+      const input = view.locator(".search-input");
+      await expect(input).toHaveValue("kittens", { timeout: 10000 });
+      await input.press("Enter");
+
+      await expect
+        .poll(() => mockServer.searchHistory?.searches?.[0], {
+          timeout: 10000,
+        })
+        .toMatchObject({
+          q: "kittens",
+          filters: { following: "true", media: "true" },
+        });
+
+      await view.locator(".search-clear-button").click();
+      await expect(page).not.toHaveURL(/following=true/);
+      const row = view.locator('[data-testid="search-recent-row"]');
+      await expect(row).toHaveCount(1, { timeout: 10000 });
+      await expect(
+        row.locator('[data-testid="search-recent-filter-count"]'),
+      ).toBeVisible();
+
+      await row.locator('[data-testid="search-recent-row-button"]').click();
+
+      await expect(page).toHaveURL(/[?&]q=kittens/);
+      await expect(page).toHaveURL(/following=true/);
+      await expect(page).toHaveURL(/media=true/);
+      await expect(
+        view.locator('[data-testid="search-filter-following"]'),
+      ).toHaveAttribute("data-teststate", "active");
+    });
+
+    test("a recent search with its own author filter ignores a staged author pill", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/search?q=kittens&author=alice.bsky.social");
+
+      const view = page.locator("#search-view");
+      const input = view.locator(".search-input");
+      await expect(input).toHaveValue("kittens", { timeout: 10000 });
+      await input.press("Enter");
+
+      await expect
+        .poll(() => mockServer.searchHistory?.searches?.[0], {
+          timeout: 10000,
+        })
+        .toMatchObject({
+          q: "kittens",
+          filters: { author: "alice.bsky.social" },
+        });
+
+      await view.locator(".search-clear-button").click();
+      const row = view.locator('[data-testid="search-recent-row"]');
+      await expect(row).toHaveCount(1, { timeout: 10000 });
+
+      const fromMePill = view.locator('[data-testid="search-filter-from-me"]');
+      await fromMePill.click();
+      await expect(fromMePill).toHaveAttribute("data-teststate", "active");
+
+      await row.locator('[data-testid="search-recent-row-button"]').click();
+
+      await expect(page).toHaveURL(/author=alice\.bsky\.social/);
+      expect(new URL(page.url()).searchParams.has("from")).toBe(false);
+      await expect(fromMePill).toHaveAttribute("data-teststate", "inactive");
     });
 
     test("removing a middle entry keeps the others and does not navigate", async ({

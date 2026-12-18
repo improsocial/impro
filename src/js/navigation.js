@@ -87,11 +87,15 @@ export function linkToStarterPack(starterPack) {
 }
 
 export function linkToSearchPostsByProfile(profile) {
-  const searchString = hasValidHandle(profile)
-    ? `from:@${profile.handle} `
-    : `from:${profile.did} `;
   const query = new URLSearchParams();
-  query.set("q", searchString);
+  query.set("author", hasValidHandle(profile) ? profile.handle : profile.did);
+  query.set("tab", "top");
+  return `/search?${query.toString()}`;
+}
+
+export function linkToSearchOwnPosts() {
+  const query = new URLSearchParams();
+  query.set("from", "me");
   query.set("tab", "top");
   return `/search?${query.toString()}`;
 }

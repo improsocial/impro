@@ -113,6 +113,11 @@ function profileDescriptionTemplate({
       <div class="profile-blocked-badge" data-testid="blocked-badge">
         You are blocking this user
       </div>
+      ${authorBadgesTemplate({
+        badgeLabels: profile.badgeLabels,
+        did: profile.did,
+        pluginService,
+      })}
     </div>`;
   }
   if (isBlockedBy) {
@@ -120,6 +125,11 @@ function profileDescriptionTemplate({
       <div class="profile-blocked-badge" data-testid="blocked-by-badge">
         This user is blocking you
       </div>
+      ${authorBadgesTemplate({
+        badgeLabels: profile.badgeLabels,
+        did: profile.did,
+        pluginService,
+      })}
     </div>`;
   }
   const description = profile.description?.trim();

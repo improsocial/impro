@@ -2,6 +2,13 @@ import { unique } from "/js/utils.js";
 
 const ACTION_SCOPES = ["mute", "block", "feedFeedback", "privateData"];
 
+export function isServiceKey(key) {
+  return (
+    typeof key === "string" &&
+    /^[a-z0-9][a-z0-9._-]*\/[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*$/.test(key)
+  );
+}
+
 // Wrapper class for permissions object
 export class Permissions {
   #obj;
@@ -13,6 +20,10 @@ export class Permissions {
   static parse(raw) {
     const permissions = raw ?? {};
     const parsed = {};
+    const services = parsePatternList(permissions.services).filter(
+      isServiceKey,
+    );
+    if (services.length) parsed.services = services;
     const fetchPatterns = parsePatternList(permissions.fetch);
     if (fetchPatterns.length > 0) parsed.fetch = fetchPatterns;
     const openPatterns = parsePatternList(permissions.open);
@@ -54,6 +65,10 @@ export class Permissions {
     return `${parsedUrl.protocol}//${host}${port}/*`;
   }
 
+  get services() {
+    return this.#obj.services;
+  }
+
   get fetch() {
     return this.#obj.fetch;
   }
@@ -78,6 +93,10 @@ export class Permissions {
     return Object.values(this.#obj).every((value) =>
       Array.isArray(value) ? value.length === 0 : !value,
     );
+  }
+
+  allowsService(key) {
+    return this.services?.includes(key) ?? false;
   }
 
   allowsAction(action) {

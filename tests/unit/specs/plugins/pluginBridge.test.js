@@ -1,3 +1,5 @@
+import { Permissions } from "/js/plugins/pluginPermissions.js";
+import { setupPluginServices } from "/js/plugins/pluginServices.js";
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { effect } from "/js/signals.js";
@@ -1199,5 +1201,90 @@ describe("internals:SandboxedWorker", () => {
     worker.terminate();
     assert(!document.body.contains(frame));
     assert(terminated);
+  });
+});
+
+describe("plugin services", () => {
+  function setup() {
+    const bridge = new PluginBridge(null, { unmount() {} });
+    const caller = { pluginId: "consumer" };
+    const grant = { services: ["demo/mute"] };
+    setupPluginServices(bridge, {
+      getStoredPermissions: (id) =>
+        Permissions.parse(id === caller.pluginId ? grant : {}),
+    });
+    const { instance, worker } = makeRealInstance({
+      manifest: { services: ["mute"] },
+      onRegister: (provider, message) =>
+        bridge._handleRegistration(provider, message),
+    });
+    const register = (name = "mute", handlerId = 0) =>
+      worker.emit("message", {
+        data: { type: "register", target: "service", name, handlerId },
+      });
+    const has = () =>
+      bridge._hostCallHandlers.get("hasService")(caller, "demo/mute");
+    const call = () =>
+      bridge._hostCallHandlers.get("callService")(caller, "demo/mute", {
+        did: "did:plc:a",
+      });
+    return { bridge, instance, worker, grant, register, has, call };
+  }
+
+  it("only resolves a ready provider, forwards caller identity and returns the result", async () => {
+    const { bridge, instance, worker, register, has, call } = setup();
+    register();
+    assert.equal(has(), false);
+    bridge.$loadedPlugins.set("demo", instance);
+    assert.equal(has(), true);
+    captureConsole("warn", () => register("mute", 1));
+    const result = call();
+    const sent = worker.posted[0];
+    assert.equal(sent.handlerId, 0);
+    assert.deepEqual(sent.args, [
+      { did: "did:plc:a" },
+      { callerId: "consumer" },
+    ]);
+    worker.emit("message", {
+      data: { type: "result", callId: sent.callId, value: true },
+    });
+    assert.equal(await result, true);
+  });
+
+  it("refuses undeclared registrations and rechecks consent at invocation", () => {
+    const { bridge, instance, worker, grant, register, has, call } = setup();
+    bridge.$loadedPlugins.set("demo", instance);
+    instance.manifest.services = [];
+    captureConsole("warn", () => register());
+    assert.equal(has(), false);
+    instance.manifest.services = ["mute"];
+    register();
+    assert.equal(has(), true);
+    grant.services = ["demo/unmute"];
+    assert.equal(has(), false);
+    assert.throws(call, /unavailable/);
+    grant.services = [];
+    assert.equal(has(), false);
+    assert.throws(call, /unavailable/);
+    assert.equal(worker.posted.length, 0);
+  });
+
+  it("rejects pending calls on unload and does not carry handlers into a replacement", async () => {
+    const { bridge, instance, register, has, call } = setup();
+    bridge.$loadedPlugins.set("demo", instance);
+    register();
+    const result = call();
+    bridge.unloadPlugin("demo");
+    await assert.rejects(result, /unloaded/);
+    assert.equal(has(), false);
+    bridge.$loadedPlugins.set("demo", makeRealInstance().instance);
+    assert.equal(has(), false);
+    assert.throws(call, /unavailable/);
+  });
+
+  it("drops pending calls on timeout", async () => {
+    const { instance } = makeRealInstance();
+    await assert.rejects(instance.callWithTimeout(1, 0), /timed out/);
+    assert.equal(instance._pendingCalls.size, 0);
   });
 });

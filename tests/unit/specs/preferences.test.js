@@ -2137,6 +2137,57 @@ describe("Preferences recent searches", () => {
     assert.deepEqual(noPref.getRecentSearches(), []);
   });
 
+  it("stores active filters with a search and reads them back", () => {
+    const preferences = new Preferences([]).addRecentSearch("cats", {
+      following: "true",
+      lang: "",
+      bogus: "x",
+    });
+    const pref = Preferences.getSearchHistoryPreference(preferences.obj);
+    assert.deepEqual(pref.searches[0].filters, { following: "true" });
+    assert.deepEqual(preferences.getRecentSearches()[0].filters, {
+      following: "true",
+    });
+  });
+
+  it("omits the filters key when no filter is active", () => {
+    const preferences = new Preferences([]).addRecentSearch("cats", {});
+    const pref = Preferences.getSearchHistoryPreference(preferences.obj);
+    assert(!("filters" in pref.searches[0]));
+    assert.deepEqual(preferences.getRecentSearches()[0].filters, {});
+  });
+
+  it("keeps the same query with different filters as separate entries", () => {
+    const preferences = new Preferences([])
+      .addRecentSearch("cats")
+      .addRecentSearch("cats", { following: "true" })
+      .addRecentSearch("cats", { following: "true" });
+    assert.deepEqual(
+      preferences.getRecentSearches().map((entry) => entry.filters),
+      [{ following: "true" }, {}],
+    );
+  });
+
+  it("removes only the entry whose filters match", () => {
+    const preferences = new Preferences([])
+      .addRecentSearch("cats")
+      .addRecentSearch("cats", { following: "true" });
+    assert.deepEqual(
+      preferences
+        .removeRecentSearch("cats", { following: "true" })
+        .getRecentSearches()
+        .map((entry) => entry.filters),
+      [{}],
+    );
+    assert.deepEqual(
+      preferences
+        .removeRecentSearch("cats")
+        .getRecentSearches()
+        .map((entry) => entry.filters),
+      [{ following: "true" }],
+    );
+  });
+
   it("drops malformed entries on read", () => {
     const preferences = new Preferences(
       buildObj([
