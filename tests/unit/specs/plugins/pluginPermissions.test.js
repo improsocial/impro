@@ -60,6 +60,12 @@ describe("parsePermissions", () => {
     );
   });
 
+  it("accepts the composer action scope", () => {
+    assert.deepEqual(parsePermissions({ actions: ["composer"] }), {
+      actions: ["composer"],
+    });
+  });
+
   it("accepts the privateData action scope", () => {
     assert.deepEqual(parsePermissions({ actions: ["privateData"] }), {
       actions: ["privateData"],

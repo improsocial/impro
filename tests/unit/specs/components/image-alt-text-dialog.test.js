@@ -1,6 +1,7 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import "/js/components/image-alt-text-dialog.js";
+import { makeTestPluginService } from "../../testHelpers.js";
 
 describe("image-alt-text-dialog", () => {
   beforeEach(() => {
@@ -227,60 +228,36 @@ describe("image-alt-text-dialog", () => {
     });
   });
 
-  describe("ImageAltTextDialog - generate button", () => {
-    it("hides generate button when onGenerateAltText is not set", () => {
+  describe("ImageAltTextDialog - plugin actions", () => {
+    it("renders no plugin slot without an image id", () => {
       const element = document.createElement("image-alt-text-dialog");
+      element.pluginService = makeTestPluginService();
       connectElement(element);
-      assert.equal(
-        element.querySelector('[data-testid="alt-text-generate"]'),
-        null,
-      );
+      assert.equal(element.querySelector("plugin-slot"), null);
     });
 
-    it("renders generate button and updates value when clicked", async () => {
+    it("renders the actions slot with the image id as context", () => {
       const element = document.createElement("image-alt-text-dialog");
-      element.onGenerateAltText = async () => "Generated alt description";
+      element.pluginService = makeTestPluginService();
+      element.imageId = "img-1";
       connectElement(element);
-      const generateButton = element.querySelector(
-        '[data-testid="alt-text-generate"]',
+      const slot = element.querySelector(
+        ".image-alt-text-dialog-footer-buttons plugin-slot",
       );
-      assert(generateButton !== null);
-      generateButton.click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      assert.equal(element.value, "Generated alt description");
+      assert.equal(slot.getAttribute("name"), "image-alt-text-dialog:actions");
+      assert.equal(slot.getAttribute("context-image-id"), "img-1");
     });
 
-    it("does not overwrite user edits made while generate is in flight", async () => {
-      let resolveGenerate;
+    it("dispatches alt-text-input when the user types", () => {
       const element = document.createElement("image-alt-text-dialog");
-      element.onGenerateAltText = () =>
-        new Promise((resolve) => {
-          resolveGenerate = resolve;
-        });
       connectElement(element);
-      element.querySelector('[data-testid="alt-text-generate"]').click();
+      let inputCount = 0;
+      element.addEventListener("alt-text-input", () => inputCount++);
       const textarea = element.querySelector(".image-alt-text-dialog-textarea");
       textarea.value = "User typed alt";
       textarea.dispatchEvent(new window.Event("input", { bubbles: true }));
-      resolveGenerate("Late generated alt");
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      assert.equal(element.value, "User typed alt");
-    });
-
-    it("does not update value if disconnected while generate is in flight", async () => {
-      let resolveGenerate;
-      const element = document.createElement("image-alt-text-dialog");
-      element.value = "Original alt";
-      element.onGenerateAltText = () =>
-        new Promise((resolve) => {
-          resolveGenerate = resolve;
-        });
-      connectElement(element);
-      element.querySelector('[data-testid="alt-text-generate"]').click();
-      element.remove();
-      resolveGenerate("Late generated alt");
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      assert.equal(element.value, "Original alt");
+      element.value = "Set programmatically";
+      assert.equal(inputCount, 1);
     });
   });
 });

@@ -132,6 +132,11 @@ export function makeTestPluginService(overrides = {}) {
     getPreviewPlugins: () => [],
     getPostContextMenuItems: async () => [],
     getProfileContextMenuItems: async () => [],
+    $composerPostingDisabled: new Signal.State(false),
+    attachComposer: () => {},
+    detachComposer: () => {},
+    hasComposerImageListeners: () => false,
+    getComposerImageAltText: async () => null,
     ...overrides,
   };
 }

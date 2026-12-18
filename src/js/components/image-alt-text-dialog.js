@@ -5,11 +5,10 @@ import { scrollLocks } from "/js/scrollLocks.js";
 import { closeWithAnimation, resetScrollOnBlur } from "/js/dialogHelpers.js";
 import { enableDragToDismiss } from "/js/dragHelpers.js";
 import "/js/components/app-icon.js";
+import "/js/components/plugin-slot.js";
 
 class ImageAltTextDialog extends Component {
   static tagName = "image-alt-text-dialog";
-
-  #editRevision = 0;
 
   connectedCallback() {
     if (this.initialized) {
@@ -17,8 +16,6 @@ class ImageAltTextDialog extends Component {
     }
     this.setAttribute("data-dialog-wrapper", "");
     this.scrollLock = null;
-    this._generating = false;
-    this._userEdited = false;
     this.innerHTML = "";
     this.render();
     this.initialized = true;
@@ -98,10 +95,9 @@ class ImageAltTextDialog extends Component {
                 placeholder=${this.placeholder}
                 .value=${this.value}
                 @input=${(e) => {
-                  this._userEdited = true;
-                  this.#editRevision++;
                   this.value = e.target.value;
                   this.render();
+                  this.dispatchEvent(new CustomEvent("alt-text-input"));
                 }}
                 maxlength="2000"
               ></textarea>
@@ -124,21 +120,18 @@ class ImageAltTextDialog extends Component {
               </div>
             </div>
             <div class="image-alt-text-dialog-footer-buttons">
-              ${this.onGenerateAltText
-                ? html`<button
-                    class="rounded-button rounded-button-secondary"
-                    data-testid="alt-text-generate"
-                    @click=${() => this._handleGenerate()}
-                    .disabled=${this._generating}
-                  >
-                    ${this._generating ? "Generating…" : "Generate"}
-                  </button>`
+              ${this.pluginService && this.imageId
+                ? html`<plugin-slot
+                    name="image-alt-text-dialog:actions"
+                    context-image-id=${this.imageId}
+                    .pluginService=${this.pluginService}
+                  ></plugin-slot>`
                 : ""}
               <button
                 class="rounded-button rounded-button-primary"
                 data-testid="alt-text-save"
                 @click=${() => this.save()}
-                .disabled=${isAboveCharLimit || this._generating}
+                .disabled=${isAboveCharLimit}
               >
                 Save
               </button>
@@ -173,28 +166,6 @@ class ImageAltTextDialog extends Component {
 
   close() {
     return closeWithAnimation(this.querySelector(".image-alt-text-dialog"));
-  }
-
-  async _handleGenerate() {
-    if (!this.onGenerateAltText || this._generating) return;
-    const editRevision = this.#editRevision;
-    this._generating = true;
-    this.render();
-    try {
-      const generated = await this.onGenerateAltText();
-      if (
-        this.isConnected &&
-        this.#editRevision === editRevision &&
-        typeof generated === "string" &&
-        generated.trim()
-      ) {
-        this._userEdited = true;
-        this.value = generated.trim();
-      }
-    } finally {
-      this._generating = false;
-      this.render();
-    }
   }
 
   save() {

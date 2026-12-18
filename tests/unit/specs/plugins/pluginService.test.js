@@ -2878,99 +2878,153 @@ describe("getPostComposerInit", () => {
   });
 });
 
-describe("getComposerImageAltText", () => {
-  async function makeLoadedService() {
-    const { service } = await makeService();
-    service._completeInitialLoad();
+describe("composer wiring", () => {
+  const imageContext = { imageId: "img-1", dataUrl: "data:image/jpeg;base64," };
+
+  async function makeComposerService(pluginPermissions) {
+    const { provider } = await makeTestPluginPreferencesProvider({
+      installedPlugins: Object.entries(pluginPermissions).map(
+        ([id, permissions]) => ({
+          id,
+          version: "1.0.0",
+          enabled: true,
+          permissions,
+        }),
+      ),
+    });
+    const service = await makeServiceWithRealBridge({ provider });
+    await provider.requirePreferences();
     return service;
   }
 
-  function addListener(service, event, pluginId, handler) {
-    let listeners = service.registries.eventListeners.get(event);
-    if (!listeners) {
-      listeners = new Map();
-      service.registries.eventListeners.set(event, listeners);
-    }
-    listeners.set(pluginId, handler);
+  function addImageListener(service, pluginId, handler) {
+    service.pluginBridge._registrationTargets.get("eventListener")(
+      { pluginId, call: (handlerId, ...args) => handler(...args) },
+      { event: "post-composer-image-added", handlerId: 1 },
+    );
   }
 
-  it("returns null when no listeners are registered", async () => {
-    const service = await makeLoadedService();
-    const result = await service.getComposerImageAltText(
-      "post-composer-image-added",
-      { imageId: "1", dataUrl: "data:image/jpeg;base64,abc" },
-    );
-    assert.equal(result, null);
-  });
+  function getHandler(service, name) {
+    return service.pluginBridge._hostCallHandlers.get(name);
+  }
 
-  it("returns trimmed altText from post-composer-image-added listener", async () => {
-    const service = await makeLoadedService();
-    addListener(service, "post-composer-image-added", "alpha", async () => ({
-      altText: "  A small orange cat on a windowsill  ",
-    }));
-    const result = await service.getComposerImageAltText(
-      "post-composer-image-added",
-      { imageId: "1", dataUrl: "data:image/jpeg;base64,abc" },
-    );
-    assert.deepEqual(result, { altText: "A small orange cat on a windowsill" });
-  });
+  function makeComposer() {
+    const calls = [];
+    return {
+      calls,
+      getPluginImage: async (imageId) => ({ imageId, revision: 2 }),
+      setImageAltText: (...args) => {
+        calls.push(["setImageAltText", ...args]);
+        return true;
+      },
+      setAltTextInput: (...args) => {
+        calls.push(["setAltTextInput", ...args]);
+        return true;
+      },
+    };
+  }
 
-  it("falls back to post-composer-image-added on regenerate if no explicit listener", async () => {
-    const service = await makeLoadedService();
-    addListener(service, "post-composer-image-added", "alpha", async (ctx) => ({
-      altText: `From ${ctx.reason}`,
-    }));
-    const fallbackResult = await service.getComposerImageAltText(
-      "post-composer-image-alt-request",
-      { reason: "regenerate" },
-    );
-    assert.deepEqual(fallbackResult, { altText: "From regenerate" });
-
-    addListener(
-      service,
-      "post-composer-image-alt-request",
-      "beta",
-      async () => ({ altText: "Explicit regenerate" }),
-    );
-    const explicitResult = await service.getComposerImageAltText(
-      "post-composer-image-alt-request",
-      { reason: "regenerate" },
-    );
-    assert.deepEqual(explicitResult, { altText: "Explicit regenerate" });
-  });
-
-  it("clamps altText to 2000 characters", async () => {
-    const service = await makeLoadedService();
-    addListener(service, "post-composer-image-added", "alpha", async () => ({
-      altText: "x".repeat(2500),
-    }));
-    const result = await service.getComposerImageAltText(
-      "post-composer-image-added",
-      { imageId: "1" },
-    );
-    assert.equal(result.altText.length, 2000);
-  });
-
-  it("ignores listeners that throw and falls through to next plugin", async () => {
-    const service = await makeLoadedService();
-    addListener(service, "post-composer-image-added", "alpha", async () => {
-      throw new Error("boom");
+  it("dispatches post-composer-image-added only to plugins with the composer scope", async () => {
+    const service = await makeComposerService({
+      scoped: { actions: ["composer"] },
+      unscoped: { actions: ["mute"] },
     });
-    addListener(service, "post-composer-image-added", "beta", async () => ({
-      altText: "Fallback alt",
-    }));
-    const originalError = console.error;
-    console.error = () => {};
-    let result;
-    try {
-      result = await service.getComposerImageAltText(
-        "post-composer-image-added",
-        { imageId: "1" },
+    const received = [];
+    addImageListener(service, "unscoped", async (context) => {
+      received.push(["unscoped", context]);
+      return { altText: "From unscoped" };
+    });
+    assert.equal(service.hasComposerImageListeners(), false);
+    addImageListener(service, "scoped", async (context) => {
+      received.push(["scoped", context]);
+      return { altText: "From scoped" };
+    });
+    assert.equal(service.hasComposerImageListeners(), true);
+    assert.equal(
+      await service.getComposerImageAltText(imageContext),
+      "From scoped",
+    );
+    assert.deepEqual(received, [["scoped", imageContext]]);
+  });
+
+  it("composer host methods require the composer action permission", async () => {
+    const service = await makeComposerService({ alpha: { actions: ["mute"] } });
+    const composer = makeComposer();
+    service.attachComposer(composer);
+    const plugin = { pluginId: "alpha", disposers: [] };
+    const payload = { imageId: "img-1", text: "A cat", revision: null };
+    for (const name of [
+      "getComposerImage",
+      "setComposerImageAltText",
+      "setComposerAltTextInput",
+    ]) {
+      assert.throws(
+        () => getHandler(service, name)(plugin, payload),
+        /"composer" action permission/,
       );
-    } finally {
-      console.error = originalError;
     }
-    assert.deepEqual(result, { altText: "Fallback alt" });
+    assert.throws(
+      () =>
+        getHandler(service, "setComposerPostingDisabled")(plugin, {
+          disabled: true,
+        }),
+      /"composer" action permission/,
+    );
+    assert.deepEqual(composer.calls, []);
+    assert.equal(service.$composerPostingDisabled.get(), false);
+  });
+
+  it("composer host methods reach the attached composer with normalized text", async () => {
+    const service = await makeComposerService({
+      alpha: { actions: ["composer"] },
+    });
+    const composer = makeComposer();
+    service.attachComposer(composer);
+    const plugin = { pluginId: "alpha", disposers: [] };
+    assert.deepEqual(
+      await getHandler(service, "getComposerImage")(plugin, {
+        imageId: "img-1",
+      }),
+      { imageId: "img-1", revision: 2 },
+    );
+    assert.equal(
+      getHandler(service, "setComposerImageAltText")(plugin, {
+        imageId: "img-1",
+        text: "  A cat  ",
+        revision: 2,
+      }),
+      true,
+    );
+    assert.equal(
+      getHandler(service, "setComposerAltTextInput")(plugin, {
+        imageId: "img-1",
+        text: "x".repeat(2500),
+        revision: null,
+      }),
+      true,
+    );
+    assert.deepEqual(composer.calls, [
+      ["setImageAltText", "img-1", "A cat", 2],
+      ["setAltTextInput", "img-1", "x".repeat(2000), null],
+    ]);
+  });
+
+  it("clears a plugin's posting-disabled flag when the plugin unloads", async () => {
+    const service = await makeComposerService({
+      alpha: { actions: ["composer"] },
+    });
+    service.attachComposer(makeComposer());
+    const plugin = { pluginId: "alpha", disposers: [] };
+    const setPostingDisabled = getHandler(
+      service,
+      "setComposerPostingDisabled",
+    );
+    setPostingDisabled(plugin, { disabled: true });
+    setPostingDisabled(plugin, { disabled: true });
+    assert.equal(service.$composerPostingDisabled.get(), true);
+    assert.equal(plugin.disposers.length, 1);
+    plugin.disposers.forEach((dispose) => dispose());
+    assert.equal(service.$composerPostingDisabled.get(), false);
   });
 });
 

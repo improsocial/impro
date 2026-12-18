@@ -118,6 +118,8 @@ const ACTION_LABELS = {
     'Send feed feedback (e.g. "show fewer/more like this") on your behalf',
   privateData:
     "Read private data from your account (mutes, blocks, bookmarks, notifications, preferences) via authenticated requests",
+  composer:
+    "Read and edit your posts in the composer (text, images and alt text)",
 };
 
 function permissionsSectionTemplate({ title, items = [] }) {

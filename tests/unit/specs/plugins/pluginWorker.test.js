@@ -644,6 +644,35 @@ describe("hostCall round-trip", () => {
     assert.deepEqual(lastMessage().args[0], { postUri, feedUri });
   });
 
+  it("app.composer methods post hostCalls with the image id, text and revision", async () => {
+    clearMessages();
+    const plugin = new Plugin();
+
+    plugin.app.composer.getImage("img-1");
+    assert.deepEqual(lastMessage().method, "getComposerImage");
+    assert.deepEqual(lastMessage().args[0], { imageId: "img-1" });
+
+    plugin.app.composer.setImageAltText("img-1", "A cat", { revision: 3 });
+    assert.deepEqual(lastMessage().method, "setComposerImageAltText");
+    assert.deepEqual(lastMessage().args[0], {
+      imageId: "img-1",
+      text: "A cat",
+      revision: 3,
+    });
+
+    plugin.app.composer.setAltTextInput("img-1", "A dog");
+    assert.deepEqual(lastMessage().method, "setComposerAltTextInput");
+    assert.deepEqual(lastMessage().args[0], {
+      imageId: "img-1",
+      text: "A dog",
+      revision: null,
+    });
+
+    plugin.app.composer.setPostingDisabled(true);
+    assert.deepEqual(lastMessage().method, "setComposerPostingDisabled");
+    assert.deepEqual(lastMessage().args[0], { disabled: true });
+  });
+
   it("app.data.getPost posts a hostCall and resolves with the host result", async () => {
     clearMessages();
     const plugin = new Plugin();
@@ -974,36 +1003,29 @@ describe("app.on event listeners", () => {
     assert.deepEqual(result.value, null);
   });
 
-  it("serializes ComposerImage#setAltText for post-composer-image-added and post-composer-image-alt-request", async () => {
-    for (const eventName of [
-      "post-composer-image-added",
-      "post-composer-image-alt-request",
-    ]) {
-      clearMessages();
-      const plugin = new Plugin();
-      plugin.app.on(eventName, async (image, context) => {
-        image.setAltText(`Alt for ${context.imageId}`);
-      });
-      const register = postedMessages.find(
-        (message) =>
-          message.type === "register" &&
-          message.target === "eventListener" &&
-          message.event === eventName,
-      );
-      assert(register, `expected register message for ${eventName}`);
+  it("serializes ComposerImage#setAltText for post-composer-image-added", async () => {
+    clearMessages();
+    const plugin = new Plugin();
+    plugin.app.on("post-composer-image-added", async (image, context) => {
+      image.setAltText(`Alt for ${context.imageId}`);
+    });
+    const register = postedMessages.find(
+      (message) =>
+        message.type === "register" &&
+        message.target === "eventListener" &&
+        message.event === "post-composer-image-added",
+    );
+    assert(register);
 
-      clearMessages();
-      await dispatch({
-        type: "call",
-        handlerId: register.handlerId,
-        callId: 1,
-        args: [{ imageId: "img-1", dataUrl: "data:image/jpeg;base64,abc" }],
-      });
-      const result = postedMessages.find(
-        (message) => message.type === "result",
-      );
-      assert.deepEqual(result.value, { altText: "Alt for img-1" });
-    }
+    clearMessages();
+    await dispatch({
+      type: "call",
+      handlerId: register.handlerId,
+      callId: 1,
+      args: [{ imageId: "img-1", dataUrl: "data:image/jpeg;base64,abc" }],
+    });
+    const result = postedMessages.find((message) => message.type === "result");
+    assert.deepEqual(result.value, { altText: "Alt for img-1" });
   });
 });
 

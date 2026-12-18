@@ -50,16 +50,18 @@
  *   height: number | null,
  *   alt: string,
  *   postText: string,
- *   reason: "added" | "regenerate",
- * }} PostComposerImageContext
- *   Resized image data and metadata passed to `post-composer-image-added`
- *   and `post-composer-image-alt-request` listeners.
+ *   revision: number,
+ * }} ComposerImageInfo
+ *   An image attached in the post composer: a resized copy of it (768px
+ *   max) as a data URL, its saved alt text, the text of the post it is
+ *   attached to, and its current revision (see {@link ComposerActions}).
+ * @typedef {ComposerImageInfo} PostComposerImageContext
+ *   The attached image, passed to `post-composer-image-added` listeners.
  * @typedef {{
  *   "post-context-menu": (menu: Menu, post: PostView, meta?: PostContextMenuMeta) => void,
  *   "profile-context-menu": (menu: Menu, profile: ProfileView) => void,
  *   "post-composer-open": (composer: Composer, context: PostComposerContext) => void,
  *   "post-composer-image-added": (image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>,
- *   "post-composer-image-alt-request": (image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>,
  * }} PluginEventMap
  *   The events {@link Plugin.on} accepts, and the listener each one takes.
  * @typedef {VirtualEl | null | undefined} RenderResult
@@ -143,8 +145,7 @@ async function dispatchEvent(event, args) {
       await invokeListeners(listeners, event, [composer, ...args]);
       return composer._serialize();
     }
-    case "post-composer-image-added":
-    case "post-composer-image-alt-request": {
+    case "post-composer-image-added": {
       const image = new ComposerImage();
       await invokeListeners(listeners, event, [image, ...args]);
       return image._serialize();
@@ -322,14 +323,17 @@ export class Composer {
 }
 
 /**
- * Builder passed as the first argument to `post-composer-image-added` and
- * `post-composer-image-alt-request` event listeners.
+ * Builder passed as the first argument to `post-composer-image-added` event
+ * listeners. The host reads it once every listener has returned, so calls
+ * made after that are ignored.
  */
 export class ComposerImage {
   /** @type {string | null} */
   #altText = null;
   /**
-   * Set the alt text for this image (capped to 2000 characters by the host).
+   * Set the alt text for this image (trimmed and capped to 2000 characters
+   * by the host). Applied only if the image's alt text is still empty and
+   * the user has not edited it.
    * @param {string} altText
    * @returns {this}
    */
@@ -340,6 +344,90 @@ export class ComposerImage {
   /** @internal */
   _serialize() {
     return { altText: this.#altText };
+  }
+}
+
+/**
+ * Actions on the open post composer. Reached via {@link App.composer} on the
+ * plugin's {@link App} instance. Every method requires the `"composer"`
+ * scope in the plugin manifest's `permissions.actions`.
+ *
+ * Each image has a revision counter that goes up when the user types in the
+ * alt-text dialog, when alt text is saved, and on any plugin write. Passing
+ * the `revision` an image was read at to a setter makes the write apply only
+ * if the counter still matches, so a slow result cannot overwrite text the
+ * user changed in the meantime. Without it the write always applies.
+ *
+ * To offer an action from the alt-text dialog, register the
+ * `image-alt-text-dialog:actions` slot with {@link Plugin.registerSlot}. It
+ * is mounted next to Save for images (not GIFs or video) and its context
+ * carries the `imageId`.
+ */
+export class ComposerActions {
+  /**
+   * Read an image attached in the open composer. Resolves to `null` if
+   * there is no matching image, including when the composer is closed.
+   * @param {string} imageId
+   * @returns {Promise<ComposerImageInfo | null>}
+   */
+  getImage(imageId) {
+    return /** @type {Promise<ComposerImageInfo | null>} */ (
+      hostCall("getComposerImage", { imageId })
+    );
+  }
+  /**
+   * Write an image's saved alt text (trimmed and capped to 2000 characters
+   * by the host). If the image's alt-text dialog is open its textarea is
+   * updated too. Use for background work; a button in the dialog should use
+   * {@link ComposerActions.setAltTextInput}. Resolves to whether the write
+   * was applied: `false` if there is no matching image or `revision` is
+   * stale.
+   * @param {string} imageId
+   * @param {string} text
+   * @param {{ revision?: number | null }} [options]
+   * @returns {Promise<boolean>}
+   */
+  setImageAltText(imageId, text, { revision = null } = {}) {
+    return /** @type {Promise<boolean>} */ (
+      hostCall("setComposerImageAltText", {
+        imageId,
+        text: String(text),
+        revision,
+      })
+    );
+  }
+  /**
+   * Write the textarea of an image's open alt-text dialog (trimmed and
+   * capped to 2000 characters by the host). Nothing is saved until the user
+   * presses Save. Resolves to whether the write was applied: `false` if that
+   * image's dialog is not open or `revision` is stale.
+   * @param {string} imageId
+   * @param {string} text
+   * @param {{ revision?: number | null }} [options]
+   * @returns {Promise<boolean>}
+   */
+  setAltTextInput(imageId, text, { revision = null } = {}) {
+    return /** @type {Promise<boolean>} */ (
+      hostCall("setComposerAltTextInput", {
+        imageId,
+        text: String(text),
+        revision,
+      })
+    );
+  }
+  /**
+   * Disable or re-enable the composer's Post button for this plugin, for
+   * work that outlives an event listener (the host already disables Post
+   * while `post-composer-image-added` listeners run). Post stays disabled
+   * while any plugin has the flag on. The flag is cleared when the plugin
+   * unloads and when the composer closes.
+   * @param {boolean} disabled
+   * @returns {Promise<void>}
+   */
+  setPostingDisabled(disabled) {
+    return /** @type {Promise<void>} */ (
+      hostCall("setComposerPostingDisabled", { disabled: Boolean(disabled) })
+    );
   }
 }
 
@@ -560,6 +648,8 @@ export class App {
     this.data = new PluginData();
     /** Host-mediated binary storage — see {@link BinaryCache}. */
     this.binaryCache = new BinaryCache();
+    /** Post composer actions — see {@link ComposerActions}. */
+    this.composer = new ComposerActions();
   }
   /**
    * Register an event listener. Supported events:
@@ -571,9 +661,10 @@ export class App {
    * - `"post-composer-open"` — `(composer: Composer, context: { kind, replyTo, replyRoot, quotedPost }) => void`,
    *   called when the post composer opens; use `composer` to seed text.
    * - `"post-composer-image-added"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
-   *   called when an image is attached in the post composer; use `image.setAltText(...)` to populate alt text.
-   * - `"post-composer-image-alt-request"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
-   *   called when the user requests alt text generation in the alt text dialog.
+   *   called once for each image attached in the post composer; use `image.setAltText(...)` to fill in its alt text.
+   *   Requires the `"composer"` scope in `permissions.actions`. Until every listener has returned, the image shows
+   *   a working indicator and Post is disabled; to avoid that, return without awaiting and write the result later
+   *   with {@link ComposerActions.setImageAltText}, passing `context.revision`.
    *
    * The `listener` signature varies per event — see {@link PluginEventMap}.
    * @template {keyof PluginEventMap} K

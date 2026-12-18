@@ -22,6 +22,7 @@ import {
 import { PluginPreferencesManager } from "/js/plugins/pluginPreferencesManager.js";
 import { PluginRichTextDispatcher } from "/js/plugins/pluginRichTextDispatcher.js";
 import { PluginSlotDispatcher } from "/js/plugins/pluginSlotDispatcher.js";
+import { PluginComposerDispatcher } from "/js/plugins/pluginComposerDispatcher.js";
 import { SourceProvider } from "/js/plugins/sourceProvider.js";
 import { TangledResolver } from "/js/tangled.js";
 import { PluginStylesLoader } from "/js/plugins/pluginStylesLoader.js";
@@ -197,6 +198,10 @@ export class PluginService extends ReactiveStore {
     this.richTextDispatcher = new PluginRichTextDispatcher({
       getRenderer: (pluginId) => this.getRenderer(pluginId),
     });
+    this.composerDispatcher = new PluginComposerDispatcher({
+      getImageAddedListeners: () => this._getComposerImageAddedListeners(),
+    });
+    this._composerCleanupPlugins = new WeakSet();
     this.localPluginsEnabled = isDev();
     this.remoteRegistry = new RemotePluginRegistry(PLUGIN_REGISTRY_URL);
     this.localRegistry = this.localPluginsEnabled
@@ -665,6 +670,47 @@ export class PluginService extends ReactiveStore {
           feedUri,
           feedContext,
           feedProxyUrl,
+        );
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "getComposerImage",
+      (plugin, { imageId }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        return this.composerDispatcher.getImage(imageId);
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "setComposerImageAltText",
+      (plugin, { imageId, text, revision }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        return this.composerDispatcher.setImageAltText(imageId, text, revision);
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "setComposerAltTextInput",
+      (plugin, { imageId, text, revision }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        return this.composerDispatcher.setAltTextInput(imageId, text, revision);
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "setComposerPostingDisabled",
+      (plugin, { disabled }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        if (!this._composerCleanupPlugins.has(plugin)) {
+          this._composerCleanupPlugins.add(plugin);
+          plugin.disposers.push(() =>
+            this.composerDispatcher.clearPostingDisabled(plugin.pluginId),
+          );
+        }
+        this.composerDispatcher.setPostingDisabled(
+          plugin.pluginId,
+          disabled === true,
         );
       },
     );
@@ -1239,42 +1285,36 @@ export class PluginService extends ReactiveStore {
     return { text, cursor };
   }
 
-  hasComposerImageListeners(event = "post-composer-image-added") {
-    return Boolean(this.registries.eventListeners.get(event)?.size);
-  }
-
-  hasAnyComposerImageAltListeners() {
-    return (
-      this.hasComposerImageListeners("post-composer-image-alt-request") ||
-      this.hasComposerImageListeners("post-composer-image-added")
+  _getComposerImageAddedListeners() {
+    const listeners = this.registries.eventListeners.get(
+      "post-composer-image-added",
+    );
+    if (!listeners) return [];
+    return [...listeners].filter(([pluginId]) =>
+      this.permissionsManager
+        .getPermissionsForPlugin(pluginId)
+        .allowsAction("composer"),
     );
   }
 
-  async getComposerImageAltText(event, context) {
-    await this._waitForInitialPluginLoad();
-    let listeners = this.registries.eventListeners.get(event);
-    if (
-      (!listeners || listeners.size === 0) &&
-      event === "post-composer-image-alt-request"
-    ) {
-      listeners = this.registries.eventListeners.get(
-        "post-composer-image-added",
-      );
-    }
-    if (!listeners || listeners.size === 0) return null;
-    for (const [pluginId, handler] of listeners) {
-      try {
-        const result = await handler(context);
-        const altText =
-          typeof result?.altText === "string" ? result.altText.trim() : "";
-        if (altText) {
-          return { altText: altText.slice(0, 2000) };
-        }
-      } catch (error) {
-        console.error(`Plugin ${pluginId} ${event} handler failed:`, error);
-      }
-    }
-    return null;
+  get $composerPostingDisabled() {
+    return this.composerDispatcher.$postingDisabled;
+  }
+
+  attachComposer(composer) {
+    this.composerDispatcher.attach(composer);
+  }
+
+  detachComposer(composer) {
+    this.composerDispatcher.detach(composer);
+  }
+
+  hasComposerImageListeners() {
+    return this.composerDispatcher.hasImageAddedListeners();
+  }
+
+  getComposerImageAltText(context) {
+    return this.composerDispatcher.runImageAdded(context);
   }
 
   async _collectContextMenuItems(event, target, meta = null) {

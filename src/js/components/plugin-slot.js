@@ -79,7 +79,13 @@ class PluginSlot extends Component {
   }
 
   static get observedAttributes() {
-    return ["name", "context-uri", "context-did", "context-feed-uri"];
+    return [
+      "name",
+      "context-uri",
+      "context-did",
+      "context-feed-uri",
+      "context-image-id",
+    ];
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
