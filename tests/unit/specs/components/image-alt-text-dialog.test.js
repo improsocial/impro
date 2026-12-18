@@ -249,5 +249,38 @@ describe("image-alt-text-dialog", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       assert.equal(element.value, "Generated alt description");
     });
+
+    it("does not overwrite user edits made while generate is in flight", async () => {
+      let resolveGenerate;
+      const element = document.createElement("image-alt-text-dialog");
+      element.onGenerateAltText = () =>
+        new Promise((resolve) => {
+          resolveGenerate = resolve;
+        });
+      connectElement(element);
+      element.querySelector('[data-testid="alt-text-generate"]').click();
+      const textarea = element.querySelector(".image-alt-text-dialog-textarea");
+      textarea.value = "User typed alt";
+      textarea.dispatchEvent(new window.Event("input", { bubbles: true }));
+      resolveGenerate("Late generated alt");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(element.value, "User typed alt");
+    });
+
+    it("does not update value if disconnected while generate is in flight", async () => {
+      let resolveGenerate;
+      const element = document.createElement("image-alt-text-dialog");
+      element.value = "Original alt";
+      element.onGenerateAltText = () =>
+        new Promise((resolve) => {
+          resolveGenerate = resolve;
+        });
+      connectElement(element);
+      element.querySelector('[data-testid="alt-text-generate"]').click();
+      element.remove();
+      resolveGenerate("Late generated alt");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(element.value, "Original alt");
+    });
   });
 });

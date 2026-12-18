@@ -664,6 +664,8 @@ function composerPostTemplate({
 class PostComposer extends Component {
   static tagName = "post-composer";
 
+  #imageAltRequests = new Map();
+
   connectedCallback() {
     if (this.initialized) {
       return;
@@ -1565,22 +1567,29 @@ class PostComposer extends Component {
     }
   }
 
-  async _generateImageAltText(
-    postId,
-    imageId,
-    { reason = "added", overwrite = false } = {},
-  ) {
+  async _generateImageAltText(postId, imageId, { reason = "added" } = {}) {
     if (!this.pluginService) return null;
     const postState = this._getPost(postId);
     const image = postState?.images.find((img) => img.id === imageId);
     if (!image) return null;
+    const request = Symbol();
+    const manual = reason === "regenerate";
+    this.#imageAltRequests.set(imageId, request);
+    const currentImage = () =>
+      this.#imageAltRequests.get(imageId) === request
+        ? this._getPost(postId)?.images.find((img) => img.id === imageId)
+        : null;
+    const canApplyAutomatic = (target) =>
+      target && !target.altUserEdited && !target.alt.trim();
+
     this._patchImage(postId, imageId, { altGenerating: true });
     try {
       const payload = await this._prepareImagePayload(image.dataUrl);
-      const eventName =
-        reason === "regenerate"
-          ? "post-composer-image-alt-request"
-          : "post-composer-image-added";
+      const target = currentImage();
+      if (!target || (!manual && !canApplyAutomatic(target))) return null;
+      const eventName = manual
+        ? "post-composer-image-alt-request"
+        : "post-composer-image-added";
       const result = await this.pluginService.getComposerImageAltText(
         eventName,
         {
@@ -1595,29 +1604,34 @@ class PostComposer extends Component {
         },
       );
       const altText = result?.altText?.trim() || "";
-      if (!altText) return null;
-      const latestPost = this._getPost(postId);
-      const latestImage = latestPost?.images.find((img) => img.id === imageId);
-      if (!latestImage) return null;
-      if (
-        overwrite ||
-        (!latestImage.altUserEdited && !latestImage.alt.trim())
-      ) {
-        this._patchImage(postId, imageId, { alt: altText });
-        this._isDirty = true;
-        const openDialog = document.querySelector(
-          `image-alt-text-dialog[data-image-key="${postId}:${imageId}"]`,
-        );
-        if (openDialog && !openDialog._userEdited) {
-          openDialog.value = altText;
-        }
+      const latestImage = currentImage();
+      if (!altText || !latestImage) return null;
+
+      // A manual result belongs to the dialog until the user saves it.
+      if (manual) {
+        return latestImage.alt === image.alt &&
+          latestImage.altUserEdited === image.altUserEdited
+          ? altText
+          : null;
       }
+      if (!canApplyAutomatic(latestImage)) return null;
+
+      const openDialog = document.querySelector(
+        `image-alt-text-dialog[data-image-key="${postId}:${imageId}"]`,
+      );
+      if (openDialog?._userEdited) return null;
+      this._patchImage(postId, imageId, { alt: altText });
+      this._isDirty = true;
+      if (openDialog) openDialog.value = altText;
       return altText;
     } catch (error) {
       console.error("Failed to generate alt text via plugin", error);
       return null;
     } finally {
-      this._patchImage(postId, imageId, { altGenerating: false });
+      if (this.#imageAltRequests.get(imageId) === request) {
+        this.#imageAltRequests.delete(imageId);
+        this._patchImage(postId, imageId, { altGenerating: false });
+      }
     }
   }
 
@@ -1645,7 +1659,6 @@ class PostComposer extends Component {
         ? () =>
             this._generateImageAltText(postId, imageId, {
               reason: "regenerate",
-              overwrite: true,
             })
         : null,
       onSave: (altText) => {

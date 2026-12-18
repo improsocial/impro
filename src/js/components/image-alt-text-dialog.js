@@ -9,6 +9,8 @@ import "/js/components/app-icon.js";
 class ImageAltTextDialog extends Component {
   static tagName = "image-alt-text-dialog";
 
+  #editRevision = 0;
+
   connectedCallback() {
     if (this.initialized) {
       return;
@@ -97,6 +99,7 @@ class ImageAltTextDialog extends Component {
                 .value=${this.value}
                 @input=${(e) => {
                   this._userEdited = true;
+                  this.#editRevision++;
                   this.value = e.target.value;
                   this.render();
                 }}
@@ -174,11 +177,17 @@ class ImageAltTextDialog extends Component {
 
   async _handleGenerate() {
     if (!this.onGenerateAltText || this._generating) return;
+    const editRevision = this.#editRevision;
     this._generating = true;
     this.render();
     try {
       const generated = await this.onGenerateAltText();
-      if (typeof generated === "string" && generated.trim()) {
+      if (
+        this.isConnected &&
+        this.#editRevision === editRevision &&
+        typeof generated === "string" &&
+        generated.trim()
+      ) {
         this._userEdited = true;
         this.value = generated.trim();
       }

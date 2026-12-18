@@ -3257,6 +3257,49 @@ describe("post-composer", () => {
       assert.equal(getFirstPost(element).images[0].alt, "Auto-generated alt");
     });
 
+    it("protects manual regeneration and supersedes stale automatic alt requests", async () => {
+      let resolveAuto;
+      const element = createPostComposer();
+      element.pluginService = {
+        ...element.pluginService,
+        hasComposerImageListeners: () => true,
+        hasAnyComposerImageAltListeners: () => true,
+        getComposerImageAltText: async (eventName) => {
+          if (eventName === "post-composer-image-added") {
+            return await new Promise((resolve) => {
+              resolveAuto = resolve;
+            });
+          }
+          return { altText: "Manual draft alt" };
+        },
+      };
+      connectElement(element);
+      element._prepareImagePayload = async (dataUrl) => ({
+        dataUrl,
+        mimeType: "image/png",
+        width: 10,
+        height: 10,
+      });
+      const postId = getFirstPost(element).id;
+      element.addImageFiles(postId, [makeImageFile()]);
+      await waitFor(() => typeof resolveAuto === "function");
+
+      const imageId = getFirstPost(element).images[0].id;
+      const manualResult = await element._generateImageAltText(
+        postId,
+        imageId,
+        { reason: "regenerate" },
+      );
+      assert.equal(manualResult, "Manual draft alt");
+      // Manual result stays in dialog until saved; image alt remains empty
+      assert.equal(getFirstPost(element).images[0].alt, "");
+
+      // Stale automatic request finishing later must not overwrite alt
+      resolveAuto({ altText: "Stale auto alt" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(getFirstPost(element).images[0].alt, "");
+    });
+
     it("closes the image alt-text dialog without saving on close", async () => {
       const element = createPostComposer();
       connectElement(element);
