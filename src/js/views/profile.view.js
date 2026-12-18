@@ -552,7 +552,38 @@ export default async function profileView({
   }
 
   function profileSkeletonTemplate() {
-    return html`<div class="profile-container"></div>`;
+    return html`<div class="profile-container">
+      <div
+        class="profile-card profile-card-skeleton loading-block"
+        data-testid="profile-card-skeleton"
+      >
+        <div class="profile-banner-container"></div>
+        <div class="profile-header">
+          <div class="profile-top-row">
+            <div class="avatar">
+              <div class="avatar-image-frame skeleton-animate"></div>
+            </div>
+            <div
+              class="rounded-button profile-card-skeleton-button skeleton-animate"
+            ></div>
+          </div>
+          <div class="profile-info">
+            <div class="profile-name">
+              &#8203;<span
+                class="profile-card-skeleton-line profile-card-skeleton-name-line skeleton-animate"
+              ></span>
+            </div>
+            <div class="profile-handle-row">
+              <div class="profile-handle">
+                &#8203;<span
+                  class="profile-card-skeleton-line skeleton-line-shorter skeleton-animate"
+                ></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
   }
 
   bindToPage(root, layout, "active-nav-click", (event) => {

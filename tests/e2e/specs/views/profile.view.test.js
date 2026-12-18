@@ -106,6 +106,29 @@ test.describe("Profile view", () => {
     await expect(page).toHaveURL(`/profile/${userProfile.handle}`);
   });
 
+  test("should show a header skeleton until the profile loads", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addProfile(otherUser);
+    mockServer.setGetProfileDelay(1500);
+    await mockServer.setup(page);
+    await login(page);
+    await page.goto(`/profile/${otherUser.did}`);
+
+    const view = page.locator("#profile-view");
+    await expect(
+      view.locator('[data-testid="profile-card-skeleton"]'),
+    ).toBeVisible({ timeout: 10000 });
+
+    await expect(view.locator('[data-testid="profile-name"]')).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(
+      view.locator('[data-testid="profile-card-skeleton"]'),
+    ).toHaveCount(0);
+  });
+
   test("should display profile name, handle, and stats", async ({ page }) => {
     const mockServer = new MockServer();
     mockServer.addProfile(otherUser);
