@@ -9,6 +9,7 @@ import {
   stubRecordLinkResolution,
   waitFor,
 } from "../../testHelpers.js";
+import { ImageCompressor } from "/js/imageCompressor.js";
 import { ApiError } from "/js/api.js";
 import { getDraftDeviceId } from "/js/drafts.js";
 import { getPrimaryPostLanguage } from "/js/utils.js";
@@ -1494,6 +1495,7 @@ describe("post-composer", () => {
       const preSeeded = document.createElement("post-composer");
       preSeeded.dataLayer = element.dataLayer;
       preSeeded.currentUser = element.currentUser;
+      preSeeded.pluginService = element.pluginService;
       preSeeded.quotedRecord = {
         $type: "app.bsky.feed.defs#generatorView",
         uri: "at://did:plc:creator1/app.bsky.feed.generator/cool-feed",
@@ -3199,6 +3201,292 @@ describe("post-composer", () => {
       assert.deepEqual(getFirstPost(element).external, null);
       assert.deepEqual(getFirstPost(element).externalLinkUrl, null);
       assert(getFirstPost(element).rejectedLinkEmbeds.has(url));
+    });
+  });
+
+  describe("PostComposer - plugin image hooks", () => {
+    const imagePayload = {
+      dataUrl: "data:image/jpeg;base64,resized",
+      mimeType: "image/jpeg",
+      width: 10,
+      height: 10,
+    };
+
+    function createHookedComposer(
+      getComposerImageAltText,
+      prepareImage = async () => imagePayload,
+    ) {
+      const element = createPostComposer();
+      element.pluginService = makeTestPluginService({
+        hasComposerImageListeners: () => true,
+        getComposerImageAltText,
+      });
+      connectElement(element);
+      element.open();
+      if (prepareImage) element._prepareImagePayload = prepareImage;
+      return element;
+    }
+
+    function createComposerWithImage() {
+      const element = createPostComposer();
+      connectElement(element);
+      element.open();
+      element._prepareImagePayload = async () => imagePayload;
+      const image = makeSelectedImage("data:a");
+      patchFirstPost(element, { text: "Look at this", images: [image] });
+      return { element, imageId: image.id };
+    }
+
+    function getSubmitButton(element) {
+      return element.querySelector('[data-testid="composer-submit-button"]');
+    }
+
+    function getBusyIndicator(element) {
+      return element.querySelector('[data-testid="composer-image-busy"]');
+    }
+
+    async function openImageDialog(element) {
+      await nextFrame();
+      element.querySelector(".image-preview-item img").click();
+      return document.body.querySelector("image-alt-text-dialog");
+    }
+
+    function typeInDialog(dialog, text) {
+      const textarea = dialog.querySelector(".image-alt-text-dialog-textarea");
+      textarea.value = text;
+      textarea.dispatchEvent(
+        new globalThis.window.InputEvent("input", { bubbles: true }),
+      );
+    }
+
+    it("marks the image busy and blocks Post until listeners return, then applies the alt text", async () => {
+      let resolveHook = null;
+      const contexts = [];
+      const element = createHookedComposer((context) => {
+        contexts.push(context);
+        return new Promise((resolve) => {
+          resolveHook = resolve;
+        });
+      });
+      patchFirstPost(element, { text: "Look at this" });
+      await element.addImageFiles(getFirstPost(element).id, [makeImageFile()]);
+      await waitFor(() => resolveHook !== null);
+      await nextFrame();
+      const imageId = getFirstPost(element).images[0].id;
+      assert.deepEqual(contexts, [
+        {
+          imageId,
+          ...imagePayload,
+          alt: "",
+          postText: "Look at this",
+          revision: 0,
+        },
+      ]);
+      assert(getBusyIndicator(element) !== null);
+      assert.equal(getSubmitButton(element).disabled, true);
+      assert.equal(element.isSendBlocked(), true);
+
+      resolveHook("Auto-generated alt");
+      await waitFor(
+        () => getFirstPost(element).images[0].alt === "Auto-generated alt",
+      );
+      await nextFrame();
+      assert.equal(getBusyIndicator(element), null);
+      assert.equal(getSubmitButton(element).disabled, false);
+      assert.equal(element.isSendBlocked(), false);
+    });
+
+    it("drops the hook result when the user edited the alt text meanwhile", async () => {
+      let resolveHook = null;
+      const element = createHookedComposer(
+        () =>
+          new Promise((resolve) => {
+            resolveHook = resolve;
+          }),
+      );
+      await element.addImageFiles(getFirstPost(element).id, [makeImageFile()]);
+      await waitFor(() => resolveHook !== null);
+      const dialog = await openImageDialog(element);
+      typeInDialog(dialog, "User typed alt");
+
+      resolveHook("Late generated alt");
+      await waitFor(() => getBusyIndicator(element) === null);
+      assert.equal(dialog.value, "User typed alt");
+      assert.equal(getFirstPost(element).images[0].alt, "");
+    });
+
+    it("keeps the original image private and unblocks Post if resizing fails", async (t) => {
+      t.mock.method(console, "warn", () => {});
+      const compress = t.mock.method(
+        ImageCompressor.prototype,
+        "compressImage",
+        async () => {
+          throw new Error("Unable to compress image");
+        },
+      );
+      const listener = mock.fn();
+      const element = createHookedComposer(listener, null);
+      await element.addImageFiles(getFirstPost(element).id, [makeImageFile()]);
+      await nextFrame();
+      const [image] = getFirstPost(element).images;
+      assert.equal(compress.mock.callCount(), 1);
+      assert.equal(listener.mock.callCount(), 0);
+      assert.equal(await element.getPluginImage(image.id), null);
+      assert.equal(image.alt, "");
+      assert.equal(getBusyIndicator(element), null);
+      assert.equal(element.isSendBlocked(), false);
+      assert.equal(getSubmitButton(element).disabled, false);
+    });
+
+    it("protects edits made while a dialog action prepares the image", async () => {
+      const { element, imageId } = createComposerWithImage();
+      const dialog = await openImageDialog(element);
+      const resize = Promise.withResolvers();
+      element._prepareImagePayload = () => resize.promise;
+      const pending = element.getPluginImage(imageId);
+      typeInDialog(dialog, "User typed while resizing");
+      resize.resolve(imagePayload);
+      const { revision } = await pending;
+      assert.equal(
+        element.setAltTextInput(imageId, "Late draft", revision),
+        false,
+      );
+      assert.equal(
+        element.setImageAltText(imageId, "Late save", revision),
+        false,
+      );
+      assert.equal(dialog.value, "User typed while resizing");
+      assert.equal(getFirstPost(element).images[0].alt, "");
+    });
+
+    for (const action of ["close", "remove", "detach"]) {
+      it(`drops pending image reads and hooks on composer ${action}`, async () => {
+        const listener = mock.fn();
+        const resize = Promise.withResolvers();
+        const element = createHookedComposer(listener, () => resize.promise);
+        await element.addImageFiles(getFirstPost(element).id, [
+          makeImageFile(),
+        ]);
+        const [image] = getFirstPost(element).images;
+        const pending = element.getPluginImage(image.id);
+        assert.equal(element.isSendBlocked(), true);
+        if (action === "close") await element.close();
+        if (action === "remove") element.remove();
+        if (action === "detach") element.pluginService.detachComposer(element);
+        resize.resolve(imagePayload);
+        assert.equal(await pending, null);
+        assert.equal(listener.mock.callCount(), 0);
+        assert.equal(element.isSendBlocked(), false);
+      });
+    }
+
+    it("does not run the hook when no plugin listens", async () => {
+      const element = createPostComposer();
+      connectElement(element);
+      await element.addImageFiles(getFirstPost(element).id, [makeImageFile()]);
+      await nextFrame();
+      assert.equal(getBusyIndicator(element), null);
+      assert.equal(element.isSendBlocked(), false);
+    });
+
+    it("blocks Post while a plugin has posting disabled", async () => {
+      const element = createPostComposer();
+      connectElement(element);
+      patchFirstPost(element, { text: "Hello" });
+      await nextFrame();
+      assert.equal(getSubmitButton(element).disabled, false);
+      element.pluginService.$composerPostingDisabled.set(true);
+      await nextFrame();
+      assert.equal(getSubmitButton(element).disabled, true);
+      assert.equal(element.isSendBlocked(), true);
+    });
+
+    it("getPluginImage returns the resized image with its alt, post text and revision", async () => {
+      const { element, imageId } = createComposerWithImage();
+      element.setImageAltText(imageId, "Saved alt", null);
+      assert.deepEqual(await element.getPluginImage(imageId), {
+        imageId,
+        ...imagePayload,
+        alt: "Saved alt",
+        postText: "Look at this",
+        revision: 1,
+      });
+      assert.equal(await element.getPluginImage("missing"), null);
+    });
+
+    it("setImageAltText applies only when the revision still matches", async () => {
+      const { element, imageId } = createComposerWithImage();
+      assert.equal(element.setImageAltText("missing", "Alt", null), false);
+      assert.equal(element.setImageAltText(imageId, "First", 0), true);
+      assert.equal(element.setImageAltText(imageId, "Stale", 0), false);
+      assert.equal(getFirstPost(element).images[0].alt, "First");
+      assert.equal(element.setImageAltText(imageId, "Forced", null), true);
+      assert.equal(getFirstPost(element).images[0].alt, "Forced");
+    });
+
+    it("setImageAltText also updates the image's open dialog", async () => {
+      const { element, imageId } = createComposerWithImage();
+      const dialog = await openImageDialog(element);
+      assert.equal(element.setImageAltText(imageId, "Background alt", 0), true);
+      assert.equal(
+        dialog.querySelector(".image-alt-text-dialog-textarea").value,
+        "Background alt",
+      );
+      dialog.querySelector('[data-testid="alt-text-save"]').click();
+      assert.equal(getFirstPost(element).images[0].alt, "Background alt");
+    });
+
+    it("setAltTextInput writes the open dialog only and is saved by the user", async () => {
+      const { element, imageId } = createComposerWithImage();
+      assert.equal(element.setAltTextInput(imageId, "Draft alt", null), false);
+      const dialog = await openImageDialog(element);
+      assert.equal(element.setAltTextInput(imageId, "Draft alt", 0), true);
+      assert.equal(dialog.value, "Draft alt");
+      assert.equal(getFirstPost(element).images[0].alt, "");
+      dialog.querySelector('[data-testid="alt-text-save"]').click();
+      assert.equal(getFirstPost(element).images[0].alt, "Draft alt");
+    });
+
+    it("setAltTextInput rejects a revision made stale by the user typing", async () => {
+      const { element, imageId } = createComposerWithImage();
+      const dialog = await openImageDialog(element);
+      const { revision } = await element.getPluginImage(imageId);
+      typeInDialog(dialog, "User typed alt");
+      assert.equal(
+        element.setAltTextInput(imageId, "Late draft", revision),
+        false,
+      );
+      assert.equal(dialog.value, "User typed alt");
+    });
+
+    it("setAltTextInput reports false once the dialog has closed", async () => {
+      const { element, imageId } = createComposerWithImage();
+      const dialog = await openImageDialog(element);
+      dialog.querySelector('[data-testid="alt-text-close"]').click();
+      await nextFrame();
+      assert.equal(element.setAltTextInput(imageId, "Draft alt", null), false);
+    });
+
+    it("mounts the plugin actions slot in the image alt-text dialog only", async () => {
+      const { element, imageId } = createComposerWithImage();
+      patchFirstPost(element, {
+        video: {
+          file: makeVideoFile(),
+          previewUrl: "blob:x",
+          status: "done",
+          alt: "",
+        },
+      });
+      const imageDialog = await openImageDialog(element);
+      const slot = imageDialog.querySelector("plugin-slot");
+      assert.equal(slot.getAttribute("name"), "image-alt-text-dialog:actions");
+      assert.equal(slot.getAttribute("context-image-id"), imageId);
+      imageDialog.querySelector('[data-testid="alt-text-close"]').click();
+      await nextFrame();
+
+      element.querySelector(".video-preview-item .alt-indicator").click();
+      const videoDialog = document.body.querySelector("image-alt-text-dialog");
+      assert.equal(videoDialog.querySelector("plugin-slot"), null);
     });
   });
 

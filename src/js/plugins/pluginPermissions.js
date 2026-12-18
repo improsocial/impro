@@ -1,6 +1,12 @@
 import { unique } from "/js/utils.js";
 
-const ACTION_SCOPES = ["mute", "block", "feedFeedback", "privateData"];
+const ACTION_SCOPES = [
+  "mute",
+  "block",
+  "feedFeedback",
+  "privateData",
+  "composer",
+];
 
 export function isServiceKey(key) {
   return (

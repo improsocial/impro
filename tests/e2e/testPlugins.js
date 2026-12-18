@@ -363,6 +363,37 @@ class TestPlugin extends Plugin {
 TestPlugin.register();
 `;
 
+// Fills in alt text when an image is attached (after a short delay, so the
+// busy state is observable) and adds a button to the alt-text dialog that
+// drafts alt text from the image it reads back.
+const COMPOSER_ALT_TEXT_PLUGIN_BODY = /* js */ `
+class TestPlugin extends Plugin {
+  async onload() {
+    const { composer } = this.app;
+    this.app.on("post-composer-image-added", async (image, context) => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      image.setAltText("Hook alt for " + context.postText);
+    });
+    this.registerSlot("image-alt-text-dialog:actions", ({ imageId }) => {
+      const el = new VirtualEl("div");
+      el.createEl("button", {
+        cls: "rounded-button rounded-button-secondary",
+        text: "Generate",
+        attr: { "data-testid": "plugin-generate-alt" },
+      }).onClick(async () => {
+        const img = await composer.getImage(imageId);
+        await composer.setAltTextInput(imageId, "Draft replacing " + img.alt, {
+          revision: img.revision,
+        });
+      });
+      return el;
+    });
+  }
+}
+
+TestPlugin.register();
+`;
+
 let cachedWorkerSource = null;
 
 function getWorkerSource() {
@@ -416,4 +447,8 @@ export function getUncachedBadgeSlotPluginSource() {
 
 export function getOpenLinkPluginSource() {
   return getWorkerSource() + "\n" + OPEN_LINK_PLUGIN_BODY;
+}
+
+export function getComposerAltTextPluginSource() {
+  return getWorkerSource() + "\n" + COMPOSER_ALT_TEXT_PLUGIN_BODY;
 }

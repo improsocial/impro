@@ -1,6 +1,7 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import "/js/components/image-alt-text-dialog.js";
+import { makeTestPluginService } from "../../testHelpers.js";
 
 describe("image-alt-text-dialog", () => {
   beforeEach(() => {
@@ -224,6 +225,39 @@ describe("image-alt-text-dialog", () => {
       element.connectedCallback();
 
       assert.deepEqual(element.value, "Test value");
+    });
+  });
+
+  describe("ImageAltTextDialog - plugin actions", () => {
+    it("renders no plugin slot without an image id", () => {
+      const element = document.createElement("image-alt-text-dialog");
+      element.pluginService = makeTestPluginService();
+      connectElement(element);
+      assert.equal(element.querySelector("plugin-slot"), null);
+    });
+
+    it("renders the actions slot with the image id as context", () => {
+      const element = document.createElement("image-alt-text-dialog");
+      element.pluginService = makeTestPluginService();
+      element.imageId = "img-1";
+      connectElement(element);
+      const slot = element.querySelector(
+        ".image-alt-text-dialog-footer-buttons plugin-slot",
+      );
+      assert.equal(slot.getAttribute("name"), "image-alt-text-dialog:actions");
+      assert.equal(slot.getAttribute("context-image-id"), "img-1");
+    });
+
+    it("dispatches alt-text-input when the user types", () => {
+      const element = document.createElement("image-alt-text-dialog");
+      connectElement(element);
+      let inputCount = 0;
+      element.addEventListener("alt-text-input", () => inputCount++);
+      const textarea = element.querySelector(".image-alt-text-dialog-textarea");
+      textarea.value = "User typed alt";
+      textarea.dispatchEvent(new window.Event("input", { bubbles: true }));
+      element.value = "Set programmatically";
+      assert.equal(inputCount, 1);
     });
   });
 });

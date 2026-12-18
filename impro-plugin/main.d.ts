@@ -85,11 +85,27 @@ export function flattenForScan(tokens: RichTextToken[]): FlattenedTokens;
  * @typedef {{ kind: "post" | "reply" | "quote", replyTo: PostView | null, replyRoot: PostView | null, quotedPost: PostView | null }} PostComposerContext
  *   What the composer is being opened for, passed to `post-composer-open` listeners.
  * @typedef {{
+ *   imageId: string,
+ *   dataUrl: string,
+ *   mimeType: string,
+ *   width: number | null,
+ *   height: number | null,
+ *   alt: string,
+ *   postText: string,
+ *   revision: number,
+ * }} ComposerImageInfo
+ *   An image attached in the post composer: a resized copy of it (768px
+ *   max) as a data URL, its saved alt text, the text of the post it is
+ *   attached to, and its current revision (see {@link ComposerActions}).
+ * @typedef {ComposerImageInfo} PostComposerImageContext
+ *   The attached image, passed to `post-composer-image-added` listeners.
+ * @typedef {{
  *   "post-context-menu": (menu: Menu, post: PostView, meta?: PostContextMenuMeta) => void,
  *   "profile-context-menu": (menu: Menu, profile: ProfileView) => void,
  *   "post-composer-open": (composer: Composer, context: PostComposerContext) => void,
+ *   "post-composer-image-added": (image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>,
  * }} PluginEventMap
- *   The events {@link Plugin.on} accepts, and the listener each one takes.
+ *   The events {@link App.on} accepts, and the listener each one takes.
  * @typedef {VirtualEl | null | undefined} RenderResult
  *   What a render callback may return: a tree to render, or nothing.
  */
@@ -198,6 +214,91 @@ export class Composer {
         cursor: number | null;
     };
     #private;
+}
+/**
+ * Builder passed as the first argument to `post-composer-image-added` event
+ * listeners. The host reads it once every listener has returned, so calls
+ * made after that are ignored.
+ */
+export class ComposerImage {
+    /**
+     * Set the alt text for this image (trimmed and capped to 2000 characters
+     * by the host). Applied only if the image's alt text is still empty and
+     * the user has not edited it.
+     * @param {string} altText
+     * @returns {this}
+     */
+    setAltText(altText: string): this;
+    /** @internal */
+    _serialize(): {
+        altText: string | null;
+    };
+    #private;
+}
+/**
+ * Actions on the open post composer. Reached via {@link App.composer} on the
+ * plugin's {@link App} instance. Every method requires the `"composer"`
+ * scope in the plugin manifest's `permissions.actions`.
+ *
+ * Each image has a revision counter that goes up when the user types in the
+ * alt-text dialog, when alt text is saved, and on any plugin write. Passing
+ * the `revision` an image was read at to a setter makes the write apply only
+ * if the counter still matches, so a slow result cannot overwrite text the
+ * user changed in the meantime. Without it the write always applies.
+ *
+ * To offer an action from the alt-text dialog, register the
+ * `image-alt-text-dialog:actions` slot with {@link Plugin.registerSlot}. It
+ * is mounted next to Save for images (not GIFs or video) and its context
+ * carries the `imageId`.
+ */
+export class ComposerActions {
+    /**
+     * Read an image attached in the open composer. Resolves to `null` if
+     * the image is missing, the composer closes, or resizing fails. The
+     * revision is captured before resizing so edits during the read are
+     * protected when you pass it to a setter.
+     * @param {string} imageId
+     * @returns {Promise<ComposerImageInfo | null>}
+     */
+    getImage(imageId: string): Promise<ComposerImageInfo | null>;
+    /**
+     * Write an image's saved alt text (trimmed and capped to 2000 characters
+     * by the host). If the image's alt-text dialog is open its textarea is
+     * updated too. Use for background work; a button in the dialog should use
+     * {@link ComposerActions.setAltTextInput}. Resolves to whether the write
+     * was applied: `false` if there is no matching image or `revision` is
+     * stale.
+     * @param {string} imageId
+     * @param {string} text
+     * @param {{ revision?: number | null }} [options]
+     * @returns {Promise<boolean>}
+     */
+    setImageAltText(imageId: string, text: string, { revision }?: {
+        revision?: number | null;
+    }): Promise<boolean>;
+    /**
+     * Write the textarea of an image's open alt-text dialog (trimmed and
+     * capped to 2000 characters by the host). Nothing is saved until the user
+     * presses Save. Resolves to whether the write was applied: `false` if that
+     * image's dialog is not open or `revision` is stale.
+     * @param {string} imageId
+     * @param {string} text
+     * @param {{ revision?: number | null }} [options]
+     * @returns {Promise<boolean>}
+     */
+    setAltTextInput(imageId: string, text: string, { revision }?: {
+        revision?: number | null;
+    }): Promise<boolean>;
+    /**
+     * Disable or re-enable the composer's Post button for this plugin, for
+     * work that outlives an event listener (the host already disables Post
+     * while `post-composer-image-added` listeners run). Post stays disabled
+     * while any plugin has the flag on. The flag is cleared when the plugin
+     * unloads and when the composer closes.
+     * @param {boolean} disabled
+     * @returns {Promise<void>}
+     */
+    setPostingDisabled(disabled: boolean): Promise<void>;
 }
 /**
  * Read-only accessors for appview data with the current user as the viewer.
@@ -354,6 +455,8 @@ export class App {
     data: PluginData;
     /** Host-mediated binary storage — see {@link BinaryCache}. */
     binaryCache: BinaryCache;
+    /** Post composer actions — see {@link ComposerActions}. */
+    composer: ComposerActions;
     /**
      * Register an event listener. Supported events:
      *
@@ -363,6 +466,12 @@ export class App {
      *   when the user opens a profile's context menu.
      * - `"post-composer-open"` — `(composer: Composer, context: { kind, replyTo, replyRoot, quotedPost }) => void`,
      *   called when the post composer opens; use `composer` to seed text.
+     * - `"post-composer-image-added"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
+     *   called once per attached image after resizing succeeds. Use `image.setAltText(...)` to fill in its alt text.
+     *   Requires the `"composer"` scope in `permissions.actions`. The image shows a working indicator and Post is
+     *   disabled while listeners run. Impro ignores listener results that take longer than 30 seconds.
+     *   For longer tasks, return immediately and write the result later with {@link ComposerActions.setImageAltText},
+     *   passing `context.revision`.
      *
      * The `listener` signature varies per event — see {@link PluginEventMap}.
      * @template {keyof PluginEventMap} K
@@ -1432,12 +1541,32 @@ export type PostComposerContext = {
     quotedPost: PostView | null;
 };
 /**
- * The events {@link Plugin.on} accepts, and the listener each one takes.
+ * An image attached in the post composer: a resized copy of it (768px
+ * max) as a data URL, its saved alt text, the text of the post it is
+ * attached to, and its current revision (see {@link ComposerActions}).
+ */
+export type ComposerImageInfo = {
+    imageId: string;
+    dataUrl: string;
+    mimeType: string;
+    width: number | null;
+    height: number | null;
+    alt: string;
+    postText: string;
+    revision: number;
+};
+/**
+ * The attached image, passed to `post-composer-image-added` listeners.
+ */
+export type PostComposerImageContext = ComposerImageInfo;
+/**
+ * The events {@link App.on} accepts, and the listener each one takes.
  */
 export type PluginEventMap = {
     "post-context-menu": (menu: Menu, post: PostView, meta?: PostContextMenuMeta) => void;
     "profile-context-menu": (menu: Menu, profile: ProfileView) => void;
     "post-composer-open": (composer: Composer, context: PostComposerContext) => void;
+    "post-composer-image-added": (image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>;
 };
 /**
  * What a render callback may return: a tree to render, or nothing.

@@ -19,6 +19,7 @@ import { scrollLocks } from "/js/scrollLocks.js";
 import { closeWithAnimation, resetScrollOnBlur } from "/js/dialogHelpers.js";
 import { enableDragToDismiss } from "/js/dragHelpers.js";
 import { DragAndDropObserver } from "/js/dragAndDropObserver.js";
+import { ImageCompressor } from "/js/imageCompressor.js";
 import { showToast } from "/js/toasts.js";
 import {
   validateVideoFile,
@@ -42,7 +43,13 @@ import {
   MAX_GALLERY_IMAGES,
 } from "/js/embedHelpers.js";
 import "/js/components/app-icon.js";
-import { Signal, ReactiveStore, effect, untrack } from "/js/signals.js";
+import {
+  Signal,
+  SignalSet,
+  ReactiveStore,
+  effect,
+  untrack,
+} from "/js/signals.js";
 import { choiceModal } from "/js/modals/choice.modal.js";
 import {
   parseUri,
@@ -83,6 +90,12 @@ function isDraftTextSavable(text) {
 
 function isDraftLimitError(error) {
   return error instanceof ApiError && error.data?.error === "DraftLimitReached";
+}
+
+function hasAnyBusyImage(posts, busyImageIds) {
+  return posts.some((postState) =>
+    postState.images.some((image) => busyImageIds.has(image.id)),
+  );
 }
 
 function hasPostStateContent(postState) {
@@ -489,7 +502,12 @@ function gifPreviewTemplate({ gif, onRemove, onEditAltText }) {
   `;
 }
 
-function imagePreviewTemplate({ images, onRemove, onEditAltText }) {
+function imagePreviewTemplate({
+  images,
+  busyImageIds,
+  onRemove,
+  onEditAltText,
+}) {
   return html`
     <div class="post-composer-image-preview">
       ${images.map(
@@ -519,6 +537,14 @@ function imagePreviewTemplate({ images, onRemove, onEditAltText }) {
             <div class="alt-indicator ${image.alt ? "has-alt" : "no-alt"}">
               ${altIndicatorContentTemplate(!!image.alt)}
             </div>
+            ${busyImageIds.has(image.id)
+              ? html`<div
+                  class="image-preview-busy"
+                  data-testid="composer-image-busy"
+                >
+                  <div class="loading-spinner"></div>
+                </div>`
+              : ""}
           </div>
         `,
       )}
@@ -529,6 +555,7 @@ function imagePreviewTemplate({ images, onRemove, onEditAltText }) {
 function composerPostTemplate({
   postState,
   joinLinkPreview,
+  busyImageIds,
   isActive,
   canRemove,
   promptText,
@@ -609,6 +636,7 @@ function composerPostTemplate({
       ${postState.images.length > 0
         ? imagePreviewTemplate({
             images: postState.images,
+            busyImageIds,
             onRemove: (imageId) => onRemoveImage(imageId),
             onEditAltText: (imageId) => onEditAltText(imageId),
           })
@@ -671,6 +699,8 @@ class PostComposer extends Component {
     this._defaultInteractionSettings = null;
     // postId -> AbortController for that post's in-flight video upload
     this._videoAbortControllers = new Map();
+    this._imageRevisions = new Map();
+    this._imageAltTextDialog = null;
     this.state = new ReactiveStore("postComposer");
     this.state.$posts = new Signal.State([
       this._createPostState({
@@ -684,6 +714,7 @@ class PostComposer extends Component {
     this.state.$isSavingDraft = new Signal.State(false);
     this._pendingQuotedRecord = null;
     this.state.$isDraggingFiles = new Signal.State(false);
+    this.state.$busyImageIds = new SignalSet();
     this.state.$threadgateAllow = new Signal.State(null);
     this.state.$postgateEmbeddingRules = new Signal.State(null);
     // null uses the primary language
@@ -705,6 +736,7 @@ class PostComposer extends Component {
     this._disposers?.forEach((dispose) => dispose());
     this._disposers = null;
     this._disconnectDragAndDropObserver();
+    this.pluginService.detachComposer(this);
   }
 
   // State helpers
@@ -856,6 +888,10 @@ class PostComposer extends Component {
         postState.video?.status === "error",
     );
     const hasAnyUnavailableInvite = this._hasAnyUnavailableInvite(posts);
+    const busyImageIds = new Set(this.state.$busyImageIds.values());
+    const isPostingBlockedByPlugins =
+      hasAnyBusyImage(posts, busyImageIds) ||
+      this.pluginService.$composerPostingDisabled.get();
     const hasVideo = !!activePost.video;
     const hasGif = !!activePost.gif;
     const nextPost = posts[activePostIndex + 1] ?? null;
@@ -896,6 +932,7 @@ class PostComposer extends Component {
             this.scrollLock?.release();
             this.scrollLock = null;
             this._disconnectDragAndDropObserver();
+            this.pluginService.detachComposer(this);
             this.dispatchEvent(new CustomEvent("post-composer-closed"));
           }}
           @keydown=${(e) => {
@@ -944,7 +981,8 @@ class PostComposer extends Component {
                 isCancellingSend ||
                 isAnyPostAboveCharLimit ||
                 isAnyVideoBlocking ||
-                hasAnyUnavailableInvite}
+                hasAnyUnavailableInvite ||
+                isPostingBlockedByPlugins}
               >
                 ${isSending
                   ? html`Sending... <span>&nbsp;&nbsp;</span>
@@ -969,6 +1007,7 @@ class PostComposer extends Component {
                       joinLinkPreview: this._getJoinLinkPreview(
                         postState.externalLinkUrl,
                       ),
+                      busyImageIds,
                       isActive: index === activePostIndex,
                       canRemove: isThread && index === activePostIndex,
                       promptText: this._getPromptText(index),
@@ -1159,12 +1198,18 @@ class PostComposer extends Component {
         postState.video?.status === "error",
     );
     const hasUnavailableInvite = this._hasAnyUnavailableInvite(posts);
+    const isPostingBlockedByPlugins = untrack(
+      () =>
+        hasAnyBusyImage(posts, new Set(this.state.$busyImageIds.values())) ||
+        this.pluginService.$composerPostingDisabled.get(),
+    );
     return (
       isSending ||
       isCancellingSend ||
       isAnyPostAboveCharLimit ||
       isAnyVideoBlocking ||
-      hasUnavailableInvite
+      hasUnavailableInvite ||
+      isPostingBlockedByPlugins
     );
   }
 
@@ -1279,7 +1324,13 @@ class PostComposer extends Component {
     this._isDirty = true;
   }
 
-  _openAltTextDialog({ value, imageUrl = null, placeholder = null, onSave }) {
+  _openAltTextDialog({
+    value,
+    imageUrl = null,
+    placeholder = null,
+    imageId = null,
+    onSave,
+  }) {
     const dialog = document.createElement("image-alt-text-dialog");
     dialog.value = value || "";
     if (imageUrl) {
@@ -1288,13 +1339,25 @@ class PostComposer extends Component {
     if (placeholder) {
       dialog.placeholder = placeholder;
     }
+    if (imageId) {
+      dialog.imageId = imageId;
+      dialog.pluginService = this.pluginService;
+      dialog.addEventListener("alt-text-input", () => {
+        this._bumpImageRevision(imageId);
+      });
+      this._imageAltTextDialog = { dialog, imageId };
+    }
+    const removeDialog = () => {
+      dialog.remove();
+      if (this._imageAltTextDialog?.dialog === dialog) {
+        this._imageAltTextDialog = null;
+      }
+    };
     dialog.addEventListener("alt-text-saved", (e) => {
       onSave(e.detail.altText);
-      dialog.remove();
+      removeDialog();
     });
-    dialog.addEventListener("alt-text-dialog-closed", () => {
-      dialog.remove();
-    });
+    dialog.addEventListener("alt-text-dialog-closed", removeDialog);
     document.body.appendChild(dialog);
     dialog.open();
   }
@@ -1491,6 +1554,113 @@ class PostComposer extends Component {
     }
     this._updatePost(postId, patch);
     this._isDirty = true;
+
+    if (this.pluginService.hasComposerImageListeners()) {
+      for (const image of newImages) {
+        this._runImageAddedHook(image.id);
+      }
+    }
+  }
+
+  _findImage(imageId) {
+    for (const postState of this._getPosts()) {
+      const image = postState.images.find(
+        (selectedImage) => selectedImage.id === imageId,
+      );
+      if (image) return { postState, image };
+    }
+    return null;
+  }
+
+  _getImageRevision(imageId) {
+    return this._imageRevisions.get(imageId) ?? 0;
+  }
+
+  _bumpImageRevision(imageId) {
+    this._imageRevisions.set(imageId, this._getImageRevision(imageId) + 1);
+  }
+
+  async _prepareImagePayload(dataUrl) {
+    try {
+      const compressed = await new ImageCompressor().compressImage(dataUrl, {
+        maxDimension: 768,
+        maxSize: 450_000,
+      });
+      return {
+        dataUrl: await readFileAsDataUrl(compressed.blob),
+        mimeType: compressed.blob.type,
+        width: compressed.width,
+        height: compressed.height,
+      };
+    } catch (error) {
+      console.warn("Failed to resize image for plugins", error);
+      return null;
+    }
+  }
+
+  async getPluginImage(imageId) {
+    const session = this._pluginSession;
+    if (!session || session.aborted) return null;
+    const found = this._findImage(imageId);
+    if (!found) return null;
+    const revision = this._getImageRevision(imageId);
+    const payload = await this._prepareImagePayload(found.image.dataUrl);
+    if (!payload || session.aborted || !this._findImage(imageId)) return null;
+    return {
+      imageId,
+      ...payload,
+      alt: found.image.alt,
+      postText: found.postState.text,
+      revision,
+    };
+  }
+
+  setImageAltText(imageId, altText, revision) {
+    const found = this._findImage(imageId);
+    if (!found) return false;
+    if (revision !== null && revision !== this._getImageRevision(imageId)) {
+      return false;
+    }
+    this._updatePost(found.postState.id, {
+      images: found.postState.images.map((selectedImage) =>
+        selectedImage.id === imageId
+          ? { ...selectedImage, alt: altText }
+          : selectedImage,
+      ),
+    });
+    this._isDirty = true;
+    this._bumpImageRevision(imageId);
+    if (this._imageAltTextDialog?.imageId === imageId) {
+      this._imageAltTextDialog.dialog.value = altText;
+    }
+    return true;
+  }
+
+  setAltTextInput(imageId, altText, revision) {
+    if (this._imageAltTextDialog?.imageId !== imageId) return false;
+    if (revision !== null && revision !== this._getImageRevision(imageId)) {
+      return false;
+    }
+    this._imageAltTextDialog.dialog.value = altText;
+    this._bumpImageRevision(imageId);
+    return true;
+  }
+
+  async _runImageAddedHook(imageId) {
+    const session = this._pluginSession;
+    this.state.$busyImageIds.add(imageId);
+    try {
+      const image = await this.getPluginImage(imageId);
+      if (!image || session.aborted) return;
+      const altText = await this.pluginService.getComposerImageAltText(image);
+      if (altText && !session.aborted) {
+        this.setImageAltText(imageId, altText, image.revision);
+      }
+    } catch (error) {
+      console.error("post-composer-image-added hook failed", error);
+    } finally {
+      this.state.$busyImageIds.delete(imageId);
+    }
   }
 
   handleRemoveImage(postId, imageId) {
@@ -1512,17 +1682,9 @@ class PostComposer extends Component {
     this._openAltTextDialog({
       value: image.alt,
       imageUrl: image.dataUrl,
+      imageId,
       onSave: (altText) => {
-        const latestPost = this._getPost(postId);
-        if (!latestPost) return;
-        this._updatePost(postId, {
-          images: latestPost.images.map((selectedImage) =>
-            selectedImage.id === imageId
-              ? { ...selectedImage, alt: altText }
-              : selectedImage,
-          ),
-        });
-        this._isDirty = true;
+        this.setImageAltText(imageId, altText, null);
       },
     });
   }
@@ -1811,6 +1973,7 @@ class PostComposer extends Component {
     if (dialog?.open) return;
     dialog.showModal();
     this.querySelector("rich-text-input")?.focus({ preventScroll: true });
+    this._pluginSession = this.pluginService.attachComposer(this);
 
     // Setup mobile swipe-to-dismiss
     enableDragToDismiss(dialog, {
@@ -1846,6 +2009,7 @@ class PostComposer extends Component {
   }
 
   close() {
+    this.pluginService.detachComposer(this);
     return closeWithAnimation(this.querySelector(".post-composer"));
   }
 

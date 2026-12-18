@@ -22,6 +22,7 @@ import {
 import { PluginPreferencesManager } from "/js/plugins/pluginPreferencesManager.js";
 import { PluginRichTextDispatcher } from "/js/plugins/pluginRichTextDispatcher.js";
 import { PluginSlotDispatcher } from "/js/plugins/pluginSlotDispatcher.js";
+import { PluginComposerDispatcher } from "/js/plugins/pluginComposerDispatcher.js";
 import { SourceProvider } from "/js/plugins/sourceProvider.js";
 import { TangledResolver } from "/js/tangled.js";
 import { PluginStylesLoader } from "/js/plugins/pluginStylesLoader.js";
@@ -49,6 +50,7 @@ import { getFeedGeneratorProxyUrl } from "/js/dataHelpers.js";
 const DISABLE_PLUGINS_QUERY_PARAM = "disable-plugins";
 
 const INITIAL_PLUGIN_LOAD_TIMEOUT_MS = 3000;
+const COMPOSER_IMAGE_TIMEOUT_MS = 30_000;
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 5 * 60_000;
 
 export const PLUGIN_PREVIEW_QUERY_PARAM = "plugin-preview";
@@ -197,6 +199,10 @@ export class PluginService extends ReactiveStore {
     this.richTextDispatcher = new PluginRichTextDispatcher({
       getRenderer: (pluginId) => this.getRenderer(pluginId),
     });
+    this.composerDispatcher = new PluginComposerDispatcher({
+      getImageAddedListeners: () => this._getComposerImageAddedListeners(),
+    });
+    this._composerCleanupPlugins = new WeakSet();
     this.localPluginsEnabled = isDev();
     this.remoteRegistry = new RemotePluginRegistry(PLUGIN_REGISTRY_URL);
     this.localRegistry = this.localPluginsEnabled
@@ -345,7 +351,15 @@ export class PluginService extends ReactiveStore {
           listeners = new Map();
           this.registries.eventListeners.set(message.event, listeners);
         }
-        const handler = (...args) => plugin.call(message.handlerId, ...args);
+        const handler =
+          message.event === "post-composer-image-added"
+            ? (...args) =>
+                plugin.callWithTimeout(
+                  COMPOSER_IMAGE_TIMEOUT_MS,
+                  message.handlerId,
+                  ...args,
+                )
+            : (...args) => plugin.call(message.handlerId, ...args);
         listeners.set(plugin.pluginId, handler);
         return () => listeners.delete(plugin.pluginId);
       },
@@ -665,6 +679,47 @@ export class PluginService extends ReactiveStore {
           feedUri,
           feedContext,
           feedProxyUrl,
+        );
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "getComposerImage",
+      (plugin, { imageId }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        return this.composerDispatcher.getImage(imageId);
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "setComposerImageAltText",
+      (plugin, { imageId, text, revision }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        return this.composerDispatcher.setImageAltText(imageId, text, revision);
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "setComposerAltTextInput",
+      (plugin, { imageId, text, revision }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        return this.composerDispatcher.setAltTextInput(imageId, text, revision);
+      },
+    );
+
+    this.pluginBridge.addHostMethod(
+      "setComposerPostingDisabled",
+      (plugin, { disabled }) => {
+        this.permissionsManager.requireActionPermission(plugin, "composer");
+        if (!this._composerCleanupPlugins.has(plugin)) {
+          this._composerCleanupPlugins.add(plugin);
+          plugin.disposers.push(() =>
+            this.composerDispatcher.clearPostingDisabled(plugin.pluginId),
+          );
+        }
+        this.composerDispatcher.setPostingDisabled(
+          plugin.pluginId,
+          disabled === true,
         );
       },
     );
@@ -1237,6 +1292,38 @@ export class PluginService extends ReactiveStore {
     }
     if (!touched) return null;
     return { text, cursor };
+  }
+
+  _getComposerImageAddedListeners() {
+    const listeners = this.registries.eventListeners.get(
+      "post-composer-image-added",
+    );
+    if (!listeners) return [];
+    return [...listeners].filter(([pluginId]) =>
+      this.permissionsManager
+        .getPermissionsForPlugin(pluginId)
+        .allowsAction("composer"),
+    );
+  }
+
+  get $composerPostingDisabled() {
+    return this.composerDispatcher.$postingDisabled;
+  }
+
+  attachComposer(composer) {
+    return this.composerDispatcher.attach(composer);
+  }
+
+  detachComposer(composer) {
+    this.composerDispatcher.detach(composer);
+  }
+
+  hasComposerImageListeners() {
+    return this.composerDispatcher.hasImageAddedListeners();
+  }
+
+  getComposerImageAltText(context) {
+    return this.composerDispatcher.runImageAdded(context);
   }
 
   async _collectContextMenuItems(event, target, meta = null) {

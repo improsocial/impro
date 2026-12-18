@@ -43,6 +43,7 @@ Plugins are currently in **beta** as the API surface is being expanded. However,
 - Read appview data with the current user as the viewer (profiles, posts, etc.)
 - Query a backlink index for records that link to a subject (e.g. list members, replies)
 - Mute, block, or send feed feedback ("show more/less like this") on the user's behalf (requires permissions)
+- Fill in image alt text in the post composer (requires permissions)
 - Store private plugin data on a user's account (shared across devices) or in local storage
 - Call services exposed by other plugins
 

@@ -5,6 +5,7 @@ import { scrollLocks } from "/js/scrollLocks.js";
 import { closeWithAnimation, resetScrollOnBlur } from "/js/dialogHelpers.js";
 import { enableDragToDismiss } from "/js/dragHelpers.js";
 import "/js/components/app-icon.js";
+import "/js/components/plugin-slot.js";
 
 class ImageAltTextDialog extends Component {
   static tagName = "image-alt-text-dialog";
@@ -96,6 +97,7 @@ class ImageAltTextDialog extends Component {
                 @input=${(e) => {
                   this.value = e.target.value;
                   this.render();
+                  this.dispatchEvent(new CustomEvent("alt-text-input"));
                 }}
                 maxlength="2000"
               ></textarea>
@@ -118,6 +120,13 @@ class ImageAltTextDialog extends Component {
               </div>
             </div>
             <div class="image-alt-text-dialog-footer-buttons">
+              ${this.pluginService && this.imageId
+                ? html`<plugin-slot
+                    name="image-alt-text-dialog:actions"
+                    context-image-id=${this.imageId}
+                    .pluginService=${this.pluginService}
+                  ></plugin-slot>`
+                : ""}
               <button
                 class="rounded-button rounded-button-primary"
                 data-testid="alt-text-save"

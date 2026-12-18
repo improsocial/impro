@@ -15,6 +15,7 @@ The plugin's handle to the running impro app. Exposed as `this.app` on a
 | Property | Type | Description |
 | ------ | ------ | ------ |
 | <a id="property-binarycache"></a> `binaryCache` | [`BinaryCache`](#binarycache) | Host-mediated binary storage — see [BinaryCache](#binarycache). |
+| <a id="property-composer"></a> `composer` | [`ComposerActions`](#composeractions) | Post composer actions — see [ComposerActions](#composeractions). |
 | <a id="property-currentuser"></a> `currentUser` | [`ProfileView`](#profileview) \| `null` | The signed-in user's basic profile, populated before `onload()` runs. Null when no session is active. |
 | <a id="property-data"></a> `data` | [`PluginData`](#plugindata) | Read-only appview accessors — see [PluginData](#plugindata). |
 
@@ -66,6 +67,12 @@ Register an event listener. Supported events:
   when the user opens a profile's context menu.
 - `"post-composer-open"` — `(composer: Composer, context: { kind, replyTo, replyRoot, quotedPost }) => void`,
   called when the post composer opens; use `composer` to seed text.
+- `"post-composer-image-added"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
+  called once per attached image after resizing succeeds. Use `image.setAltText(...)` to fill in its alt text.
+  Requires the `"composer"` scope in `permissions.actions`. The image shows a working indicator and Post is
+  disabled while listeners run. Impro ignores listener results that take longer than 30 seconds.
+  For longer tasks, return immediately and write the result later with [ComposerActions.setImageAltText](#setimagealttext),
+  passing `context.revision`.
 
 The `listener` signature varies per event — see [PluginEventMap](#plugineventmap).
 
@@ -481,6 +488,160 @@ Replace the composer's current text.
 ###### Returns
 
 [`Composer`](#composer)
+
+***
+
+### ComposerActions
+
+Actions on the open post composer. Reached via [App.composer](#property-composer) on the
+plugin's [App](#app) instance. Every method requires the `"composer"`
+scope in the plugin manifest's `permissions.actions`.
+
+Each image has a revision counter that goes up when the user types in the
+alt-text dialog, when alt text is saved, and on any plugin write. Passing
+the `revision` an image was read at to a setter makes the write apply only
+if the counter still matches, so a slow result cannot overwrite text the
+user changed in the meantime. Without it the write always applies.
+
+To offer an action from the alt-text dialog, register the
+`image-alt-text-dialog:actions` slot with [Plugin.registerSlot](#registerslot). It
+is mounted next to Save for images (not GIFs or video) and its context
+carries the `imageId`.
+
+#### Constructors
+
+##### Constructor
+
+> **new ComposerActions**(): [`ComposerActions`](#composeractions)
+
+###### Returns
+
+[`ComposerActions`](#composeractions)
+
+#### Methods
+
+##### getImage()
+
+> **getImage**(`imageId`): `Promise`\<[`ComposerImageInfo`](#composerimageinfo) \| `null`\>
+
+Read an image attached in the open composer. Resolves to `null` if
+the image is missing, the composer closes, or resizing fails. The
+revision is captured before resizing so edits during the read are
+protected when you pass it to a setter.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `imageId` | `string` |
+
+###### Returns
+
+`Promise`\<[`ComposerImageInfo`](#composerimageinfo) \| `null`\>
+
+##### setAltTextInput()
+
+> **setAltTextInput**(`imageId`, `text`, `options?`): `Promise`\<`boolean`\>
+
+Write the textarea of an image's open alt-text dialog (trimmed and
+capped to 2000 characters by the host). Nothing is saved until the user
+presses Save. Resolves to whether the write was applied: `false` if that
+image's dialog is not open or `revision` is stale.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `imageId` | `string` |
+| `text` | `string` |
+| `options?` | \{ `revision?`: `number` \| `null`; \} |
+| `options.revision?` | `number` \| `null` |
+
+###### Returns
+
+`Promise`\<`boolean`\>
+
+##### setImageAltText()
+
+> **setImageAltText**(`imageId`, `text`, `options?`): `Promise`\<`boolean`\>
+
+Write an image's saved alt text (trimmed and capped to 2000 characters
+by the host). If the image's alt-text dialog is open its textarea is
+updated too. Use for background work; a button in the dialog should use
+[ComposerActions.setAltTextInput](#setalttextinput). Resolves to whether the write
+was applied: `false` if there is no matching image or `revision` is
+stale.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `imageId` | `string` |
+| `text` | `string` |
+| `options?` | \{ `revision?`: `number` \| `null`; \} |
+| `options.revision?` | `number` \| `null` |
+
+###### Returns
+
+`Promise`\<`boolean`\>
+
+##### setPostingDisabled()
+
+> **setPostingDisabled**(`disabled`): `Promise`\<`void`\>
+
+Disable or re-enable the composer's Post button for this plugin, for
+work that outlives an event listener (the host already disables Post
+while `post-composer-image-added` listeners run). Post stays disabled
+while any plugin has the flag on. The flag is cleared when the plugin
+unloads and when the composer closes.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `disabled` | `boolean` |
+
+###### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### ComposerImage
+
+Builder passed as the first argument to `post-composer-image-added` event
+listeners. The host reads it once every listener has returned, so calls
+made after that are ignored.
+
+#### Constructors
+
+##### Constructor
+
+> **new ComposerImage**(): [`ComposerImage`](#composerimage)
+
+###### Returns
+
+[`ComposerImage`](#composerimage)
+
+#### Methods
+
+##### setAltText()
+
+> **setAltText**(`altText`): [`ComposerImage`](#composerimage)
+
+Set the alt text for this image (trimmed and capped to 2000 characters
+by the host). Applied only if the image's alt text is still empty and
+the user has not edited it.
+
+###### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `altText` | `string` |
+
+###### Returns
+
+[`ComposerImage`](#composerimage)
 
 ***
 
@@ -2556,6 +2717,34 @@ An object whose values are all [Cloneable](#cloneable).
 
 ***
 
+### ComposerImageInfo
+
+> **ComposerImageInfo** = `object`
+
+An image attached in the post composer: a resized copy of it (768px
+  max) as a data URL, its saved alt text, the text of the post it is
+  attached to, and its current revision (see [ComposerActions](#composeractions)).
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+
+#### Type Declaration
+
+| Name | Type |
+| ------ | ------ |
+| <a id="property-alt"></a> `alt` | `string` |
+| <a id="property-dataurl"></a> `dataUrl` | `string` |
+| <a id="property-height"></a> `height` | `number` \| `null` |
+| <a id="property-imageid"></a> `imageId` | `string` |
+| <a id="property-mimetype"></a> `mimeType` | `string` |
+| <a id="property-posttext"></a> `postText` | `string` |
+| <a id="property-revision"></a> `revision` | `number` |
+| <a id="property-width"></a> `width` | `number` \| `null` |
+
+***
+
 ### DetailedProfileView
 
 > **DetailedProfileView** = `Record`\<`string`, `unknown`\>
@@ -2625,7 +2814,7 @@ An `app.bsky.graph.defs#listView` shape.
 
 > **PluginEventMap** = `object`
 
-The events Plugin.on accepts, and the listener each one takes.
+The events [App.on](#on) accepts, and the listener each one takes.
 
 #### Type Parameters
 
@@ -2636,6 +2825,7 @@ The events Plugin.on accepts, and the listener each one takes.
 
 | Name | Type |
 | ------ | ------ |
+| <a id="property-post-composer-image-added"></a> `post-composer-image-added()` | (`image`, `context`) => `void` \| `Promise`\<`void`\> |
 | <a id="property-post-composer-open"></a> `post-composer-open()` | (`composer`, `context`) => `void` |
 | <a id="property-post-context-menu"></a> `post-context-menu()` | (`menu`, `post`, `meta?`) => `void` |
 | <a id="property-profile-context-menu"></a> `profile-context-menu()` | (`menu`, `profile`) => `void` |
@@ -2695,6 +2885,19 @@ What the composer is being opened for, passed to `post-composer-open` listeners.
 | <a id="property-quotedpost"></a> `quotedPost` | [`PostView`](#postview) \| `null` |
 | <a id="property-replyroot"></a> `replyRoot` | [`PostView`](#postview) \| `null` |
 | <a id="property-replyto"></a> `replyTo` | [`PostView`](#postview) \| `null` |
+
+***
+
+### PostComposerImageContext
+
+> **PostComposerImageContext** = [`ComposerImageInfo`](#composerimageinfo)
+
+The attached image, passed to `post-composer-image-added` listeners.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
 
 ***
 

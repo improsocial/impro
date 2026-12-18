@@ -300,6 +300,23 @@ streaming-video.is-paused .gif-play-toggle app-icon {
   object-fit: cover;
 }
 
+.image-preview-busy {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--overlay-color-medium);
+  pointer-events: none;
+}
+
+.image-preview-busy .loading-spinner {
+  width: 12px;
+  height: 12px;
+  border-color: var(--overlay-text-color);
+}
+
 .image-preview-remove-button {
   position: absolute;
   top: 4px;
