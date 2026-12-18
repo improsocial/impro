@@ -1,3 +1,4 @@
+import { editSecondsLeft } from "/js/postEdit.js";
 import { html } from "/js/lib/lit-html.js";
 import { haptics } from "/js/haptics.js";
 import { showToast } from "/js/toasts.js";
@@ -58,6 +59,7 @@ function postContextMenuTemplate({
   onClickMuteThread,
   onClickBlock,
   onClickReport,
+  onClickEditPost,
   onClickDelete,
   onClickPin,
   onClickEditInteractionSettings,
@@ -268,6 +270,15 @@ function postContextMenuTemplate({
           ${isUserPost
             ? html`
                 <context-menu-item-group>
+                  ${onClickEditPost && editSecondsLeft(post) > 0
+                    ? html` <context-menu-item
+                        data-testid="menu-action-post-edit"
+                        icon="edit-pen-2-line"
+                        @click=${() => onClickEditPost(post)}
+                      >
+                        Edit post
+                      </context-menu-item>`
+                    : null}
                   <context-menu-item
                     data-testid="menu-action-interaction-settings"
                     icon="settings-cog-line"
@@ -344,6 +355,7 @@ export function postContextMenuButtonTemplate({
   onClickMute = noop,
   onClickMuteThread = noop,
   onClickBlock = noop,
+  onClickEditPost,
   onClickDelete = noop,
   onClickReport = noop,
   onClickPin = noop,
@@ -388,6 +400,7 @@ export function postContextMenuButtonTemplate({
         onClickMuteThread,
         onClickBlock,
         onClickReport,
+        onClickEditPost,
         onClickDelete,
         onClickPin,
         onClickEditInteractionSettings,

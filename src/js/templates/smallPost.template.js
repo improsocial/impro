@@ -182,6 +182,7 @@ export function smallPostTemplate({
             ${postHeaderTextTemplate({
               author: post.author,
               timestamp: post.indexedAt,
+              editedAt: post.editedAt,
               enableHandleLink: !onClickHeader,
             })}
             ${postContextMenuButtonTemplate({
@@ -201,6 +202,8 @@ export function smallPostTemplate({
                 postInteractionHandler.handleMuteThread(post, doMute),
               onClickBlock: (profile, doBlock) =>
                 postInteractionHandler.handleBlockAuthor(profile, doBlock),
+              onClickEditPost: (post) =>
+                postInteractionHandler.handleEditPost(post),
               onClickDelete: (post) => {
                 postInteractionHandler.handleDeletePost(post);
               },
