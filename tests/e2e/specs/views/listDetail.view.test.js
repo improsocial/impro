@@ -54,6 +54,30 @@ test.describe("List Detail view", () => {
     ).toContainText("A list of cool people");
   });
 
+  test("should show a header skeleton until the list loads", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    setupList(mockServer);
+    mockServer.getListDelayMs = 1500;
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/profile/creator1.bsky.social/lists/mylist");
+
+    const view = page.locator("#list-detail-view");
+    await expect(
+      view.locator('[data-testid="list-detail-loading"]'),
+    ).toBeVisible({ timeout: 10000 });
+
+    await expect(view.locator('[data-testid="list-detail-name"]')).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(
+      view.locator('[data-testid="list-detail-loading"]'),
+    ).toHaveCount(0);
+  });
+
   test("should show posts on the Posts tab by default", async ({ page }) => {
     const mockServer = new MockServer();
     setupList(mockServer);

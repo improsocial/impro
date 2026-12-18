@@ -287,11 +287,15 @@
   word-wrap: break-word;
 }
 
-.list-detail-loading,
-.starter-pack-detail-loading {
-  display: flex;
-  justify-content: center;
-  padding: 32px 0;
+.detail-header-skeleton-line {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.detail-header-skeleton-name-line {
+  width: 160px;
+  height: 16px;
+  border-radius: var(--skeleton-border-radius);
 }
 
 .starter-pack-detail-action {

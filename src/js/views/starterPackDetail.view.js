@@ -126,10 +126,22 @@ function headerMenuTemplate({
 function loadingTemplate() {
   return html`<main>
     <div
-      class="starter-pack-detail-loading loading-block"
+      class="starter-pack-detail-header loading-block"
       data-testid="starter-pack-detail-loading"
     >
-      <div class="loading-spinner"></div>
+      <div class="starter-pack-detail-avatar skeleton-animate"></div>
+      <div class="starter-pack-detail-header-text">
+        <div class="starter-pack-detail-name">
+          &#8203;<span
+            class="detail-header-skeleton-line detail-header-skeleton-name-line skeleton-animate"
+          ></span>
+        </div>
+        <div class="starter-pack-detail-creator">
+          &#8203;<span
+            class="detail-header-skeleton-line skeleton-line-shorter skeleton-animate"
+          ></span>
+        </div>
+      </div>
     </div>
   </main>`;
 }

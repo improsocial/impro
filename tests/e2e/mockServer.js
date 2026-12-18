@@ -135,6 +135,7 @@ export class MockServer {
     this.getProfileDelayMs = 0;
     this.getProfilesDelayMs = 0;
     this.getStarterPackDelayMs = 0;
+    this.getListDelayMs = 0;
     this.getFeedGeneratorDelayMs = 0;
     this.getFeedGeneratorsDelayMs = 0;
     this.getFeedGeneratorsFailure = null;
@@ -2594,7 +2595,12 @@ export class MockServer {
       },
     );
 
-    await page.route("**/xrpc/app.bsky.graph.getList*", (route) => {
+    await page.route("**/xrpc/app.bsky.graph.getList*", async (route) => {
+      if (this.getListDelayMs > 0) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, this.getListDelayMs),
+        );
+      }
       if (this.listMembersFailure) {
         const { status, error, message } = this.listMembersFailure;
         return route.fulfill({
