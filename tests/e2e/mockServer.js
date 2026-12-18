@@ -57,6 +57,7 @@ export class MockServer {
     this.threadMuteRequests = [];
     this.typeaheadProfiles = [];
     this.typeaheadDelayMs = 0;
+    this.searchDelayMs = 0;
     this.externalLinkCards = new Map();
     this.featuredGifs = [];
     this.gifSearchResults = new Map();
@@ -2310,8 +2311,11 @@ export class MockServer {
       });
     });
 
-    await page.route("**/xrpc/app.bsky.actor.searchActors*", (route) => {
+    await page.route("**/xrpc/app.bsky.actor.searchActors*", async (route) => {
       this.searchRequestCounts.profiles += 1;
+      if (this.searchDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, this.searchDelayMs));
+      }
       const url = new URL(route.request().url());
       const cursor = url.searchParams.get("cursor") || "";
       const limit = parseInt(url.searchParams.get("limit") || "0", 10);
@@ -2445,7 +2449,10 @@ export class MockServer {
       });
     });
 
-    await page.route("**/xrpc/app.bsky.feed.searchPosts*", (route) => {
+    await page.route("**/xrpc/app.bsky.feed.searchPosts*", async (route) => {
+      if (this.searchDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, this.searchDelayMs));
+      }
       const url = new URL(route.request().url());
       const cursor = url.searchParams.get("cursor") || "";
       const limit = parseInt(url.searchParams.get("limit") || "0", 10);

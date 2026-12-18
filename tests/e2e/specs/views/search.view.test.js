@@ -204,6 +204,65 @@ test.describe("Search view", () => {
     ]);
   });
 
+  test("should show a loading spinner until post results arrive", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addSearchPosts([
+      createPost({
+        uri: "at://did:plc:author1/app.bsky.feed.post/post1",
+        text: "Hello world from search",
+        authorHandle: "author1.bsky.social",
+        authorDisplayName: "Author One",
+      }),
+    ]);
+    mockServer.searchDelayMs = 1000;
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search?q=hello");
+
+    const panel = page.locator("#search-view .search-post-results-top");
+    await expect(panel.locator('[data-testid="search-loading"]')).toBeVisible({
+      timeout: 10000,
+    });
+
+    await expect(panel.locator("[data-post-uri]")).toHaveCount(1, {
+      timeout: 10000,
+    });
+    await expect(panel.locator('[data-testid="search-loading"]')).toHaveCount(
+      0,
+    );
+  });
+
+  test("should show a loading spinner until profile results arrive", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addSearchProfiles([
+      createProfile({
+        did: "did:plc:profile1",
+        handle: "alice.bsky.social",
+        displayName: "Alice",
+      }),
+    ]);
+    mockServer.searchDelayMs = 1000;
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search?q=alice&tab=profiles");
+
+    const view = page.locator("#search-view");
+    await expect(view.locator('[data-testid="search-loading"]')).toBeVisible({
+      timeout: 10000,
+    });
+
+    await expect(view.locator(".profile-list-item")).toHaveCount(1, {
+      timeout: 10000,
+    });
+    await expect(view.locator('[data-testid="search-loading"]')).toHaveCount(0);
+  });
+
   test("should show Top tab as active by default", async ({ page }) => {
     const mockServer = new MockServer();
     mockServer.addSearchPosts([

@@ -586,6 +586,15 @@ export default async function searchView({
     </div>`;
   }
 
+  function searchLoadingTemplate() {
+    return html`<div
+      class="feed-loading-indicator loading-block"
+      data-testid="search-loading"
+    >
+      <div class="loading-spinner"></div>
+    </div>`;
+  }
+
   function postSearchResultsTemplate({
     status,
     postSearchResults,
@@ -594,7 +603,7 @@ export default async function searchView({
     currentUser,
   }) {
     if (!postSearchResults && status.loading) {
-      return html`<div class="search-status-message">Searching posts…</div>`;
+      return searchLoadingTemplate();
     }
     if (status.error) {
       return html`<div class="search-status-message error">
@@ -634,7 +643,7 @@ export default async function searchView({
     currentUser,
   }) {
     if (!profileSearchResults && status.loading) {
-      return html`<div class="search-status-message">Searching profiles…</div>`;
+      return searchLoadingTemplate();
     }
     if (status.error) {
       return html`<div class="search-status-message error">
@@ -666,7 +675,7 @@ export default async function searchView({
     currentUser,
   }) {
     if (!feedSearchResults && status.loading) {
-      return html`<div class="search-status-message">Searching feeds…</div>`;
+      return searchLoadingTemplate();
     }
     if (status.error) {
       return html`<div class="search-status-message error">
@@ -714,9 +723,7 @@ export default async function searchView({
     currentUser,
   }) {
     if (!starterPackSearchResults && status.loading) {
-      return html`<div class="search-status-message">
-        Searching starter packs…
-      </div>`;
+      return searchLoadingTemplate();
     }
     if (status.error) {
       return html`<div class="search-status-message error">
