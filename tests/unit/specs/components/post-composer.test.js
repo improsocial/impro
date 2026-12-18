@@ -9,6 +9,7 @@ import {
   stubRecordLinkResolution,
   waitFor,
 } from "../../testHelpers.js";
+import { ImageCompressor } from "/js/imageCompressor.js";
 import { ApiError } from "/js/api.js";
 import { getDraftDeviceId } from "/js/drafts.js";
 import { getPrimaryPostLanguage } from "/js/utils.js";
@@ -3211,20 +3212,25 @@ describe("post-composer", () => {
       height: 10,
     };
 
-    function createHookedComposer(getComposerImageAltText) {
+    function createHookedComposer(
+      getComposerImageAltText,
+      prepareImage = async () => imagePayload,
+    ) {
       const element = createPostComposer();
       element.pluginService = makeTestPluginService({
         hasComposerImageListeners: () => true,
         getComposerImageAltText,
       });
       connectElement(element);
-      element._prepareImagePayload = async () => imagePayload;
+      element.open();
+      if (prepareImage) element._prepareImagePayload = prepareImage;
       return element;
     }
 
     function createComposerWithImage() {
       const element = createPostComposer();
       connectElement(element);
+      element.open();
       element._prepareImagePayload = async () => imagePayload;
       const image = makeSelectedImage("data:a");
       patchFirstPost(element, { text: "Look at this", images: [image] });
@@ -3308,6 +3314,71 @@ describe("post-composer", () => {
       assert.equal(dialog.value, "User typed alt");
       assert.equal(getFirstPost(element).images[0].alt, "");
     });
+
+    it("keeps the original image private and unblocks Post if resizing fails", async (t) => {
+      t.mock.method(console, "warn", () => {});
+      const compress = t.mock.method(
+        ImageCompressor.prototype,
+        "compressImage",
+        async () => {
+          throw new Error("Unable to compress image");
+        },
+      );
+      const listener = mock.fn();
+      const element = createHookedComposer(listener, null);
+      await element.addImageFiles(getFirstPost(element).id, [makeImageFile()]);
+      await nextFrame();
+      const [image] = getFirstPost(element).images;
+      assert.equal(compress.mock.callCount(), 1);
+      assert.equal(listener.mock.callCount(), 0);
+      assert.equal(await element.getPluginImage(image.id), null);
+      assert.equal(image.alt, "");
+      assert.equal(getBusyIndicator(element), null);
+      assert.equal(element.isSendBlocked(), false);
+      assert.equal(getSubmitButton(element).disabled, false);
+    });
+
+    it("protects edits made while a dialog action prepares the image", async () => {
+      const { element, imageId } = createComposerWithImage();
+      const dialog = await openImageDialog(element);
+      const resize = Promise.withResolvers();
+      element._prepareImagePayload = () => resize.promise;
+      const pending = element.getPluginImage(imageId);
+      typeInDialog(dialog, "User typed while resizing");
+      resize.resolve(imagePayload);
+      const { revision } = await pending;
+      assert.equal(
+        element.setAltTextInput(imageId, "Late draft", revision),
+        false,
+      );
+      assert.equal(
+        element.setImageAltText(imageId, "Late save", revision),
+        false,
+      );
+      assert.equal(dialog.value, "User typed while resizing");
+      assert.equal(getFirstPost(element).images[0].alt, "");
+    });
+
+    for (const action of ["close", "remove", "detach"]) {
+      it(`drops pending image reads and hooks on composer ${action}`, async () => {
+        const listener = mock.fn();
+        const resize = Promise.withResolvers();
+        const element = createHookedComposer(listener, () => resize.promise);
+        await element.addImageFiles(getFirstPost(element).id, [
+          makeImageFile(),
+        ]);
+        const [image] = getFirstPost(element).images;
+        const pending = element.getPluginImage(image.id);
+        assert.equal(element.isSendBlocked(), true);
+        if (action === "close") await element.close();
+        if (action === "remove") element.remove();
+        if (action === "detach") element.pluginService.detachComposer(element);
+        resize.resolve(imagePayload);
+        assert.equal(await pending, null);
+        assert.equal(listener.mock.callCount(), 0);
+        assert.equal(element.isSendBlocked(), false);
+      });
+    }
 
     it("does not run the hook when no plugin listens", async () => {
       const element = createPostComposer();

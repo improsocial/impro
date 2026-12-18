@@ -50,6 +50,7 @@ import { getFeedGeneratorProxyUrl } from "/js/dataHelpers.js";
 const DISABLE_PLUGINS_QUERY_PARAM = "disable-plugins";
 
 const INITIAL_PLUGIN_LOAD_TIMEOUT_MS = 3000;
+const COMPOSER_IMAGE_TIMEOUT_MS = 30_000;
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 5 * 60_000;
 
 export const PLUGIN_PREVIEW_QUERY_PARAM = "plugin-preview";
@@ -350,7 +351,15 @@ export class PluginService extends ReactiveStore {
           listeners = new Map();
           this.registries.eventListeners.set(message.event, listeners);
         }
-        const handler = (...args) => plugin.call(message.handlerId, ...args);
+        const handler =
+          message.event === "post-composer-image-added"
+            ? (...args) =>
+                plugin.callWithTimeout(
+                  COMPOSER_IMAGE_TIMEOUT_MS,
+                  message.handlerId,
+                  ...args,
+                )
+            : (...args) => plugin.call(message.handlerId, ...args);
         listeners.set(plugin.pluginId, handler);
         return () => listeners.delete(plugin.pluginId);
       },
@@ -1302,7 +1311,7 @@ export class PluginService extends ReactiveStore {
   }
 
   attachComposer(composer) {
-    this.composerDispatcher.attach(composer);
+    return this.composerDispatcher.attach(composer);
   }
 
   detachComposer(composer) {

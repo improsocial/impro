@@ -26,11 +26,16 @@ export class PluginComposerDispatcher {
   }
 
   attach(composer) {
+    if (this._composer) this.detach(this._composer);
+    this._session = new AbortController();
     this._composer = composer;
+    return this._session.signal;
   }
 
   detach(composer) {
     if (this._composer !== composer) return;
+    this._session.abort();
+    this._session = null;
     this._composer = null;
     this._postingDisabledPlugins.clear();
   }

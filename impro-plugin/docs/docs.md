@@ -68,10 +68,11 @@ Register an event listener. Supported events:
 - `"post-composer-open"` — `(composer: Composer, context: { kind, replyTo, replyRoot, quotedPost }) => void`,
   called when the post composer opens; use `composer` to seed text.
 - `"post-composer-image-added"` — `(image: ComposerImage, context: PostComposerImageContext) => void | Promise<void>`,
-  called once for each image attached in the post composer; use `image.setAltText(...)` to fill in its alt text.
-  Requires the `"composer"` scope in `permissions.actions`. Until every listener has returned, the image shows
-  a working indicator and Post is disabled; to avoid that, return without awaiting and write the result later
-  with [ComposerActions.setImageAltText](#setimagealttext), passing `context.revision`.
+  called once per attached image after resizing succeeds. Use `image.setAltText(...)` to fill in its alt text.
+  Requires the `"composer"` scope in `permissions.actions`. The image shows a working indicator and Post is
+  disabled while listeners run. Impro ignores listener results that take longer than 30 seconds.
+  For longer tasks, return immediately and write the result later with [ComposerActions.setImageAltText](#setimagealttext),
+  passing `context.revision`.
 
 The `listener` signature varies per event — see [PluginEventMap](#plugineventmap).
 
@@ -524,7 +525,9 @@ carries the `imageId`.
 > **getImage**(`imageId`): `Promise`\<[`ComposerImageInfo`](#composerimageinfo) \| `null`\>
 
 Read an image attached in the open composer. Resolves to `null` if
-there is no matching image, including when the composer is closed.
+the image is missing, the composer closes, or resizing fails. The
+revision is captured before resizing so edits during the read are
+protected when you pass it to a setter.
 
 ###### Parameters
 
@@ -2811,7 +2814,7 @@ An `app.bsky.graph.defs#listView` shape.
 
 > **PluginEventMap** = `object`
 
-The events Plugin.on accepts, and the listener each one takes.
+The events [App.on](#on) accepts, and the listener each one takes.
 
 #### Type Parameters
 

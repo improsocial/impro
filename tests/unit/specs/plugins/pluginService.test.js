@@ -4,6 +4,7 @@ import {
   PluginService,
   PermissionsDeclinedError,
 } from "/js/plugins/pluginService.js";
+import { PluginInstance } from "/js/plugins/pluginBridge.js";
 import { effect } from "/js/signals.js";
 import { EventEmitter } from "/js/eventEmitter.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
@@ -2899,7 +2900,10 @@ describe("composer wiring", () => {
 
   function addImageListener(service, pluginId, handler) {
     service.pluginBridge._registrationTargets.get("eventListener")(
-      { pluginId, call: (handlerId, ...args) => handler(...args) },
+      {
+        pluginId,
+        callWithTimeout: (timeout, handlerId, ...args) => handler(...args),
+      },
       { event: "post-composer-image-added", handlerId: 1 },
     );
   }
@@ -2945,6 +2949,27 @@ describe("composer wiring", () => {
       "From scoped",
     );
     assert.deepEqual(received, [["scoped", imageContext]]);
+  });
+
+  it("times out a stalled image listener and keeps other plugins' results", async (t) => {
+    const service = await makeComposerService({
+      stalled: { actions: ["composer"] },
+      fast: { actions: ["composer"] },
+    });
+    const worker = { addEventListener() {}, postMessage() {} };
+    const stalled = new PluginInstance("stalled", {}, worker, {});
+    service.pluginBridge._registrationTargets.get("eventListener")(stalled, {
+      event: "post-composer-image-added",
+      handlerId: 1,
+    });
+    addImageListener(service, "fast", async () => ({ altText: "A cat" }));
+    t.mock.method(console, "error", () => {});
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const pending = service.getComposerImageAltText(imageContext);
+    assert.equal(stalled._pendingCalls.size, 1);
+    t.mock.timers.tick(30_000);
+    assert.equal(await pending, "A cat");
+    assert.equal(stalled._pendingCalls.size, 0);
   });
 
   it("composer host methods require the composer action permission", async () => {

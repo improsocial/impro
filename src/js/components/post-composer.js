@@ -1594,27 +1594,24 @@ class PostComposer extends Component {
       };
     } catch (error) {
       console.warn("Failed to resize image for plugins", error);
-      return {
-        dataUrl,
-        mimeType: dataUrl.match(/^data:([^;,]+)/)?.[1] ?? "image/jpeg",
-        width: null,
-        height: null,
-      };
+      return null;
     }
   }
 
   async getPluginImage(imageId) {
+    const session = this._pluginSession;
+    if (!session || session.aborted) return null;
     const found = this._findImage(imageId);
     if (!found) return null;
+    const revision = this._getImageRevision(imageId);
     const payload = await this._prepareImagePayload(found.image.dataUrl);
-    const latest = this._findImage(imageId);
-    if (!latest) return null;
+    if (!payload || session.aborted || !this._findImage(imageId)) return null;
     return {
       imageId,
       ...payload,
-      alt: latest.image.alt,
-      postText: latest.postState.text,
-      revision: this._getImageRevision(imageId),
+      alt: found.image.alt,
+      postText: found.postState.text,
+      revision,
     };
   }
 
@@ -1650,17 +1647,14 @@ class PostComposer extends Component {
   }
 
   async _runImageAddedHook(imageId) {
-    const revision = this._getImageRevision(imageId);
+    const session = this._pluginSession;
     this.state.$busyImageIds.add(imageId);
     try {
       const image = await this.getPluginImage(imageId);
-      if (!image) return;
-      const altText = await this.pluginService.getComposerImageAltText({
-        ...image,
-        revision,
-      });
-      if (altText) {
-        this.setImageAltText(imageId, altText, revision);
+      if (!image || session.aborted) return;
+      const altText = await this.pluginService.getComposerImageAltText(image);
+      if (altText && !session.aborted) {
+        this.setImageAltText(imageId, altText, image.revision);
       }
     } catch (error) {
       console.error("post-composer-image-added hook failed", error);
@@ -1979,7 +1973,7 @@ class PostComposer extends Component {
     if (dialog?.open) return;
     dialog.showModal();
     this.querySelector("rich-text-input")?.focus({ preventScroll: true });
-    this.pluginService.attachComposer(this);
+    this._pluginSession = this.pluginService.attachComposer(this);
 
     // Setup mobile swipe-to-dismiss
     enableDragToDismiss(dialog, {
@@ -2015,6 +2009,7 @@ class PostComposer extends Component {
   }
 
   close() {
+    this.pluginService.detachComposer(this);
     return closeWithAnimation(this.querySelector(".post-composer"));
   }
 

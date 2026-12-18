@@ -5,6 +5,7 @@ import { LabelerDefsProvider } from "/js/dataLayer/labelerDefsProvider.js";
 import { DraftMediaStore } from "/js/drafts.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { Constellation } from "/js/constellation.js";
+import { PluginComposerDispatcher } from "/js/plugins/pluginComposerDispatcher.js";
 import { Signal, SignalMap } from "/js/signals.js";
 import {
   Preferences,
@@ -118,6 +119,9 @@ export function storedPluginSettings(server) {
 }
 
 export function makeTestPluginService(overrides = {}) {
+  const composerDispatcher = new PluginComposerDispatcher({
+    getImageAddedListeners: () => [],
+  });
   return {
     $slots: new SignalMap(),
     $richTextTransformsVersion: new Signal.State(0),
@@ -133,8 +137,8 @@ export function makeTestPluginService(overrides = {}) {
     getPostContextMenuItems: async () => [],
     getProfileContextMenuItems: async () => [],
     $composerPostingDisabled: new Signal.State(false),
-    attachComposer: () => {},
-    detachComposer: () => {},
+    attachComposer: (composer) => composerDispatcher.attach(composer),
+    detachComposer: (composer) => composerDispatcher.detach(composer),
     hasComposerImageListeners: () => false,
     getComposerImageAltText: async () => null,
     ...overrides,
