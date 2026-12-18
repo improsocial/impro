@@ -264,6 +264,7 @@ export default async function searchView({
     delete next.from;
     delete next.following;
     if (!wasActive) {
+      delete next.author;
       if (authorMode === "me") {
         next.from = "me";
       } else {
@@ -285,7 +286,12 @@ export default async function searchView({
   }
 
   function handleRecentSearchSelect(entry) {
-    applySearchAndFilters(entry.q, withStagedAuthor(entry.filters));
+    const hasSavedAuthor =
+      entry.filters.author || entry.filters.from || entry.filters.following;
+    applySearchAndFilters(
+      entry.q,
+      hasSavedAuthor ? entry.filters : withStagedAuthor(entry.filters),
+    );
   }
 
   function handleRecentSearchRemove(entry) {

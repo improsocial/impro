@@ -62,6 +62,34 @@ test.describe("Search view", () => {
     ).toHaveCount(0);
   });
 
+  test("author pills replace a specific author filter", async ({ page }) => {
+    const mockServer = new MockServer();
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/search?author=alice.bsky.social&tab=top");
+
+    const view = page.locator("#search-view");
+    const followingPill = view.locator(
+      '[data-testid="search-filter-following"]',
+    );
+    await expect(followingPill).toHaveAttribute("data-teststate", "inactive", {
+      timeout: 10000,
+    });
+
+    await followingPill.click();
+    await expect(followingPill).toHaveAttribute("data-teststate", "active");
+    await expect(page).toHaveURL(/following=true/);
+    expect(new URL(page.url()).searchParams.has("author")).toBe(false);
+
+    await page.goto("/search?author=alice.bsky.social&tab=top");
+    const fromMePill = view.locator('[data-testid="search-filter-from-me"]');
+    await fromMePill.click();
+    await expect(fromMePill).toHaveAttribute("data-teststate", "active");
+    await expect(page).toHaveURL(/from=me/);
+    expect(new URL(page.url()).searchParams.has("author")).toBe(false);
+  });
+
   test("should display profile search results", async ({ page }) => {
     const mockServer = new MockServer();
     const profile1 = createProfile({
@@ -1740,6 +1768,44 @@ test.describe("Search view", () => {
       await expect(
         view.locator('[data-testid="search-filter-following"]'),
       ).toHaveAttribute("data-teststate", "active");
+    });
+
+    test("a recent search with its own author filter ignores a staged author pill", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/search?q=kittens&author=alice.bsky.social");
+
+      const view = page.locator("#search-view");
+      const input = view.locator(".search-input");
+      await expect(input).toHaveValue("kittens", { timeout: 10000 });
+      await input.press("Enter");
+
+      await expect
+        .poll(() => mockServer.searchHistory?.searches?.[0], {
+          timeout: 10000,
+        })
+        .toMatchObject({
+          q: "kittens",
+          filters: { author: "alice.bsky.social" },
+        });
+
+      await view.locator(".search-clear-button").click();
+      const row = view.locator('[data-testid="search-recent-row"]');
+      await expect(row).toHaveCount(1, { timeout: 10000 });
+
+      const fromMePill = view.locator('[data-testid="search-filter-from-me"]');
+      await fromMePill.click();
+      await expect(fromMePill).toHaveAttribute("data-teststate", "active");
+
+      await row.locator('[data-testid="search-recent-row-button"]').click();
+
+      await expect(page).toHaveURL(/author=alice\.bsky\.social/);
+      expect(new URL(page.url()).searchParams.has("from")).toBe(false);
+      await expect(fromMePill).toHaveAttribute("data-teststate", "inactive");
     });
 
     test("removing a middle entry keeps the others and does not navigate", async ({
