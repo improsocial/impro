@@ -1469,6 +1469,12 @@ test.describe("Profile view", () => {
   }) => {
     const mockServer = new MockServer();
     mockServer.addProfile(otherUser);
+    mockServer.addSearchPosts([
+      createPost({
+        uri: `at://${otherUser.did}/app.bsky.feed.post/searchresult1`,
+        text: "Post found by author filter",
+      }),
+    ]);
     await mockServer.setup(page);
     await login(page);
     await page.goto(`/profile/${otherUser.did}`);
@@ -1482,9 +1488,12 @@ test.describe("Profile view", () => {
     await view.locator('[data-testid="profile-search-posts-button"]').click();
 
     await expect(page).toHaveURL(
-      /\/search\?q=from%3A%40otheruser\.bsky\.social\+&tab=top/,
+      /\/search\?author=otheruser\.bsky\.social&tab=top/,
       { timeout: 10000 },
     );
+    await expect(
+      page.locator("#search-view .search-post-results-top [data-post-uri]"),
+    ).toHaveCount(1, { timeout: 10000 });
   });
 
   test("should navigate to search page when clicking the search button on own profile", async ({
@@ -1511,10 +1520,12 @@ test.describe("Profile view", () => {
 
     await view.locator('[data-testid="profile-search-posts-button"]').click();
 
-    await expect(page).toHaveURL(
-      /\/search\?q=from%3A%40testuser\.bsky\.social\+&tab=top/,
-      { timeout: 10000 },
-    );
+    await expect(page).toHaveURL(/\/search\?from=me&tab=top/, {
+      timeout: 10000,
+    });
+    await expect(
+      page.locator('#search-view [data-testid="search-filter-from-me"]'),
+    ).toHaveAttribute("data-teststate", "active");
   });
 
   test("should display generic error when profile fails to load", async ({

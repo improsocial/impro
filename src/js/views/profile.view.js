@@ -29,6 +29,7 @@ import { starterPackListTemplate } from "/js/templates/starterPackList.template.
 import {
   linkToStarterPack,
   linkToSearchPostsByProfile,
+  linkToSearchOwnPosts,
 } from "/js/navigation.js";
 import "/js/components/starter-pack-wizard-dialog.js";
 import "/js/components/edit-profile-dialog.js";
@@ -595,7 +596,11 @@ export default async function profileView({
                 aria-label="Search posts"
                 data-testid="profile-search-posts-button"
                 @click=${() =>
-                  window.router.go(linkToSearchPostsByProfile(profile))}
+                  window.router.go(
+                    currentUser.did === profile.did
+                      ? linkToSearchOwnPosts()
+                      : linkToSearchPostsByProfile(profile),
+                  )}
               >
                 <app-icon icon="search-line"></app-icon>
               </button>`

@@ -20,6 +20,7 @@ import {
   linkToCommunityPlugin,
   linkToPluginSettings,
   linkToSearchPostsByProfile,
+  linkToSearchOwnPosts,
   getPermalinkForPost,
   getPermalinkForProfile,
   getPermalinkForFeed,
@@ -388,24 +389,30 @@ describe("path segment encoding", () => {
 });
 
 describe("linkToSearchPostsByProfile", () => {
-  it("should search by handle", () => {
+  it("should filter search by author handle", () => {
     assert.deepEqual(
       linkToSearchPostsByProfile({
         did: "did:plc:alice",
         handle: "alice.bsky.social",
       }),
-      "/search?q=from%3A%40alice.bsky.social+&tab=top",
+      "/search?author=alice.bsky.social&tab=top",
     );
   });
 
-  it("should search by did when the handle is invalid", () => {
+  it("should filter search by author did when the handle is invalid", () => {
     assert.deepEqual(
       linkToSearchPostsByProfile({
         did: "did:plc:alice",
         handle: "handle.invalid",
       }),
-      "/search?q=from%3Adid%3Aplc%3Aalice+&tab=top",
+      "/search?author=did%3Aplc%3Aalice&tab=top",
     );
+  });
+});
+
+describe("linkToSearchOwnPosts", () => {
+  it("should filter search to the current user's posts", () => {
+    assert.deepEqual(linkToSearchOwnPosts(), "/search?from=me&tab=top");
   });
 });
 
