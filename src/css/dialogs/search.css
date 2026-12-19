@@ -349,16 +349,36 @@
 }
 
 .advanced-search-dialog-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+@media (min-width: 800px) {
+  .advanced-search-dialog-header {
+    margin-bottom: 4px;
+  }
+}
+
 .advanced-search-dialog-title {
+  position: absolute;
+  left: 50%;
   margin: 0;
   font-size: 1.15rem;
   font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.advanced-search-submit {
+  margin-left: auto;
+}
+
+@media (max-width: 799px) {
+  .advanced-search-cancel {
+    display: none;
+  }
 }
 
 .advanced-search-dialog-body {
@@ -417,6 +437,41 @@
   padding-right: 36px;
 }
 
+.advanced-search-date-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.advanced-search-input[type="date"] {
+  min-width: 0;
+  min-height: calc(1.2em + 20px + 2 * var(--hair));
+  appearance: none;
+}
+
+.advanced-search-input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.advanced-search-date-wrap input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.advanced-search-date-placeholder {
+  display: none;
+  position: absolute;
+  left: 12px;
+  color: var(--text-color-muted);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  .advanced-search-date-placeholder {
+    display: block;
+  }
+}
+
 .advanced-search-input:focus,
 .advanced-search-select:focus {
   border-color: var(--highlight-color);
@@ -449,22 +504,23 @@
 
 .advanced-search-extra-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 110px 100px 1fr 32px;
   gap: 8px;
   align-items: center;
 }
 
-.advanced-search-extra-input {
-  grid-column: 1 / -1;
-}
-
-@media (min-width: 520px) {
+@media (max-width: 519px) {
   .advanced-search-extra-row {
-    grid-template-columns: 110px 100px 1fr 32px;
+    grid-template-columns: 1fr 1fr 32px;
   }
 
   .advanced-search-extra-input {
-    grid-column: auto;
+    grid-column: 1 / -1;
+  }
+
+  .advanced-search-extra-remove {
+    grid-row: 1;
+    grid-column: 3;
   }
 }
 

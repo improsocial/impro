@@ -980,7 +980,7 @@ export default async function searchView({
                             : "inactive"}
                           @click=${() => toggleAuthorFilter("me")}
                         >
-                          Author: Me
+                          From: Me
                         </button>
                         <button
                           class=${classnames("search-filter-chip", {
@@ -992,7 +992,7 @@ export default async function searchView({
                             : "inactive"}
                           @click=${() => toggleAuthorFilter("following")}
                         >
-                          Author: Following
+                          From: Following
                         </button>
                         ${activeChips.map(
                           (chip) => html`
