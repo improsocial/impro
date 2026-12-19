@@ -50,7 +50,8 @@ export function postHeaderTextTemplate({
           >`
       : ""}
     ${editedAt
-      ? html`<span class="post-time" data-testid="post-edited">· Edited</span>`
+      ? html`<span class="post-separator">·</span
+          ><span class="post-time" data-testid="post-edited">Edited</span>`
       : ""}
   </div>`;
 }

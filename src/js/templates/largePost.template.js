@@ -226,7 +226,6 @@ export function largePostTemplate({
           ${postHeaderTextTemplate({
             author: post.author,
             timestamp: post.indexedAt,
-            editedAt: post.editedAt,
             includeTime: false,
             includePronouns: true,
           })}
@@ -349,6 +348,10 @@ export function largePostTemplate({
         })}
         <div class="post-full-timestamp">
           ${formatFullTimestamp(post.indexedAt)}
+          ${post.editedAt
+            ? html`<span class="post-separator">·</span
+                ><span data-testid="post-edited">Edited</span>`
+            : ""}
           ${isRootPost
             ? whoCanReplyBadgeTemplate({
                 post,

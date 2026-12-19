@@ -355,7 +355,7 @@ export function postContextMenuButtonTemplate({
   onClickMute = noop,
   onClickMuteThread = noop,
   onClickBlock = noop,
-  onClickEditPost,
+  onClickEditPost = null,
   onClickDelete = noop,
   onClickReport = noop,
   onClickPin = noop,

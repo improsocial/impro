@@ -2564,16 +2564,21 @@ export class Mutations {
       );
     }
     const conflict = "The post changed. Refresh before editing again.";
-    if (original.cid !== post.cid) throw new PostEditLockedError(conflict);
+    if (original.cid !== post.cid) {
+      throw new PostEditLockedError(conflict);
+    }
     const record = editText(original.value, text);
-    if (!editSecondsLeft(post))
+    if (!editSecondsLeft(post)) {
       throw new PostEditLockedError("Editing time expired.");
+    }
 
     let saved;
     try {
       saved = await this.api.updatePost(post, record);
     } catch (cause) {
-      if (isInvalidSwapError(cause)) throw new PostEditLockedError(conflict);
+      if (isInvalidSwapError(cause)) {
+        throw new PostEditLockedError(conflict);
+      }
       // A lost response doesn't tell us whether the PDS committed the write.
       rememberPostWrite(post);
       throw new PostEditLockedError(
@@ -2587,12 +2592,16 @@ export class Mutations {
     // Only retry reads. Never issue another write on a timeout.
     try {
       for (let attempt = 0; attempt < 15; attempt++) {
-        if (attempt) await wait(1000);
+        if (attempt) {
+          await wait(1000);
+        }
         let updated;
         try {
           updated = await this.api.getPost(post.uri);
         } catch (error) {
-          if (!isRetryableError(error)) throw error;
+          if (!isRetryableError(error)) {
+            throw error;
+          }
           continue;
         }
         if (

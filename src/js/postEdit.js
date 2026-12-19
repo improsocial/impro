@@ -25,7 +25,9 @@ const recentEdits = loadRecentEdits();
 export function rememberPostWrite(post) {
   const now = Date.now();
   for (const [uri, expires] of recentEdits) {
-    if (expires <= now) recentEdits.delete(uri);
+    if (expires <= now) {
+      recentEdits.delete(uri);
+    }
   }
   recentEdits.set(post.uri, Date.parse(post.indexedAt) + EDIT_WINDOW);
   try {
@@ -46,8 +48,9 @@ export function editSecondsLeft(post, now = Date.now()) {
     recentEdits.get(post.uri) > now ||
     !post.cid ||
     typeof post.record?.text !== "string"
-  )
+  ) {
     return 0;
+  }
   return Math.max(
     0,
     Math.ceil((start + EDIT_WINDOW - SAFETY_MARGIN - now) / 1000),
@@ -60,13 +63,16 @@ export class PostEditLockedError extends PostEditError {}
 // AppView allows moving facet indices, but the features and their order
 // must survive unchanged. Never resolve handles again or recreate embeds.
 export function editText(record, text) {
-  if (!text.trim() || text === record.text)
+  if (!text.trim() || text === record.text) {
     throw new PostEditError("Enter new post text.");
+  }
   if (graphemeCount(text) > 300 || getByteLength(text) > 3000) {
     throw new PostEditError("Shorten the post before saving.");
   }
   const result = { ...record, text };
-  if (!record.facets?.length) return result;
+  if (!record.facets?.length) {
+    return result;
+  }
 
   // Impro can group facets by type. Match them in text order but keep
   // the original array order in the record sent to the PDS.
@@ -86,16 +92,22 @@ export function editText(record, text) {
   const starts = [];
   for (let i = labels.length - 1; i >= 0; i--) {
     const label = labels[i];
-    if (!label || label.length > end) throw invalid();
+    if (!label || label.length > end) {
+      throw invalid();
+    }
     end = text.lastIndexOf(label, end - label.length);
-    if (end < 0) throw invalid();
+    if (end < 0) {
+      throw invalid();
+    }
     starts[i] = end;
   }
   let cursor = 0;
   result.facets = [];
   ordered.forEach(({ facet, position }, i) => {
     const start = text.indexOf(labels[i], cursor);
-    if (start !== starts[i]) throw invalid();
+    if (start !== starts[i]) {
+      throw invalid();
+    }
     cursor = start + labels[i].length;
     result.facets[position] = {
       ...facet,
