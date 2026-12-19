@@ -226,6 +226,7 @@ export function largePostTemplate({
           ${postHeaderTextTemplate({
             author: post.author,
             timestamp: post.indexedAt,
+            editedAt: post.editedAt,
             includeTime: false,
             includePronouns: true,
           })}
@@ -265,6 +266,8 @@ export function largePostTemplate({
                     afterBlock(post);
                   }
                 },
+                onClickEditPost: (post) =>
+                  postInteractionHandler.handleEditPost(post),
                 onClickDelete: async (post) => {
                   await postInteractionHandler.handleDeletePost(post);
                   if (afterDelete) {

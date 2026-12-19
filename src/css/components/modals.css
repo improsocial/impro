@@ -397,3 +397,26 @@
     padding: 24px 24px 16px;
   }
 }
+
+.edit-post-content textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-color);
+  background: var(--background-color-secondary);
+  border: 1px solid var(--generic-border-color);
+  border-radius: var(--card-border-radius);
+}
+
+.edit-post-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 16px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-color-secondary);
+}
