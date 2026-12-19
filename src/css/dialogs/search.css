@@ -375,12 +375,6 @@
   margin-left: auto;
 }
 
-@media (max-width: 799px) {
-  .advanced-search-cancel {
-    display: none;
-  }
-}
-
 .advanced-search-dialog-body {
   display: flex;
   flex-direction: column;
