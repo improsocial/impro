@@ -15,9 +15,10 @@ const targetPostUri = "at://did:plc:target/app.bsky.feed.post/targetpost1";
 const postThreadLink =
   "https://bsky.app/profile/target.bsky.social/post/targetpost1";
 const nonMatchingBskyLink = "https://bsky.app/unknown/some-path";
+const externalLink = "https://example.com/article";
 
 function createLinkPost() {
-  const text = `matching link non-matching link`;
+  const text = `matching link non-matching link example.com/article`;
   return {
     ...createPost({
       uri: linkPostUri,
@@ -46,6 +47,15 @@ function createLinkPost() {
             {
               $type: "app.bsky.richtext.facet#link",
               uri: nonMatchingBskyLink,
+            },
+          ],
+        },
+        {
+          index: { byteStart: 32, byteEnd: 51 },
+          features: [
+            {
+              $type: "app.bsky.richtext.facet#link",
+              uri: externalLink,
             },
           ],
         },
@@ -102,22 +112,45 @@ test.describe("In-app link interception", () => {
 
   test("should not intercept bsky.app links that do not match a known route", async ({
     page,
+    context,
   }) => {
     const nonMatchingLink = page.locator(`a[href="${nonMatchingBskyLink}"]`);
     await expect(nonMatchingLink).toBeVisible({ timeout: 10000 });
 
-    // Allow the external navigation request so we can observe the URL change
-    await page.route("https://bsky.app/**", (route) =>
+    // Allow the external navigation request in the new tab
+    await context.route("https://bsky.app/**", (route) =>
       route.fulfill({ status: 200, body: "<html></html>" }),
     );
 
-    // Clicking the non-matching link should trigger a full browser navigation
-    // to the external bsky.app URL instead of an in-app SPA transition
-    const navigationPromise = page.waitForURL(`${nonMatchingBskyLink}**`);
-    await nonMatchingLink.click();
-    await navigationPromise;
+    const [newPage] = await Promise.all([
+      context.waitForEvent("page"),
+      nonMatchingLink.click(),
+    ]);
+    await newPage.waitForURL(`${nonMatchingBskyLink}**`);
 
-    expect(page.url()).toContain("bsky.app/unknown/some-path");
+    expect(newPage.url()).toContain("bsky.app/unknown/some-path");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("should open external rich-text links in a new tab", async ({
+    page,
+    context,
+  }) => {
+    const externalAnchor = page.locator(`a[href="${externalLink}"]`);
+    await expect(externalAnchor).toBeVisible({ timeout: 10000 });
+
+    await context.route("https://example.com/**", (route) =>
+      route.fulfill({ status: 200, body: "<html></html>" }),
+    );
+
+    const [newPage] = await Promise.all([
+      context.waitForEvent("page"),
+      externalAnchor.click(),
+    ]);
+    await newPage.waitForURL(`${externalLink}**`);
+
+    expect(newPage.url()).toBe(externalLink);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("should redirect <handle>.bsky.social links to /profile/<handle>.bsky.social", async ({
