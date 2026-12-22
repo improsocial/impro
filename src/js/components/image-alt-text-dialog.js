@@ -1,6 +1,7 @@
 import { html, render } from "/js/lib/lit-html.js";
 import { Component } from "/js/components/component.js";
-import { classnames, graphemeCount } from "/js/utils.js";
+import { graphemeCount } from "/js/utils.js";
+import { characterCounterTemplate } from "/js/templates/characterCounter.template.js";
 import { scrollLocks } from "/js/scrollLocks.js";
 import { closeWithAnimation, resetScrollOnBlur } from "/js/dialogHelpers.js";
 import { enableDragToDismiss } from "/js/dragHelpers.js";
@@ -46,10 +47,6 @@ class ImageAltTextDialog extends Component {
   render() {
     const currentCharCount = graphemeCount(this.value);
     const maxChars = 2000;
-    const charCountPercentage = Math.min(
-      Math.round((currentCharCount / maxChars) * 100),
-      100,
-    );
     const isAboveCharLimit = currentCharCount > maxChars;
 
     render(
@@ -104,21 +101,10 @@ class ImageAltTextDialog extends Component {
             </div>
           </div>
           <div class="image-alt-text-dialog-footer">
-            <div
-              class=${classnames("word-count", {
-                overflow: isAboveCharLimit,
-              })}
-            >
-              <span class="word-count-text"
-                >${maxChars - currentCharCount}</span
-              >
-              <div class="word-count-indicator">
-                <div
-                  class="word-count-indicator-bar"
-                  style="height: ${charCountPercentage}%"
-                ></div>
-              </div>
-            </div>
+            ${characterCounterTemplate({
+              count: currentCharCount,
+              max: maxChars,
+            })}
             <div class="image-alt-text-dialog-footer-buttons">
               ${this.pluginService && this.imageId
                 ? html`<plugin-slot

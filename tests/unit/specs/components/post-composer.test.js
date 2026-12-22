@@ -114,9 +114,9 @@ describe("post-composer", () => {
     it("should render character count", () => {
       const element = createPostComposer();
       connectElement(element);
-      const wordCount = element.querySelector(".word-count-text");
-      assert(wordCount !== null);
-      assert.deepEqual(wordCount.textContent, "300");
+      const characterCounter = element.querySelector(".character-counter-text");
+      assert(characterCounter !== null);
+      assert.deepEqual(characterCounter.textContent, "300");
     });
   });
 
@@ -193,8 +193,8 @@ describe("post-composer", () => {
     it("should show 300 remaining characters initially", () => {
       const element = createPostComposer();
       connectElement(element);
-      const wordCount = element.querySelector(".word-count-text");
-      assert.deepEqual(wordCount.textContent, "300");
+      const characterCounter = element.querySelector(".character-counter-text");
+      assert.deepEqual(characterCounter.textContent, "300");
     });
 
     it("should add overflow class when over limit", async () => {
@@ -202,8 +202,9 @@ describe("post-composer", () => {
       connectElement(element);
       patchFirstPost(element, { text: "x".repeat(301) });
       await nextFrame();
-      const wordCountContainer = element.querySelector(".word-count");
-      assert(wordCountContainer.classList.contains("overflow"));
+      const characterCounterContainer =
+        element.querySelector(".character-counter");
+      assert(characterCounterContainer.classList.contains("overflow"));
     });
 
     it("should disable post button when over limit", async () => {

@@ -4,6 +4,7 @@ import { editSecondsLeft } from "/js/dataHelpers.js";
 import { PostEditError, PostEditLockedError } from "/js/dataLayer/mutations.js";
 import { moveFacetsToText } from "/js/facetHelpers.js";
 import { getByteLength, graphemeCount } from "/js/utils.js";
+import { characterCounterTemplate } from "/js/templates/characterCounter.template.js";
 
 export class EditPostModal extends Modal {
   #text = "";
@@ -74,13 +75,13 @@ export class EditPostModal extends Modal {
     const seconds = editSecondsLeft(post);
     const isPending = this.#isPending;
     const isLocked = this.#isLocked;
-    const remaining = 300 - graphemeCount(this.#text);
+    const charCount = graphemeCount(this.#text);
     const unchanged = this.#text === post.record.text;
     let warning = "";
     if (!unchanged) {
       if (!this.#text.trim()) {
         warning = "Enter new post text.";
-      } else if (remaining < 0 || getByteLength(this.#text) > 3000) {
+      } else if (charCount > 300 || getByteLength(this.#text) > 3000) {
         warning = "Shorten the post before saving.";
       } else if (
         post.record.facets?.length &&
@@ -114,11 +115,7 @@ export class EditPostModal extends Modal {
                 : warning ||
                   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} left`}</span
           >
-          <span
-            class="edit-post-remaining ${remaining < 0 ? "is-overflow" : ""}"
-            aria-label="Characters remaining"
-            >${remaining}</span
-          >
+          ${characterCounterTemplate({ count: charCount, max: 300 })}
         </div>
         <div class="edit-post-error" role="alert">${this.#error}</div>
         <div class="modal-dialog-buttons">

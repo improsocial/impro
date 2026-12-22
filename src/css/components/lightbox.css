@@ -83,7 +83,7 @@
   resize: none;
 }
 
-.image-alt-text-dialog-footer .word-count-text {
+.image-alt-text-dialog-footer .character-counter-text {
   min-width: 32px;
   text-align: right;
 }

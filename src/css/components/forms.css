@@ -164,3 +164,50 @@ label:has(toggle-switch[disabled]) {
 .toggle-switch-track.checked .toggle-switch-knob {
   transform: translateX(18px);
 }
+
+.character-counter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.character-counter-text {
+  font-size: 13px;
+  color: var(--text-color-muted);
+  /* fixed width (fits "-999") so the layout doesn't shift while typing */
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.character-counter-indicator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--highlight-color);
+}
+
+.character-counter-indicator-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-color: var(--highlight-color);
+}
+
+.character-counter.overflow .character-counter-indicator {
+  border-color: var(--error-color);
+}
+
+.character-counter.overflow .character-counter-indicator-bar {
+  background-color: var(--error-color);
+}
+
+.character-counter.overflow .character-counter-text {
+  color: var(--error-color);
+}

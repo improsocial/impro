@@ -3,6 +3,7 @@ import { Component } from "/js/components/component.js";
 import { avatarTemplate } from "/js/templates/avatar.template.js";
 import { postHeaderTextTemplate } from "/js/templates/postHeaderText.template.js";
 import { richTextTemplate } from "/js/templates/richText.template.js";
+import { characterCounterTemplate } from "/js/templates/characterCounter.template.js";
 import {
   arePostLanguagesEqual,
   classnames,
@@ -872,12 +873,6 @@ class PostComposer extends Component {
       ? postLanguageHistory
       : [...postLanguageHistory, primaryPostLanguages];
 
-    const currentCharCount = graphemeCount(activePost.text);
-    const charCountPercentage = Math.min(
-      Math.round((currentCharCount / 300) * 100),
-      100,
-    );
-    const isAboveCharLimit = currentCharCount > 300;
     const isAnyPostAboveCharLimit = posts.some(
       (postState) =>
         hasPostStateContent(postState) && graphemeCount(postState.text) > 300,
@@ -1151,21 +1146,10 @@ class PostComposer extends Component {
                           <app-icon icon="plus-line"></app-icon>
                         </button>`
                       : ""}
-                    <div
-                      class=${classnames("word-count", {
-                        overflow: isAboveCharLimit,
-                      })}
-                    >
-                      <span class="word-count-text"
-                        >${300 - currentCharCount}</span
-                      >
-                      <div class="word-count-indicator">
-                        <div
-                          class="word-count-indicator-bar"
-                          style="height: ${charCountPercentage}%"
-                        ></div>
-                      </div>
-                    </div>
+                    ${characterCounterTemplate({
+                      count: graphemeCount(activePost.text),
+                      max: 300,
+                    })}
                   </div>
                 </div>
               </div>

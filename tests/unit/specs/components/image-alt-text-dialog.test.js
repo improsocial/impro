@@ -66,8 +66,8 @@ describe("image-alt-text-dialog", () => {
     it("should render character count", () => {
       const element = document.createElement("image-alt-text-dialog");
       connectElement(element);
-      const wordCount = element.querySelector(".word-count-text");
-      assert(wordCount !== null);
+      const characterCounter = element.querySelector(".character-counter-text");
+      assert(characterCounter !== null);
     });
   });
 
@@ -89,8 +89,8 @@ describe("image-alt-text-dialog", () => {
       const element = document.createElement("image-alt-text-dialog");
       connectElement(element);
       element.value = "Hello";
-      const wordCount = element.querySelector(".word-count-text");
-      assert.deepEqual(wordCount.textContent, "1995"); // 2000 - 5
+      const characterCounter = element.querySelector(".character-counter-text");
+      assert.deepEqual(characterCounter.textContent, "1995"); // 2000 - 5
     });
   });
 
@@ -99,16 +99,17 @@ describe("image-alt-text-dialog", () => {
       const element = document.createElement("image-alt-text-dialog");
       connectElement(element);
       element.value = "";
-      const wordCount = element.querySelector(".word-count-text");
-      assert.deepEqual(wordCount.textContent, "2000");
+      const characterCounter = element.querySelector(".character-counter-text");
+      assert.deepEqual(characterCounter.textContent, "2000");
     });
 
     it("should add overflow class when over limit", () => {
       const element = document.createElement("image-alt-text-dialog");
       connectElement(element);
       element.value = "x".repeat(2001);
-      const wordCountContainer = element.querySelector(".word-count");
-      assert(wordCountContainer.classList.contains("overflow"));
+      const characterCounterContainer =
+        element.querySelector(".character-counter");
+      assert(characterCounterContainer.classList.contains("overflow"));
     });
 
     it("should disable save button when over limit", () => {

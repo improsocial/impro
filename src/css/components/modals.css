@@ -415,16 +415,13 @@
 
 .edit-post-status {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin: 8px 0 16px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: var(--text-color-secondary);
-}
-
-.edit-post-remaining.is-overflow {
-  color: var(--error-color);
 }
 
 .edit-post-error:not(:empty) {

@@ -76,25 +76,25 @@ test.describe("Post Composer Edge Cases", () => {
     const postButton = composer.locator(
       '[data-testid="composer-submit-button"]',
     );
-    const wordCount = composer.locator(".word-count");
-    const wordCountText = composer.locator(".word-count-text");
+    const characterCounter = composer.locator(".character-counter");
+    const characterCounterText = composer.locator(".character-counter-text");
 
     // Fill 298 chars — counter should show 2, no overflow
     await contentEditable.fill("a".repeat(298));
-    await expect(wordCountText).toHaveText("2");
-    await expect(wordCount).not.toHaveClass(/overflow/);
+    await expect(characterCounterText).toHaveText("2");
+    await expect(characterCounter).not.toHaveClass(/overflow/);
     await expect(postButton).toBeEnabled();
 
     // Fill 305 chars — counter should show -5, overflow class, button disabled
     await contentEditable.fill("a".repeat(305));
-    await expect(wordCountText).toHaveText("-5");
-    await expect(wordCount).toHaveClass(/overflow/);
+    await expect(characterCounterText).toHaveText("-5");
+    await expect(characterCounter).toHaveClass(/overflow/);
     await expect(postButton).toBeDisabled();
 
     // Fill exactly 300 chars — counter should show 0, no overflow, button enabled
     await contentEditable.fill("a".repeat(300));
-    await expect(wordCountText).toHaveText("0");
-    await expect(wordCount).not.toHaveClass(/overflow/);
+    await expect(characterCounterText).toHaveText("0");
+    await expect(characterCounter).not.toHaveClass(/overflow/);
     await expect(postButton).toBeEnabled();
   });
 
