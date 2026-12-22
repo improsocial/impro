@@ -24,6 +24,7 @@ import {
   MAX_HIDDEN_REPLIES,
   sanitizePronouns,
   isSameProfileLink,
+  editSecondsLeft,
 } from "/js/dataHelpers.js";
 import {
   addPostLanguagesToHistory,
@@ -37,13 +38,7 @@ import {
   fetchAndCompressLinkCardImage,
   fetchLinkFavicon,
 } from "/js/embedHelpers.js";
-import { getFacetsFromText } from "/js/facetHelpers.js";
-import {
-  editSecondsLeft,
-  editText,
-  PostEditError,
-  PostEditLockedError,
-} from "/js/postEdit.js";
+import { getFacetsFromText, moveFacetsToText } from "/js/facetHelpers.js";
 import { PostCreator } from "/js/postCreator.js";
 import { untrack } from "/js/signals.js";
 import { generateTid } from "/js/atproto.js";
@@ -63,6 +58,9 @@ export class HiddenReplyLimitError extends Error {
     this.name = "HiddenReplyLimitError";
   }
 }
+
+export class PostEditError extends Error {}
+export class PostEditLockedError extends PostEditError {}
 
 // Handles mutations to the data, making optimistic updates if needed.
 export class Mutations {
@@ -2571,7 +2569,17 @@ export class Mutations {
     if (original.cid !== post.cid) {
       throw new PostEditLockedError(conflict);
     }
-    const record = editText(original.value, text);
+    const record = { ...original.value, text };
+    if (record.facets?.length) {
+      record.facets = moveFacetsToText(
+        original.value.facets,
+        original.value.text,
+        text,
+      );
+      if (!record.facets) {
+        throw new Error("Facets do not match the edited text");
+      }
+    }
     if (!editSecondsLeft(post)) {
       throw new PostEditLockedError("Editing time expired.");
     }

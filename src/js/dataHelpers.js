@@ -532,6 +532,29 @@ export function isPostView(post) {
   return post.$type === "app.bsky.feed.defs#postView";
 }
 
+const POST_EDIT_WINDOW = 5 * 60 * 1000;
+// Leave time for network transit and modest clock skew before the AppView cutoff
+const POST_EDIT_SAFETY_MARGIN = 10_000;
+
+export function editSecondsLeft(post, now = Date.now()) {
+  const start = Date.parse(post.indexedAt);
+  if (
+    !Number.isFinite(start) ||
+    post.editedAt ||
+    post.viewer?.hasEdited ||
+    !post.cid ||
+    typeof post.record?.text !== "string"
+  ) {
+    return 0;
+  }
+  return Math.max(
+    0,
+    Math.ceil(
+      (start + POST_EDIT_WINDOW - POST_EDIT_SAFETY_MARGIN - now) / 1000,
+    ),
+  );
+}
+
 export function isSelfOrFollowing(profile, userDid) {
   return profile.did === userDid || profile.viewer?.following;
 }

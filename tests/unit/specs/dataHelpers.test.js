@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { APP_HOST, CDN_URL } from "/js/config.js";
 import {
+  editSecondsLeft,
   isSameProfileLinkList,
   profileLinksFromRecords,
   profileLinksFromViews,
@@ -3128,5 +3129,26 @@ describe("profile links", () => {
         false,
       );
     });
+  });
+});
+
+describe("editSecondsLeft", () => {
+  it("uses a ten-second margin before five minutes and allows one edit only", () => {
+    const post = {
+      uri: "at://did:plc:alice/app.bsky.feed.post/abc",
+      cid: "cid",
+      indexedAt: new Date().toISOString(),
+      record: { text: "helo" },
+    };
+    const start = Date.parse(post.indexedAt);
+    assert.equal(editSecondsLeft(post, start), 290);
+    assert.equal(editSecondsLeft(post, start + 289999), 1);
+    assert.equal(editSecondsLeft(post, start + 290000), 0);
+    assert.equal(editSecondsLeft({ ...post, indexedAt: "bad" }), 0);
+    assert.equal(editSecondsLeft({ ...post, editedAt: post.indexedAt }), 0);
+    assert.equal(
+      editSecondsLeft({ ...post, viewer: { hasEdited: true } }, start),
+      0,
+    );
   });
 });

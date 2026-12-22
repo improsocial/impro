@@ -280,3 +280,65 @@ export function linkRequiresWarning(uri, label) {
   }
   return labelDomain !== host;
 }
+
+// During post edits, the AppView allows moving facet indices, but the features and their order
+// must survive unchanged. Returns null if this isn't possible.
+export function moveFacetsToText(facets, originalText, text) {
+  const positionsByLabel = new Map();
+  const orderedFacets = facets
+    .map((facet, position) => ({ facet, position }))
+    .sort(
+      (first, second) =>
+        first.facet.index.byteStart - second.facet.index.byteStart,
+    );
+  for (const { facet, position } of orderedFacets) {
+    const label = sliceByByte(
+      originalText,
+      facet.index.byteStart,
+      facet.index.byteEnd,
+    );
+    if (!label) {
+      return null;
+    }
+    positionsByLabel.set(label, [
+      ...(positionsByLabel.get(label) ?? []),
+      position,
+    ]);
+  }
+  const labels = [...positionsByLabel.keys()].sort(
+    (first, second) => second.length - first.length,
+  );
+  const claimedRanges = [];
+  const movedFacets = [];
+  for (const label of labels) {
+    const positions = positionsByLabel.get(label);
+    const starts = [];
+    let start = text.indexOf(label);
+    while (start >= 0) {
+      const end = start + label.length;
+      if (
+        !claimedRanges.some((range) => start < range.end && range.start < end)
+      ) {
+        starts.push(start);
+      }
+      start = text.indexOf(label, start + 1);
+    }
+    if (starts.length !== positions.length) {
+      return null;
+    }
+    positions.forEach((position, i) => {
+      const facet = facets[position];
+      const range = { start: starts[i], end: starts[i] + label.length };
+      claimedRanges.push(range);
+      movedFacets[position] = {
+        ...facet,
+        index: {
+          ...facet.index,
+          byteStart: getByteIndex(text, range.start),
+          byteEnd: getByteIndex(text, range.end),
+        },
+      };
+    });
+  }
+  return movedFacets;
+}

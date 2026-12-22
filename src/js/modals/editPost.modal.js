@@ -1,12 +1,9 @@
 import { html } from "/js/lib/lit-html.js";
 import { Modal } from "/js/modals/modal.js";
-import {
-  editSecondsLeft,
-  editText,
-  PostEditError,
-  PostEditLockedError,
-} from "/js/postEdit.js";
-import { graphemeCount } from "/js/utils.js";
+import { editSecondsLeft } from "/js/dataHelpers.js";
+import { PostEditError, PostEditLockedError } from "/js/dataLayer/mutations.js";
+import { moveFacetsToText } from "/js/facetHelpers.js";
+import { getByteLength, graphemeCount } from "/js/utils.js";
 
 export class EditPostModal extends Modal {
   #text = "";
@@ -81,10 +78,15 @@ export class EditPostModal extends Modal {
     const unchanged = this.#text === post.record.text;
     let warning = "";
     if (!unchanged) {
-      try {
-        editText(post.record, this.#text);
-      } catch (error) {
-        warning = error.message;
+      if (!this.#text.trim()) {
+        warning = "Enter new post text.";
+      } else if (remaining < 0 || getByteLength(this.#text) > 3000) {
+        warning = "Shorten the post before saving.";
+      } else if (
+        post.record.facets?.length &&
+        !moveFacetsToText(post.record.facets, post.record.text, this.#text)
+      ) {
+        warning = "Keep existing links, mentions and tags unchanged.";
       }
     }
     return html`

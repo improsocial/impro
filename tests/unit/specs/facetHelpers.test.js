@@ -8,6 +8,7 @@ import {
   getLinkUrlsFromText,
   stripLeadingOrTrailingLink,
   richTextToString,
+  moveFacetsToText,
 } from "/js/facetHelpers.js";
 
 // Mock identity resolver
@@ -698,5 +699,100 @@ describe("stripLeadingOrTrailingLink", () => {
       stripLeadingOrTrailingLink(text, "https://bsky.app/profile/other"),
       text,
     );
+  });
+});
+
+describe("moveFacetsToText", () => {
+  it("offsets repeated facets in UTF-8 without changing the originals", () => {
+    const facet = (start) => ({
+      index: { byteStart: start, byteEnd: start + 2 },
+      features: [{ $type: "app.bsky.richtext.facet#tag", tag: "a" }],
+    });
+    const facets = [facet(0), facet(3)];
+    assert.deepEqual(moveFacetsToText(facets, "#a #a", "😃 #a é #a"), [
+      facet(5),
+      facet(11),
+    ]);
+    assert.equal(facets[0].index.byteStart, 0);
+    for (const bad of ["#a", "#a #a #a", "#x #a"]) {
+      assert.equal(moveFacetsToText(facets, "#a #a", bad), null);
+    }
+  });
+
+  it("preserves feature order when a mention precedes a link stored first", () => {
+    const link = {
+      index: { byteStart: 3, byteEnd: 7 },
+      features: [{ uri: "https://example.com" }],
+    };
+    const mention = {
+      index: { byteStart: 0, byteEnd: 2 },
+      features: [{ did: "did:plc:alice" }],
+    };
+    assert.deepEqual(
+      moveFacetsToText([link, mention], "@a site", "Hi @a site"),
+      [
+        { ...link, index: { byteStart: 6, byteEnd: 10 } },
+        { ...mention, index: { byteStart: 3, byteEnd: 5 } },
+      ],
+    );
+  });
+
+  it("lets facets change order in the text while keeping their array order", () => {
+    const link = {
+      index: { byteStart: 3, byteEnd: 7 },
+      features: [{ uri: "https://example.com" }],
+    };
+    const mention = {
+      index: { byteStart: 0, byteEnd: 2 },
+      features: [{ did: "did:plc:alice" }],
+    };
+    assert.deepEqual(
+      moveFacetsToText([link, mention], "@a site", "site by @a"),
+      [
+        { ...link, index: { byteStart: 0, byteEnd: 4 } },
+        { ...mention, index: { byteStart: 8, byteEnd: 10 } },
+      ],
+    );
+  });
+
+  it("keeps same-text facets in their original relative order", () => {
+    const first = {
+      index: { byteStart: 0, byteEnd: 4 },
+      features: [{ uri: "https://one.example" }],
+    };
+    const second = {
+      index: { byteStart: 5, byteEnd: 9 },
+      features: [{ uri: "https://two.example" }],
+    };
+    const tag = {
+      index: { byteStart: 10, byteEnd: 12 },
+      features: [{ tag: "a" }],
+    };
+    assert.deepEqual(
+      moveFacetsToText([second, tag, first], "here here #a", "#a here, here"),
+      [
+        { ...second, index: { byteStart: 9, byteEnd: 13 } },
+        { ...tag, index: { byteStart: 0, byteEnd: 2 } },
+        { ...first, index: { byteStart: 3, byteEnd: 7 } },
+      ],
+    );
+  });
+
+  it("matches a facet whose text is contained in another facet's text", () => {
+    const short = {
+      index: { byteStart: 0, byteEnd: 2 },
+      features: [{ tag: "a" }],
+    };
+    const long = {
+      index: { byteStart: 3, byteEnd: 6 },
+      features: [{ tag: "ab" }],
+    };
+    assert.deepEqual(moveFacetsToText([short, long], "#a #ab", "#ab then #a"), [
+      { ...short, index: { byteStart: 9, byteEnd: 11 } },
+      { ...long, index: { byteStart: 0, byteEnd: 3 } },
+    ]);
+    for (const bad of ["#ab #ab", "#ab", "#a #a #ab"]) {
+      assert.equal(moveFacetsToText([short, long], "#a #ab", bad), null);
+    }
   });
 });

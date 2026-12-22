@@ -2546,3 +2546,25 @@ describe("getAllListItems", () => {
     assert.deepEqual(calls.length, 6);
   });
 });
+
+describe("updatePost", () => {
+  it("rejects another author's post, missing swap CID or wrong collection", async () => {
+    const api = new Api(createMockSession({}));
+    api.request = () => assert.fail("unexpected request");
+    const post = {
+      uri: "at://did:plc:testuser/app.bsky.feed.post/abc",
+      cid: "cid",
+      record: { text: "helo" },
+    };
+    for (const invalid of [
+      { ...post, cid: null },
+      { ...post, uri: post.uri.replace("testuser", "other") },
+      { ...post, uri: post.uri.replace("feed.post", "feed.like") },
+    ]) {
+      await assert.rejects(
+        api.updatePost(invalid, post.record),
+        /Invalid post/,
+      );
+    }
+  });
+});

@@ -4,6 +4,8 @@ import {
   Mutations,
   DetachedQuoteLimitError,
   HiddenReplyLimitError,
+  PostEditError,
+  PostEditLockedError,
 } from "/js/dataLayer/mutations.js";
 import { DataStore } from "/js/dataLayer/dataStore.js";
 import { createSessionState } from "/js/dataLayer/sessionState.js";
@@ -7620,5 +7622,167 @@ describe("likeLabeler / unlikeLabeler", () => {
     assert.equal(stored.viewer.like, null);
     assert.equal(stored.likeCount, 3);
     assert(!patchStore.hasPendingLabelerPatch(labelerDid));
+  });
+});
+
+describe("editPost", () => {
+  function editPostFixture() {
+    const did = "did:plc:alice";
+    const post = {
+      uri: `at://${did}/app.bsky.feed.post/abc`,
+      author: { did },
+      cid: "old",
+      indexedAt: new Date().toISOString(),
+      record: { text: "helo" },
+    };
+    const api = {
+      session: { did },
+      getRecord: async () => ({ cid: post.cid, value: post.record }),
+      updatePost: async () => ({ cid: "new" }),
+    };
+    const store = new Map([[post.uri, post]]);
+    const editedPosts = new Set();
+    const mutations = new Mutations(api, {
+      $posts: store,
+      $editedPosts: editedPosts,
+    });
+    return { post, api, mutations, store, editedPosts };
+  }
+
+  it("writes the stored record with only the text and facet offsets changed", async () => {
+    const { post, api, mutations } = editPostFixture();
+    const facet = (start) => ({
+      index: { byteStart: start, byteEnd: start + 2 },
+      features: [{ $type: "app.bsky.richtext.facet#tag", tag: "a" }],
+    });
+    post.record = {
+      text: "#a",
+      facets: [facet(0)],
+      embed: { images: [] },
+      reply: { parent: { uri: "p" } },
+      langs: ["en"],
+      createdAt: "original",
+      extra: 1,
+    };
+    const updated = { ...post, cid: "new" };
+    let written = null;
+    api.updatePost = async (target, record) => {
+      written = record;
+      return { cid: "new" };
+    };
+    api.getPost = async () => updated;
+    await mutations.editPost(post, "an #a");
+    assert.deepEqual(written, {
+      ...post.record,
+      text: "an #a",
+      facets: [facet(3)],
+    });
+  });
+
+  it("does not write when an existing facet is missing from the new text", async () => {
+    const { post, api, mutations } = editPostFixture();
+    post.record = {
+      text: "#a",
+      facets: [
+        { index: { byteStart: 0, byteEnd: 2 }, features: [{ tag: "a" }] },
+      ],
+    };
+    api.updatePost = () => assert.fail("unexpected update");
+    await assert.rejects(mutations.editPost(post, "no tag"));
+  });
+
+  it("does not write if the post changed or expired during the read", async () => {
+    const { post, api, mutations } = editPostFixture();
+    api.updatePost = () => assert.fail("unexpected update");
+    api.getRecord = async () => ({ cid: "different" });
+    await assert.rejects(mutations.editPost(post, "hello"), /changed/);
+    api.getRecord = async () => {
+      post.indexedAt = new Date(0).toISOString();
+      return { cid: post.cid, value: post.record };
+    };
+    await assert.rejects(mutations.editPost(post, "hello"), /expired/);
+  });
+
+  it("reports a concurrent save without changing the store", async () => {
+    const { post, api, mutations, store } = editPostFixture();
+    api.updatePost = async () => {
+      throw new ApiError({ status: 400, data: { error: "InvalidSwap" } });
+    };
+    await assert.rejects(mutations.editPost(post, "hello"), /changed/);
+    assert.equal(store.get(post.uri), post);
+  });
+
+  it("leaves the post editable after a failed write so a retry can save", async (t) => {
+    const { post, api, mutations, store, editedPosts } = editPostFixture();
+    const updated = { ...post, cid: "new", record: { text: "hello" } };
+    t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
+    let writes = 0;
+    api.updatePost = async () => {
+      writes++;
+      if (writes === 1) {
+        throw new TypeError("network");
+      }
+      return { cid: "new" };
+    };
+    api.getPost = async () => updated;
+    await assert.rejects(mutations.editPost(post, "hello"), (error) => {
+      assert(error instanceof PostEditError);
+      assert(!(error instanceof PostEditLockedError));
+      return true;
+    });
+    assert(!editedPosts.has(post.uri));
+    assert.equal(await mutations.editPost(post, "hello"), updated);
+    assert.equal(writes, 2);
+    assert.equal(store.get(post.uri), updated);
+  });
+
+  it("does not write again when a retry finds the failed write was saved", async () => {
+    const { post, api, mutations } = editPostFixture();
+    let writes = 0;
+    api.updatePost = async () => {
+      writes++;
+      api.getRecord = async () => ({ cid: "new", value: post.record });
+      throw new TypeError("network");
+    };
+    await assert.rejects(mutations.editPost(post, "hello"), /Try saving again/);
+    await assert.rejects(mutations.editPost(post, "hello"), /changed/);
+    assert.equal(writes, 1);
+  });
+
+  it("retries stale and transient reads and publishes only the confirmed CID", async (t) => {
+    const { post, api, mutations, store, editedPosts } = editPostFixture();
+    const updated = { ...post, cid: "new", record: { text: "hello" } };
+    let calls = 0;
+    t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
+    api.getPost = async () => {
+      assert.equal(store.get(post.uri), post);
+      calls++;
+      if (calls === 1) {
+        throw new TypeError("network");
+      }
+      if (calls === 2) {
+        throw new ApiError({ status: 400, data: { error: "InvalidRequest" } });
+      }
+      return calls === 3 ? post : updated;
+    };
+    assert.equal(await mutations.editPost(post, "hello"), updated);
+    assert.equal(store.get(post.uri), updated);
+    assert(editedPosts.has(post.uri));
+    await assert.rejects(mutations.editPost(updated, "second"), /no longer/);
+  });
+
+  it("unconfirmed write never replaces the cached post or repeats the write", async (t) => {
+    const { post, api, mutations, store } = editPostFixture();
+    t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
+    let writes = 0;
+    api.updatePost = async () => {
+      writes++;
+      return { cid: "new" };
+    };
+    api.getPost = async () => post;
+    await assert.rejects(mutations.editPost(post, "hello"), /not confirmed/);
+    await assert.rejects(mutations.editPost(post, "again"), /no longer/);
+    assert.equal(writes, 1);
+    assert.equal(store.get(post.uri), post);
   });
 });

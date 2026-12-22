@@ -1,4 +1,3 @@
-import { editSecondsLeft } from "/js/postEdit.js";
 import { html } from "/js/lib/lit-html.js";
 import { haptics } from "/js/haptics.js";
 import { showToast } from "/js/toasts.js";
@@ -14,6 +13,7 @@ import {
   getFeedGeneratorProxyUrl,
   getOwnQuoteEmbed,
   isThreadRootAuthor,
+  editSecondsLeft,
 } from "/js/dataHelpers.js";
 import { richTextToString } from "/js/facetHelpers.js";
 import { getPermalinkForPost } from "/js/navigation.js";
