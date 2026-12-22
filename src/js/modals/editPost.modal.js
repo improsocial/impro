@@ -107,14 +107,12 @@ export class EditPostModal extends Modal {
         ></textarea>
         <div class="edit-post-status">
           <span
-            >${isPending
-              ? "Confirming edit…"
-              : isLocked
-                ? ""
-                : !seconds
-                  ? "Editing time expired."
-                  : warning ||
-                    `One edit · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} left`}</span
+            >${isLocked
+              ? ""
+              : !seconds
+                ? "Editing time expired."
+                : warning ||
+                  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} left`}</span
           >
           <span
             class="edit-post-remaining ${remaining < 0 ? "is-overflow" : ""}"

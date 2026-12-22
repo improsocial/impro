@@ -72,6 +72,17 @@ function postContextMenuTemplate({
     ${isAuthenticated && isUserPost
       ? html`
           <context-menu-item-group>
+            ${onClickEditPost && editSecondsLeft(post) > 0
+              ? html`
+                  <context-menu-item
+                    data-testid="menu-action-post-edit"
+                    icon="edit-pen-2-line"
+                    @click=${() => onClickEditPost(post)}
+                  >
+                    Edit post
+                  </context-menu-item>
+                `
+              : null}
             <context-menu-item
               data-testid="menu-action-post-pin"
               data-teststate=${isPinnedToProfile ? "pinned" : "unpinned"}
@@ -270,15 +281,6 @@ function postContextMenuTemplate({
           ${isUserPost
             ? html`
                 <context-menu-item-group>
-                  ${onClickEditPost && editSecondsLeft(post) > 0
-                    ? html` <context-menu-item
-                        data-testid="menu-action-post-edit"
-                        icon="edit-pen-2-line"
-                        @click=${() => onClickEditPost(post)}
-                      >
-                        Edit post
-                      </context-menu-item>`
-                    : null}
                   <context-menu-item
                     data-testid="menu-action-interaction-settings"
                     icon="settings-cog-line"
