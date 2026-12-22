@@ -205,6 +205,35 @@ test.describe("Post embeds view — gallery carousel", () => {
       "alt 2",
     );
   });
+
+  test("dragging the carousel horizontally scrolls without opening the lightbox", async ({
+    page,
+  }) => {
+    await setupSinglePostThread(page, buildGalleryPost({ count: 5 }));
+
+    const carousel = page.locator('[data-testid="image-carousel"]');
+    await expect(carousel).toBeVisible({ timeout: 10000 });
+    const scroller = carousel.locator(".carousel-scroller");
+    const box = await scroller.boundingBox();
+    const startX = box.x + box.width * 0.8;
+    const startY = box.y + box.height / 2;
+
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX - 240, startY, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(page.locator("lightbox-dialog")).toHaveCount(0);
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0);
+    const activeSlide = carousel.locator(
+      '[data-testid="carousel-slide"][data-teststate="active"]',
+    );
+    await expect
+      .poll(async () => Number(await activeSlide.getAttribute("data-index")))
+      .toBeGreaterThan(0);
+  });
 });
 
 test.describe("Post embeds view — video", () => {
