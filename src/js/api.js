@@ -1389,6 +1389,23 @@ export class Api {
     return res.data;
   }
 
+  async updatePost(post, record) {
+    const { repo, collection, rkey } = parseUri(post.uri);
+    if (
+      repo !== this.session.did ||
+      collection !== "app.bsky.feed.post" ||
+      !post.cid ||
+      !rkey
+    ) {
+      throw new Error("Invalid post");
+    }
+    const res = await this.request("com.atproto.repo.putRecord", {
+      method: "POST",
+      body: { repo, collection, rkey, record, swapRecord: post.cid },
+    });
+    return res.data;
+  }
+
   async deletePost(post) {
     const { rkey } = parseUri(post.uri);
     await this.request("com.atproto.repo.deleteRecord", {

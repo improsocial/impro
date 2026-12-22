@@ -9,6 +9,7 @@ import { handleTemplate } from "/js/templates/handle.template.js";
 export function postHeaderTextTemplate({
   author,
   timestamp,
+  editedAt,
   includeTime = true,
   includeHandle = true,
   enableProfileLink = true,
@@ -47,6 +48,10 @@ export function postHeaderTextTemplate({
           ><span class="post-time" data-testid="post-time"
             >${formatRelativeTime(timestamp)}</span
           >`
+      : ""}
+    ${editedAt
+      ? html`<span class="post-separator">·</span
+          ><span class="post-time" data-testid="post-edited">Edited</span>`
       : ""}
   </div>`;
 }

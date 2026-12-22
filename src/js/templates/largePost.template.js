@@ -265,6 +265,8 @@ export function largePostTemplate({
                     afterBlock(post);
                   }
                 },
+                onClickEditPost: (post) =>
+                  postInteractionHandler.handleEditPost(post),
                 onClickDelete: async (post) => {
                   await postInteractionHandler.handleDeletePost(post);
                   if (afterDelete) {
@@ -346,6 +348,10 @@ export function largePostTemplate({
         })}
         <div class="post-full-timestamp">
           ${formatFullTimestamp(post.indexedAt)}
+          ${post.editedAt
+            ? html`<span class="post-separator">·</span
+                ><span data-testid="post-edited">Edited</span>`
+            : ""}
           ${isRootPost
             ? whoCanReplyBadgeTemplate({
                 post,

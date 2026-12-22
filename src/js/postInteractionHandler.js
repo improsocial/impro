@@ -1,5 +1,6 @@
 import { haptics } from "/js/haptics.js";
 import { showToast } from "/js/toasts.js";
+import { EditPostModal } from "/js/modals/editPost.modal.js";
 import { confirmModal } from "/js/modals/confirm.modal.js";
 import { html } from "/js/lib/lit-html.js";
 import {
@@ -148,6 +149,20 @@ export class PostInteractionHandler {
         console.error(error);
         showToast("Failed to remove bookmark", { style: "error" });
       }
+    }
+  }
+
+  async handleEditPost(post) {
+    if (this.editingPost) return;
+    this.editingPost = true;
+    try {
+      const saved = await EditPostModal.open({
+        post,
+        onSave: (text) => this.dataLayer.mutations.editPost(post, text),
+      });
+      if (saved) showToast("Post edited", { style: "success" });
+    } finally {
+      this.editingPost = false;
     }
   }
 

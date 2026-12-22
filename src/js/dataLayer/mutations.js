@@ -38,6 +38,13 @@ import {
   fetchLinkFavicon,
 } from "/js/embedHelpers.js";
 import { getFacetsFromText } from "/js/facetHelpers.js";
+import {
+  editSecondsLeft,
+  editText,
+  PostEditError,
+  PostEditLockedError,
+  rememberPostWrite,
+} from "/js/postEdit.js";
 import { PostCreator } from "/js/postCreator.js";
 import { untrack } from "/js/signals.js";
 import { generateTid } from "/js/atproto.js";
@@ -2541,6 +2548,80 @@ export class Mutations {
       }
     }
     return { uris, posts: hydratedPosts };
+  }
+
+  async editPost(post, text) {
+    if (!editSecondsLeft(post) || post.author.did !== this.api.session.did) {
+      throw new PostEditLockedError("This post can no longer be edited.");
+    }
+    let original;
+    try {
+      original = await this.api.getRecord(post.uri);
+    } catch (cause) {
+      throw new PostEditError(
+        "Could not load the original post. Try saving again.",
+        { cause },
+      );
+    }
+    const conflict = "The post changed. Refresh before editing again.";
+    if (original.cid !== post.cid) {
+      throw new PostEditLockedError(conflict);
+    }
+    const record = editText(original.value, text);
+    if (!editSecondsLeft(post)) {
+      throw new PostEditLockedError("Editing time expired.");
+    }
+
+    let saved;
+    try {
+      saved = await this.api.updatePost(post, record);
+    } catch (cause) {
+      if (isInvalidSwapError(cause)) {
+        throw new PostEditLockedError(conflict);
+      }
+      // A lost response doesn't tell us whether the PDS committed the write.
+      rememberPostWrite(post);
+      throw new PostEditLockedError(
+        "The edit may have saved. Refresh to check the post.",
+        { cause },
+      );
+    }
+
+    rememberPostWrite(post);
+    // A successful PDS write does not imply AppView accepted the edit.
+    // Only retry reads. Never issue another write on a timeout.
+    try {
+      for (let attempt = 0; attempt < 15; attempt++) {
+        if (attempt) {
+          await wait(1000);
+        }
+        let updated;
+        try {
+          updated = await this.api.getPost(post.uri);
+        } catch (error) {
+          if (!isRetryableError(error)) {
+            throw error;
+          }
+          continue;
+        }
+        if (
+          saved.cid &&
+          updated.cid === saved.cid &&
+          updated.uri === post.uri
+        ) {
+          this.dataStore.$posts.set(post.uri, updated);
+          return updated;
+        }
+      }
+    } catch (cause) {
+      throw new PostEditLockedError(
+        "Your server saved the edit, but Bluesky could not confirm it. Refresh to check the post.",
+        { cause },
+      );
+    }
+    throw new PostEditLockedError(
+      "Your server saved the edit. Bluesky has not confirmed it. Refresh to check the post.",
+    );
   }
 
   async deletePost(post) {
