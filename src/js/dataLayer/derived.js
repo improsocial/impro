@@ -1131,11 +1131,18 @@ export class Derived extends ReactiveStore {
     result = this.hydrateQuotedAuthors(result);
     result = applyMutedWords(result, preferences);
     result = applyIsHidden(result, preferences);
-    if (this.dataStore.$editedPosts.has(result.uri)) {
+    const hasEdited = this.dataStore.$editedPosts.has(result.uri);
+    const hasUnconfirmedEdit =
+      !result.editedAt && this.dataStore.$unconfirmedEdits.has(result.uri);
+    if (hasEdited || hasUnconfirmedEdit) {
       // NOTE: LEXICON DEVIATION
       result = {
         ...result,
-        viewer: { ...(result.viewer ?? {}), hasEdited: true },
+        viewer: {
+          ...(result.viewer ?? {}),
+          ...(hasEdited ? { hasEdited: true } : {}),
+          ...(hasUnconfirmedEdit ? { hasUnconfirmedEdit: true } : {}),
+        },
       };
     }
     if (result.viewer) {

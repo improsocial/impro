@@ -16,12 +16,19 @@ function loggedOutHandler(name) {
 }
 
 export class InteractionHandlers {
-  constructor({ session, dataLayer, postComposerService, reportService }) {
+  constructor({
+    session,
+    dataLayer,
+    postComposerService,
+    reportService,
+    pluginService = null,
+  }) {
     this.postInteractionHandler = session
       ? new PostInteractionHandler(
           dataLayer,
           postComposerService,
           reportService,
+          pluginService,
         )
       : loggedOutHandler("postInteractionHandler");
     this.profileInteractionHandler = session

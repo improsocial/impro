@@ -155,6 +155,7 @@ const ATPROTO_OAUTH_RPC_SCOPES = [
 ];
 
 const OPTIONAL_OAUTH_RPC_SCOPES = [
+  "rpc:app.bsky.feed.getPostVersions",
   "rpc:app.bsky.feed.searchPostsV2",
   "rpc:app.bsky.ageassurance.begin",
   "rpc:app.bsky.ageassurance.getConfig",

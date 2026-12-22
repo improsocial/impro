@@ -701,6 +701,40 @@ export class Api {
     return posts[0];
   }
 
+  async getPostVersions(uri) {
+    try {
+      const res = await this.request("app.bsky.feed.getPostVersions", {
+        query: { uri },
+      });
+      return res.data;
+    } catch (error) {
+      if (
+        !(error instanceof ApiError) ||
+        (error.data?.error !== "ScopeMissingError" && error.status !== 403)
+      ) {
+        throw error;
+      }
+      const queryString = buildQueryString({ uri });
+      const res = await fetch(
+        `${PUBLIC_SERVICE_ENDPOINT_URL}/xrpc/app.bsky.feed.getPostVersions?${queryString}`,
+      );
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        // Leave data null when body is not JSON.
+      }
+      if (!res.ok) {
+        throw new ApiError({
+          status: res.status,
+          statusText: res.statusText,
+          data,
+        });
+      }
+      return data;
+    }
+  }
+
   async getRecord(uri) {
     const { repo, rkey, collection } = parseUri(uri);
     const res = await this.request(`com.atproto.repo.getRecord`, {

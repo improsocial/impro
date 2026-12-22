@@ -2568,3 +2568,45 @@ describe("updatePost", () => {
     }
   });
 });
+
+describe("getPostVersions", () => {
+  it("returns versions from the authenticated AppView request", async () => {
+    const api = new Api(createMockSession({}));
+    const payload = {
+      uri: "at://did:plc:test/app.bsky.feed.post/1",
+      versions: [],
+    };
+    api.request = async (method, opts) => {
+      assert.equal(method, "app.bsky.feed.getPostVersions");
+      assert.equal(opts.query.uri, payload.uri);
+      return { data: payload };
+    };
+    assert.deepEqual(await api.getPostVersions(payload.uri), payload);
+  });
+
+  it("falls back to public AppView on 403 ScopeMissingError", async () => {
+    const api = new Api(createMockSession({}));
+    const uri = "at://did:plc:test/app.bsky.feed.post/1";
+    const expected = { uri, versions: [{ cid: "v1" }] };
+    api.request = async () => {
+      throw new ApiError({ status: 403, data: { error: "ScopeMissingError" } });
+    };
+    const originalFetch = globalThis.fetch;
+    let calledUrl = null;
+    globalThis.fetch = async (url) => {
+      calledUrl = String(url);
+      return { ok: true, status: 200, json: async () => expected };
+    };
+    try {
+      const result = await api.getPostVersions(uri);
+      assert.deepEqual(result, expected);
+      assert(
+        calledUrl.startsWith(
+          "https://public.api.bsky.app/xrpc/app.bsky.feed.getPostVersions?uri=",
+        ),
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});

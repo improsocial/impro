@@ -192,6 +192,19 @@ container-link {
   color: var(--text-color-muted);
 }
 
+.post-edited-button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.post-edited-button:hover {
+  text-decoration: underline;
+}
+
 .post-full-timestamp {
   display: flex;
   flex-wrap: wrap;

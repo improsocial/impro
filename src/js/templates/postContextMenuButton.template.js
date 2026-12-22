@@ -45,6 +45,7 @@ function openTranslator(text, targetLang) {
 function postContextMenuTemplate({
   post,
   isAuthenticated,
+  currentUser,
   isUserPost,
   isPinnedToProfile,
   ownQuoteEmbed,
@@ -60,6 +61,8 @@ function postContextMenuTemplate({
   onClickBlock,
   onClickReport,
   onClickEditPost,
+  onClickViewEditHistory,
+  onClickCheckPendingEdit,
   onClickDelete,
   onClickPin,
   onClickEditInteractionSettings,
@@ -72,7 +75,8 @@ function postContextMenuTemplate({
     ${isAuthenticated && isUserPost
       ? html`
           <context-menu-item-group>
-            ${onClickEditPost && editSecondsLeft(post) > 0
+            ${onClickEditPost &&
+            editSecondsLeft(post, Date.now(), currentUser) > 0
               ? html`
                   <context-menu-item
                     data-testid="menu-action-post-edit"
@@ -80,6 +84,19 @@ function postContextMenuTemplate({
                     @click=${() => onClickEditPost(post)}
                   >
                     Edit post
+                  </context-menu-item>
+                `
+              : null}
+            ${onClickCheckPendingEdit &&
+            !post.editedAt &&
+            post.viewer?.hasUnconfirmedEdit
+              ? html`
+                  <context-menu-item
+                    data-testid="menu-action-post-check-pending-edit"
+                    icon="edit-pen-2-line"
+                    @click=${() => onClickCheckPendingEdit(post)}
+                  >
+                    Check pending edit
                   </context-menu-item>
                 `
               : null}
@@ -131,6 +148,17 @@ function postContextMenuTemplate({
               }}
             >
               Copy post text
+            </context-menu-item>
+          `
+        : null}
+      ${isAuthenticated && onClickViewEditHistory && post.editedAt
+        ? html`
+            <context-menu-item
+              data-testid="menu-action-post-edit-history"
+              icon="edit-pen-2-line"
+              @click=${() => onClickViewEditHistory(post)}
+            >
+              View edit history
             </context-menu-item>
           `
         : null}
@@ -358,6 +386,8 @@ export function postContextMenuButtonTemplate({
   onClickMuteThread = noop,
   onClickBlock = noop,
   onClickEditPost = null,
+  onClickViewEditHistory = null,
+  onClickCheckPendingEdit = null,
   onClickDelete = noop,
   onClickReport = noop,
   onClickPin = noop,
@@ -387,6 +417,7 @@ export function postContextMenuButtonTemplate({
       openPostContextMenu(e, {
         post,
         isAuthenticated,
+        currentUser,
         isUserPost,
         isPinnedToProfile,
         ownQuoteEmbed,
@@ -403,6 +434,8 @@ export function postContextMenuButtonTemplate({
         onClickBlock,
         onClickReport,
         onClickEditPost,
+        onClickViewEditHistory,
+        onClickCheckPendingEdit,
         onClickDelete,
         onClickPin,
         onClickEditInteractionSettings,

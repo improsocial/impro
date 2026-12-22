@@ -25,10 +25,21 @@ import {
   sanitizePronouns,
   isSameProfileLink,
   editSecondsLeft,
+  isAccountOldEnoughToEdit,
+  MAX_ALT_TEXT_LENGTH,
+  MAX_POST_LANGUAGES,
+  getEditableImages,
+  applyEditableImageAlts,
+  areSelfLabelsAdditive,
+  buildSelfLabels,
+  getSelfLabelValues,
 } from "/js/dataHelpers.js";
+import { POST_LANGUAGE_CODES } from "/js/languages.js";
 import {
   addPostLanguagesToHistory,
   batch,
+  getByteLength,
+  graphemeCount,
   isNil,
   getCurrentTimestamp,
   truncateGraphemes,
@@ -61,6 +72,121 @@ export class HiddenReplyLimitError extends Error {
 
 export class PostEditError extends Error {}
 export class PostEditLockedError extends PostEditError {}
+
+function sameStringList(a, b) {
+  if (a.length !== b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function buildEditedPostRecord(record, changes) {
+  const normalized =
+    typeof changes === "string" ? { text: changes } : changes || {};
+  const nextText =
+    typeof normalized.text === "string" ? normalized.text : record.text;
+
+  if (!nextText.trim()) {
+    throw new PostEditError("Enter post text.");
+  }
+  if (graphemeCount(nextText) > 300 || getByteLength(nextText) > 3000) {
+    throw new PostEditError("Shorten the post before saving.");
+  }
+
+  let result = { ...record, text: nextText };
+  let changed = nextText !== record.text;
+  if (changed && record.facets?.length) {
+    const movedFacets = moveFacetsToText(record.facets, record.text, nextText);
+    if (!movedFacets) {
+      throw new PostEditError(
+        "Keep existing links, mentions and tags unchanged.",
+      );
+    }
+    result.facets = movedFacets;
+  }
+
+  if (normalized.imageAlts !== undefined) {
+    const editableImages = getEditableImages(record);
+    if (
+      !Array.isArray(normalized.imageAlts) ||
+      normalized.imageAlts.length !== editableImages.length
+    ) {
+      throw new PostEditError("Image list changed. Refresh and try again.");
+    }
+    if (editableImages.length > 0) {
+      const sanitizedAlts = normalized.imageAlts.map((alt) => {
+        const trimmed = typeof alt === "string" ? alt.trim() : "";
+        if (graphemeCount(trimmed) > MAX_ALT_TEXT_LENGTH) {
+          throw new PostEditError(
+            `Image alt text must be ${MAX_ALT_TEXT_LENGTH} characters or fewer.`,
+          );
+        }
+        return trimmed;
+      });
+      const altsChanged = sanitizedAlts.some(
+        (alt, index) => alt !== editableImages[index].alt,
+      );
+      if (altsChanged) {
+        changed = true;
+        result = applyEditableImageAlts(result, sanitizedAlts);
+      }
+    }
+  }
+
+  if (normalized.langs !== undefined) {
+    if (!Array.isArray(normalized.langs)) {
+      throw new PostEditError("Invalid post languages.");
+    }
+    const nextLangs = [...new Set(normalized.langs)];
+    if (nextLangs.length > MAX_POST_LANGUAGES) {
+      throw new PostEditError(`Select up to ${MAX_POST_LANGUAGES} languages.`);
+    }
+    for (const code of nextLangs) {
+      if (!POST_LANGUAGE_CODES.has(code)) {
+        throw new PostEditError("Invalid language code.");
+      }
+    }
+    const currentLangs = Array.isArray(record.langs) ? record.langs : [];
+    if (!sameStringList(currentLangs, nextLangs)) {
+      changed = true;
+      if (nextLangs.length > 0) {
+        result = { ...result, langs: nextLangs };
+      } else {
+        const { langs: _removed, ...rest } = result;
+        result = rest;
+      }
+    }
+  }
+
+  if (normalized.labelValues !== undefined) {
+    if (!areSelfLabelsAdditive(record.labels, normalized.labelValues)) {
+      throw new PostEditError("Existing content warnings cannot be removed.");
+    }
+    const existingLabels = getSelfLabelValues(record.labels);
+    const mergedLabels = [
+      ...new Set(
+        Array.isArray(normalized.labelValues) ? normalized.labelValues : [],
+      ),
+    ];
+    if (!sameStringList(existingLabels, mergedLabels)) {
+      changed = true;
+      const nextLabels = buildSelfLabels(mergedLabels);
+      if (nextLabels) {
+        result = { ...result, labels: nextLabels };
+      }
+    }
+  }
+
+  if (!changed) {
+    throw new PostEditError("Make a change before saving.");
+  }
+  return result;
+}
 
 // Handles mutations to the data, making optimistic updates if needed.
 export class Mutations {
@@ -2547,11 +2673,18 @@ export class Mutations {
     return { uris, posts: hydratedPosts };
   }
 
-  async editPost(post, text) {
+  async editPost(post, changes) {
+    const currentUser =
+      untrack(() => this.dataStore.$currentUser?.get?.()) ?? post.author;
+    if (!isAccountOldEnoughToEdit(currentUser)) {
+      throw new PostEditLockedError(
+        "Accounts must be at least 7 days old to edit posts.",
+      );
+    }
     const hasEdited = untrack(() => this.dataStore.$editedPosts.has(post.uri));
     if (
       hasEdited ||
-      !editSecondsLeft(post) ||
+      !editSecondsLeft(post, Date.now(), currentUser) ||
       post.author.did !== this.api.session.did
     ) {
       throw new PostEditLockedError("This post can no longer be edited.");
@@ -2569,18 +2702,8 @@ export class Mutations {
     if (original.cid !== post.cid) {
       throw new PostEditLockedError(conflict);
     }
-    const record = { ...original.value, text };
-    if (record.facets?.length) {
-      record.facets = moveFacetsToText(
-        original.value.facets,
-        original.value.text,
-        text,
-      );
-      if (!record.facets) {
-        throw new Error("Facets do not match the edited text");
-      }
-    }
-    if (!editSecondsLeft(post)) {
+    const record = buildEditedPostRecord(original.value, changes);
+    if (!editSecondsLeft(post, Date.now(), currentUser)) {
       throw new PostEditLockedError("Editing time expired.");
     }
 
@@ -2609,13 +2732,40 @@ export class Mutations {
         continue;
       }
       if (saved.cid && updated.cid === saved.cid && updated.uri === post.uri) {
+        this.dataStore.$unconfirmedEdits?.delete(post.uri);
         this.dataStore.$posts.set(post.uri, updated);
         return updated;
       }
     }
+    this.dataStore.$unconfirmedEdits?.set(post.uri, {
+      savedCid: saved.cid || null,
+      previousCid: post.cid || null,
+      editedAt: Date.now(),
+    });
     throw new PostEditLockedError(
       "Your server saved the edit. Bluesky has not confirmed it. Refresh to check the post.",
     );
+  }
+
+  async confirmPendingPostEdit(post) {
+    const pending = untrack(() =>
+      this.dataStore.$unconfirmedEdits?.get(post.uri),
+    );
+    const updated = await this.api.getPost(post.uri);
+    const confirmed =
+      Boolean(pending?.savedCid && updated.cid === pending.savedCid) ||
+      Boolean(updated.editedAt) ||
+      Boolean(pending?.previousCid && updated.cid !== pending.previousCid);
+    if (confirmed) {
+      this.dataStore.$unconfirmedEdits?.delete(post.uri);
+      this.dataStore.$posts.set(post.uri, updated);
+      return { status: "confirmed", post: updated };
+    }
+    if (!pending || Date.now() - pending.editedAt > 6 * 60 * 1000) {
+      this.dataStore.$unconfirmedEdits?.delete(post.uri);
+      return { status: "rejected", post: updated };
+    }
+    return { status: "pending", post: updated };
   }
 
   async deletePost(post) {

@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { APP_HOST, CDN_URL } from "/js/config.js";
 import {
   editSecondsLeft,
+  isAccountOldEnoughToEdit,
+  getEditableImages,
+  applyEditableImageAlts,
+  areSelfLabelsAdditive,
   isSameProfileLinkList,
   profileLinksFromRecords,
   profileLinksFromViews,
@@ -3150,5 +3154,84 @@ describe("editSecondsLeft", () => {
       editSecondsLeft({ ...post, viewer: { hasEdited: true } }, start),
       0,
     );
+    assert.equal(
+      editSecondsLeft({ ...post, viewer: { hasUnconfirmedEdit: true } }, start),
+      0,
+    );
+    const youngAccount = {
+      createdAt: new Date(start - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+    const oldAccount = {
+      createdAt: new Date(start - 8 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+    assert.equal(isAccountOldEnoughToEdit(youngAccount, start), false);
+    assert.equal(isAccountOldEnoughToEdit(oldAccount, start), true);
+    assert.equal(isAccountOldEnoughToEdit({}, start), true);
+    assert.equal(editSecondsLeft(post, start, youngAccount), 0);
+    assert.equal(editSecondsLeft(post, start, oldAccount), 290);
+  });
+});
+
+describe("getEditableImages / applyEditableImageAlts", () => {
+  it("extracts and updates alt text for app.bsky.embed.images", () => {
+    const record = {
+      text: "Photo",
+      embed: {
+        $type: "app.bsky.embed.images",
+        images: [
+          { alt: "Old", image: { ref: { $link: "bafy1" } } },
+          { alt: "", image: { ref: "bafy2" } },
+        ],
+      },
+    };
+    const viewEmbed = {
+      images: [{ thumb: "https://example.com/1.jpg" }],
+    };
+    assert.deepEqual(getEditableImages(record, viewEmbed), [
+      {
+        index: 0,
+        alt: "Old",
+        thumb: "https://example.com/1.jpg",
+        blobCid: "bafy1",
+      },
+      { index: 1, alt: "", thumb: null, blobCid: "bafy2" },
+    ]);
+    const updated = applyEditableImageAlts(record, ["New 1", "New 2"]);
+    assert.equal(updated.embed.images[0].alt, "New 1");
+    assert.equal(updated.embed.images[1].alt, "New 2");
+    assert.equal(record.embed.images[0].alt, "Old");
+  });
+
+  it("extracts and updates alt text for app.bsky.embed.recordWithMedia", () => {
+    const record = {
+      text: "Quote with photo",
+      embed: {
+        $type: "app.bsky.embed.recordWithMedia",
+        record: { uri: "at://did:plc:x/app.bsky.feed.post/1" },
+        media: {
+          $type: "app.bsky.embed.images",
+          images: [{ alt: "Before", image: { ref: { $link: "bafyq" } } }],
+        },
+      },
+    };
+    assert.equal(getEditableImages(record)[0].blobCid, "bafyq");
+    const updated = applyEditableImageAlts(record, ["After"]);
+    assert.equal(updated.embed.media.images[0].alt, "After");
+    assert.equal(record.embed.media.images[0].alt, "Before");
+  });
+});
+
+describe("areSelfLabelsAdditive", () => {
+  it("allows adding warnings and rejects removing existing warnings", () => {
+    const existing = {
+      $type: "com.atproto.label.defs#selfLabels",
+      values: [{ val: "nudity" }],
+    };
+    assert.equal(
+      areSelfLabelsAdditive(existing, ["nudity", "graphic-media"]),
+      true,
+    );
+    assert.equal(areSelfLabelsAdditive(existing, ["graphic-media"]), false);
+    assert.equal(areSelfLabelsAdditive(undefined, ["sexual"]), true);
   });
 });

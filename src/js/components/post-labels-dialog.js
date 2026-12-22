@@ -49,9 +49,12 @@ const LABEL_GROUPS = [
   },
 ];
 
-function labelGroupTemplate({ group, labelValues, onToggle }) {
+function labelGroupTemplate({ group, labelValues, lockedValues, onToggle }) {
   const selectedOption = group.options.find((option) =>
     labelValues.includes(option.value),
+  );
+  const groupLocked = group.values.some((value) =>
+    lockedValues.includes(value),
   );
   return html`
     <section class="post-labels-section" data-testid=${group.testid}>
@@ -60,13 +63,16 @@ function labelGroupTemplate({ group, labelValues, onToggle }) {
         const checked = labelValues.includes(option.value);
         return html`
           <label
-            class="checkbox-row post-labels-row"
+            class="checkbox-row post-labels-row ${groupLocked
+              ? "post-labels-row-disabled"
+              : ""}"
             data-testid="post-labels-option-${option.value}"
             data-teststate=${checked ? "checked" : "unchecked"}
           >
             <input
               type="checkbox"
               .checked=${checked}
+              .disabled=${groupLocked}
               @change=${() => onToggle(group.values, option.value)}
             />
             ${option.label}
@@ -91,6 +97,9 @@ class PostLabelsDialog extends Component {
     }
     this.setAttribute("data-dialog-wrapper", "");
     this.scrollLock = null;
+    this._lockedValues = Array.isArray(this.lockedValues)
+      ? [...this.lockedValues]
+      : [];
     this.state = new ReactiveStore("post-labels-dialog");
     this.state.$labelValues = new Signal.State(this.labelValues);
     this.innerHTML = "";
@@ -108,6 +117,9 @@ class PostLabelsDialog extends Component {
   }
 
   _toggle(group, value) {
+    if (this._lockedValues.some((locked) => group.includes(locked))) {
+      return;
+    }
     const labelValues = toggleSelfLabelInGroup(
       untrack(() => this.state.$labelValues.get()),
       group,
@@ -155,14 +167,16 @@ class PostLabelsDialog extends Component {
               <div class="post-labels-dialog-header">
                 <h2 class="post-labels-dialog-title">Add a content warning</h2>
                 <p class="post-labels-dialog-subtitle">
-                  Please add any content warning labels that are applicable for
-                  the media you are posting.
+                  ${this._lockedValues.length > 0
+                    ? "Existing content warnings cannot be removed when editing a post."
+                    : "Please add any content warning labels that are applicable for the media you are posting."}
                 </p>
               </div>
               ${LABEL_GROUPS.map((group) =>
                 labelGroupTemplate({
                   group,
                   labelValues,
+                  lockedValues: this._lockedValues,
                   onToggle: (groupValues, value) =>
                     this._toggle(groupValues, value),
                 }),
