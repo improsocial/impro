@@ -44,6 +44,8 @@ function facetTemplate({ facet, wrappedText, truncateUrls }) {
       const requiresWarning = !!href && linkRequiresWarning(href, wrappedText);
       return html`<a
         href="${href}"
+        target="_blank"
+        rel="noopener noreferrer"
         @click=${requiresWarning
           ? (event) => {
               event.preventDefault();

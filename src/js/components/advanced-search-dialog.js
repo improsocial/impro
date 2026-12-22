@@ -135,7 +135,7 @@ class AdvancedSearchDialog extends Component {
           <div class="advanced-search-dialog-header">
             <button
               type="button"
-              class="rounded-button rounded-button-secondary advanced-search-cancel"
+              class="form-dialog-header-button advanced-search-cancel"
               data-testid="advanced-search-cancel"
               @click=${() => this.close()}
             >
@@ -205,24 +205,44 @@ class AdvancedSearchDialog extends Component {
 
               <div class="advanced-search-field">
                 <label for="adv-search-since">Since</label>
-                <input
-                  id="adv-search-since"
-                  type="date"
-                  class="advanced-search-input"
-                  .value=${s.since}
-                  @input=${(e) => this._updateField({ since: e.target.value })}
-                />
+                <div class="advanced-search-date-wrap">
+                  <input
+                    id="adv-search-since"
+                    type="date"
+                    class="advanced-search-input"
+                    .value=${s.since}
+                    @input=${(e) =>
+                      this._updateField({ since: e.target.value })}
+                  />
+                  ${s.since
+                    ? null
+                    : html`<span
+                        class="advanced-search-date-placeholder"
+                        aria-hidden="true"
+                        >Any date</span
+                      >`}
+                </div>
               </div>
 
               <div class="advanced-search-field">
                 <label for="adv-search-until">Until</label>
-                <input
-                  id="adv-search-until"
-                  type="date"
-                  class="advanced-search-input"
-                  .value=${s.until}
-                  @input=${(e) => this._updateField({ until: e.target.value })}
-                />
+                <div class="advanced-search-date-wrap">
+                  <input
+                    id="adv-search-until"
+                    type="date"
+                    class="advanced-search-input"
+                    .value=${s.until}
+                    @input=${(e) =>
+                      this._updateField({ until: e.target.value })}
+                  />
+                  ${s.until
+                    ? null
+                    : html`<span
+                        class="advanced-search-date-placeholder"
+                        aria-hidden="true"
+                        >Any date</span
+                      >`}
+                </div>
               </div>
 
               <div class="advanced-search-field">

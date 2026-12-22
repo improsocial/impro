@@ -371,7 +371,7 @@ export function describeActiveFilters(filters = {}) {
     chips.push({ key: "until", label: `Until ${filters.until}` });
   }
   const listLabels = [
-    ["author", "Author"],
+    ["author", "From"],
     ["mentions", "Mentions"],
     ["domain", "Domain"],
     ["url", "URL"],
