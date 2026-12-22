@@ -192,6 +192,21 @@ describe("component integration", () => {
     assert.deepEqual(result.uri, postURI);
   });
 
+  it("should mark posts the viewer edited as edited", async () => {
+    const mockApi = createMockApi({ isAuthenticated: false });
+    const dataLayer = createDataLayer(mockApi);
+    const postURI = "at://post/uri";
+
+    await dataLayer.preferencesProvider.requirePreferences();
+    await dataLayer.labelerDefsProvider.requireLabelerDefs();
+
+    dataLayer.dataStore.$posts.set(postURI, { uri: postURI, viewer: {} });
+    assert(!dataLayer.derived.$hydratedPosts.get(postURI).viewer.hasEdited);
+
+    dataLayer.dataStore.$editedPosts.add(postURI);
+    assert(dataLayer.derived.$hydratedPosts.get(postURI).viewer.hasEdited);
+  });
+
   it("should pass patchStore to derived", async () => {
     const mockApi = createMockApi({ isAuthenticated: false });
     const dataLayer = createDataLayer(mockApi);

@@ -25,8 +25,12 @@ function fixture() {
     updatePost: async () => ({ cid: "new" }),
   };
   const store = new Map([[post.uri, post]]);
-  const mutations = new Mutations(api, { $posts: store });
-  return { post, api, mutations, store };
+  const editedPosts = new Set();
+  const mutations = new Mutations(api, {
+    $posts: store,
+    $editedPosts: editedPosts,
+  });
+  return { post, api, mutations, store, editedPosts };
 }
 
 describe("editSecondsLeft", () => {
@@ -38,6 +42,10 @@ describe("editSecondsLeft", () => {
     assert.equal(editSecondsLeft(post, start + 290000), 0);
     assert.equal(editSecondsLeft({ ...post, indexedAt: "bad" }), 0);
     assert.equal(editSecondsLeft({ ...post, editedAt: post.indexedAt }), 0);
+    assert.equal(
+      editSecondsLeft({ ...post, viewer: { hasEdited: true } }, start),
+      0,
+    );
   });
 });
 
@@ -136,7 +144,7 @@ describe("Mutations.editPost", () => {
   });
 
   it("leaves the post editable after a failed write so a retry can save", async (t) => {
-    const { post, api, mutations, store } = fixture();
+    const { post, api, mutations, store, editedPosts } = fixture();
     const updated = { ...post, cid: "new", record: { text: "hello" } };
     t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
     let writes = 0;
@@ -153,7 +161,7 @@ describe("Mutations.editPost", () => {
       assert(!(error instanceof PostEditLockedError));
       return true;
     });
-    assert(editSecondsLeft(post) > 0);
+    assert(!editedPosts.has(post.uri));
     assert.equal(await mutations.editPost(post, "hello"), updated);
     assert.equal(writes, 2);
     assert.equal(store.get(post.uri), updated);
@@ -173,7 +181,7 @@ describe("Mutations.editPost", () => {
   });
 
   it("retries stale and transient reads and publishes only the confirmed CID", async (t) => {
-    const { post, api, mutations, store } = fixture();
+    const { post, api, mutations, store, editedPosts } = fixture();
     const updated = { ...post, cid: "new", record: { text: "hello" } };
     let calls = 0;
     t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
@@ -190,7 +198,7 @@ describe("Mutations.editPost", () => {
     };
     assert.equal(await mutations.editPost(post, "hello"), updated);
     assert.equal(store.get(post.uri), updated);
-    assert.equal(editSecondsLeft({ ...updated }), 0);
+    assert(editedPosts.has(post.uri));
     await assert.rejects(mutations.editPost(updated, "second"), /no longer/);
   });
 

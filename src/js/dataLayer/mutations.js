@@ -43,7 +43,6 @@ import {
   editText,
   PostEditError,
   PostEditLockedError,
-  rememberPostWrite,
 } from "/js/postEdit.js";
 import { PostCreator } from "/js/postCreator.js";
 import { untrack } from "/js/signals.js";
@@ -2551,7 +2550,12 @@ export class Mutations {
   }
 
   async editPost(post, text) {
-    if (!editSecondsLeft(post) || post.author.did !== this.api.session.did) {
+    const hasEdited = untrack(() => this.dataStore.$editedPosts.has(post.uri));
+    if (
+      hasEdited ||
+      !editSecondsLeft(post) ||
+      post.author.did !== this.api.session.did
+    ) {
       throw new PostEditLockedError("This post can no longer be edited.");
     }
     let original;
@@ -2584,7 +2588,7 @@ export class Mutations {
       });
     }
 
-    rememberPostWrite(post);
+    this.dataStore.$editedPosts.add(post.uri);
     // Wait for appview update
     for (let attempt = 0; attempt < 15; attempt++) {
       if (attempt) {

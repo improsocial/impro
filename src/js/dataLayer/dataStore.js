@@ -1,4 +1,4 @@
-import { Signal, SignalMap, ReactiveStore } from "/js/signals.js";
+import { Signal, SignalMap, SignalSet, ReactiveStore } from "/js/signals.js";
 import { isNil } from "/js/utils.js";
 import {
   getQuotedPost,
@@ -62,6 +62,7 @@ export class DataStore extends ReactiveStore {
     this.$profileStatuses = new SignalMap();
     this.$authorFeeds = new SignalMap();
     this.$unavailablePosts = new SignalMap();
+    this.$editedPosts = new SignalSet();
     this.$reposts = new SignalMap();
     this.$convos = new SignalMap();
     this.$convoMemberLists = new SignalMap();

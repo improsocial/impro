@@ -9,43 +9,13 @@ const EDIT_WINDOW = 5 * 60 * 1000;
 
 // Leave time for network transit and modest clock skew before the AppView cutoff.
 const SAFETY_MARGIN = 10_000;
-const STORAGE_KEY = "impro.recentPostEdits";
-
-// A stale AppView response may lack editedAt. Remember attempted writes
-// across refetches and reloads in this tab, without storing the post text.
-function loadRecentEdits() {
-  try {
-    return new Map(JSON.parse(window.sessionStorage.getItem(STORAGE_KEY)));
-  } catch {
-    return new Map();
-  }
-}
-const recentEdits = loadRecentEdits();
-
-export function rememberPostWrite(post) {
-  const now = Date.now();
-  for (const [uri, expires] of recentEdits) {
-    if (expires <= now) {
-      recentEdits.delete(uri);
-    }
-  }
-  recentEdits.set(post.uri, Date.parse(post.indexedAt) + EDIT_WINDOW);
-  try {
-    window.sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify([...recentEdits]),
-    );
-  } catch {
-    // The in-memory guard still works when storage is unavailable.
-  }
-}
 
 export function editSecondsLeft(post, now = Date.now()) {
   const start = Date.parse(post.indexedAt);
   if (
     !Number.isFinite(start) ||
     post.editedAt ||
-    recentEdits.get(post.uri) > now ||
+    post.viewer?.hasEdited ||
     !post.cid ||
     typeof post.record?.text !== "string"
   ) {

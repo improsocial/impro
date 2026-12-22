@@ -1131,6 +1131,13 @@ export class Derived extends ReactiveStore {
     result = this.hydrateQuotedAuthors(result);
     result = applyMutedWords(result, preferences);
     result = applyIsHidden(result, preferences);
+    if (this.dataStore.$editedPosts.has(result.uri)) {
+      // NOTE: LEXICON DEVIATION
+      result = {
+        ...result,
+        viewer: { ...(result.viewer ?? {}), hasEdited: true },
+      };
+    }
     if (result.viewer) {
       const rootUri = getReplyRootFromPost(result).uri;
       const threadMutePatches = this.patchStore.$threadMutePatches.get(rootUri);
