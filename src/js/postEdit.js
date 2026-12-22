@@ -44,49 +44,65 @@ export function editText(record, text) {
     return result;
   }
 
-  // Impro can group facets by type. Match them in text order but keep
-  // the original array order in the record sent to the PDS.
-  const ordered = record.facets
-    .map((facet, position) => ({ facet, position }))
-    .sort((a, b) => a.facet.index.byteStart - b.facet.index.byteStart);
-  const labels = ordered.map(({ facet: { index } }) =>
-    sliceByByte(record.text, index.byteStart, index.byteEnd),
-  );
-  // Require a unique ordered match. Compare the earliest possible placement
-  // with the latest, including when a mention occurs more than once.
+  // Impro can group facets by type. Keep the original array order
+  // in the record sent to the PDS.
   const invalid = () =>
-    new PostEditError(
-      "Keep existing links, mentions and tags unchanged and in order.",
-    );
-  let end = text.length;
-  const starts = [];
-  for (let i = labels.length - 1; i >= 0; i--) {
-    const label = labels[i];
-    if (!label || label.length > end) {
-      throw invalid();
-    }
-    end = text.lastIndexOf(label, end - label.length);
-    if (end < 0) {
-      throw invalid();
-    }
-    starts[i] = end;
-  }
-  let cursor = 0;
+    new PostEditError("Keep existing links, mentions and tags unchanged.");
+  const positionsByLabel = new Map();
+  record.facets
+    .map((facet, position) => ({ facet, position }))
+    .sort(
+      (first, second) =>
+        first.facet.index.byteStart - second.facet.index.byteStart,
+    )
+    .forEach(({ facet, position }) => {
+      const label = sliceByByte(
+        record.text,
+        facet.index.byteStart,
+        facet.index.byteEnd,
+      );
+      if (!label) {
+        throw invalid();
+      }
+      positionsByLabel.set(label, [
+        ...(positionsByLabel.get(label) ?? []),
+        position,
+      ]);
+    });
+  const labels = [...positionsByLabel.keys()].sort(
+    (first, second) => second.length - first.length,
+  );
+  const claimedRanges = [];
   result.facets = [];
-  ordered.forEach(({ facet, position }, i) => {
-    const start = text.indexOf(labels[i], cursor);
-    if (start !== starts[i]) {
+  for (const label of labels) {
+    const positions = positionsByLabel.get(label);
+    const starts = [];
+    let start = text.indexOf(label);
+    while (start >= 0) {
+      const end = start + label.length;
+      if (
+        !claimedRanges.some((range) => start < range.end && range.start < end)
+      ) {
+        starts.push(start);
+      }
+      start = text.indexOf(label, start + 1);
+    }
+    if (starts.length !== positions.length) {
       throw invalid();
     }
-    cursor = start + labels[i].length;
-    result.facets[position] = {
-      ...facet,
-      index: {
-        ...facet.index,
-        byteStart: getByteIndex(text, start),
-        byteEnd: getByteIndex(text, cursor),
-      },
-    };
-  });
+    positions.forEach((position, i) => {
+      const facet = record.facets[position];
+      const range = { start: starts[i], end: starts[i] + label.length };
+      claimedRanges.push(range);
+      result.facets[position] = {
+        ...facet,
+        index: {
+          ...facet.index,
+          byteStart: getByteIndex(text, range.start),
+          byteEnd: getByteIndex(text, range.end),
+        },
+      };
+    });
+  }
   return result;
 }

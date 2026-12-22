@@ -102,6 +102,62 @@ describe("editText", () => {
       { ...mention, index: { byteStart: 3, byteEnd: 5 } },
     ]);
   });
+
+  it("lets facets change order in the text while keeping their array order", () => {
+    const link = {
+      index: { byteStart: 3, byteEnd: 7 },
+      features: [{ uri: "https://example.com" }],
+    };
+    const mention = {
+      index: { byteStart: 0, byteEnd: 2 },
+      features: [{ did }],
+    };
+    const record = { text: "@a site", facets: [link, mention] };
+    assert.deepEqual(editText(record, "site by @a").facets, [
+      { ...link, index: { byteStart: 0, byteEnd: 4 } },
+      { ...mention, index: { byteStart: 8, byteEnd: 10 } },
+    ]);
+  });
+
+  it("keeps same-text facets in their original relative order", () => {
+    const first = {
+      index: { byteStart: 0, byteEnd: 4 },
+      features: [{ uri: "https://one.example" }],
+    };
+    const second = {
+      index: { byteStart: 5, byteEnd: 9 },
+      features: [{ uri: "https://two.example" }],
+    };
+    const tag = {
+      index: { byteStart: 10, byteEnd: 12 },
+      features: [{ tag: "a" }],
+    };
+    const record = { text: "here here #a", facets: [second, tag, first] };
+    assert.deepEqual(editText(record, "#a here, here").facets, [
+      { ...second, index: { byteStart: 9, byteEnd: 13 } },
+      { ...tag, index: { byteStart: 0, byteEnd: 2 } },
+      { ...first, index: { byteStart: 3, byteEnd: 7 } },
+    ]);
+  });
+
+  it("matches a facet whose text is contained in another facet's text", () => {
+    const short = {
+      index: { byteStart: 0, byteEnd: 2 },
+      features: [{ tag: "a" }],
+    };
+    const long = {
+      index: { byteStart: 3, byteEnd: 6 },
+      features: [{ tag: "ab" }],
+    };
+    const record = { text: "#a #ab", facets: [short, long] };
+    assert.deepEqual(editText(record, "#ab then #a").facets, [
+      { ...short, index: { byteStart: 9, byteEnd: 11 } },
+      { ...long, index: { byteStart: 0, byteEnd: 3 } },
+    ]);
+    for (const bad of ["#ab #ab", "#ab", "#a #a #ab"]) {
+      assert.throws(() => editText(record, bad), PostEditError);
+    }
+  });
 });
 
 describe("Api.updatePost", () => {
