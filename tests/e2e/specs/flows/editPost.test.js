@@ -32,7 +32,7 @@ async function openEditor(
     const body = route.request().postDataJSON();
     if (body.rkey !== "edit1") return route.fallback();
     writes.push(body);
-    if (failWrite) return route.abort();
+    if (writes.length === 1 && failWrite) return route.abort();
     return route.fulfill({ json: { uri: post.uri, cid: "updated" } });
   });
   await page.route("**/xrpc/app.bsky.feed.getPosts*", (route) => {
@@ -109,23 +109,19 @@ test("a failed read keeps the edit retryable without issuing a write", async ({
   expect(writes).toHaveLength(1);
 });
 
-test("a lost write response locks the editor and suppresses a second edit after reload", async ({
-  page,
-}) => {
-  const { dialog, input, save, writes, menu } = await openEditor(page, {
+test("a failed write keeps the edit retryable", async ({ page }) => {
+  const { dialog, input, save, writes } = await openEditor(page, {
     failWrite: true,
   });
   await save.click();
-  await expect(dialog.getByRole("alert")).toContainText("may have saved");
-  await expect(input).not.toBeEditable();
+  await expect(dialog.getByRole("alert")).toContainText("Try saving again");
+  await expect(input).toBeEditable();
   await expect(input).toHaveValue("A correction");
-  await expect(save).toBeDisabled();
-  await dialog.getByRole("button", { name: "Close" }).click();
-  await page.reload();
-  await menu.click();
-  await expect(page.getByTestId("menu-action-post-delete")).toBeVisible();
-  await expect(page.getByTestId("menu-action-post-edit")).toHaveCount(0);
+  await expect(save).toBeEnabled();
   expect(writes).toHaveLength(1);
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toHaveLength(2);
 });
 
 test("expiry while editing disables Save and keeps the text available to copy", async ({

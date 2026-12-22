@@ -2579,45 +2579,27 @@ export class Mutations {
       if (isInvalidSwapError(cause)) {
         throw new PostEditLockedError(conflict);
       }
-      // A lost response doesn't tell us whether the PDS committed the write.
-      rememberPostWrite(post);
-      throw new PostEditLockedError(
-        "The edit may have saved. Refresh to check the post.",
-        { cause },
-      );
+      throw new PostEditError("Could not save the edit. Try saving again.", {
+        cause,
+      });
     }
 
     rememberPostWrite(post);
-    // A successful PDS write does not imply AppView accepted the edit.
-    // Only retry reads. Never issue another write on a timeout.
-    try {
-      for (let attempt = 0; attempt < 15; attempt++) {
-        if (attempt) {
-          await wait(1000);
-        }
-        let updated;
-        try {
-          updated = await this.api.getPost(post.uri);
-        } catch (error) {
-          if (!isRetryableError(error)) {
-            throw error;
-          }
-          continue;
-        }
-        if (
-          saved.cid &&
-          updated.cid === saved.cid &&
-          updated.uri === post.uri
-        ) {
-          this.dataStore.$posts.set(post.uri, updated);
-          return updated;
-        }
+    // Wait for appview update
+    for (let attempt = 0; attempt < 15; attempt++) {
+      if (attempt) {
+        await wait(1000);
       }
-    } catch (cause) {
-      throw new PostEditLockedError(
-        "Your server saved the edit, but Bluesky could not confirm it. Refresh to check the post.",
-        { cause },
-      );
+      let updated;
+      try {
+        updated = await this.api.getPost(post.uri);
+      } catch {
+        continue;
+      }
+      if (saved.cid && updated.cid === saved.cid && updated.uri === post.uri) {
+        this.dataStore.$posts.set(post.uri, updated);
+        return updated;
+      }
     }
     throw new PostEditLockedError(
       "Your server saved the edit. Bluesky has not confirmed it. Refresh to check the post.",

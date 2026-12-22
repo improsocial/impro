@@ -1,6 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { editSecondsLeft, editText, PostEditError } from "/js/postEdit.js";
+import {
+  editSecondsLeft,
+  editText,
+  PostEditError,
+  PostEditLockedError,
+} from "/js/postEdit.js";
 import { Api, ApiError } from "/js/api.js";
 import { Mutations } from "/js/dataLayer/mutations.js";
 
@@ -130,6 +135,43 @@ describe("Mutations.editPost", () => {
     assert.equal(store.get(post.uri), post);
   });
 
+  it("leaves the post editable after a failed write so a retry can save", async (t) => {
+    const { post, api, mutations, store } = fixture();
+    const updated = { ...post, cid: "new", record: { text: "hello" } };
+    t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
+    let writes = 0;
+    api.updatePost = async () => {
+      writes++;
+      if (writes === 1) {
+        throw new TypeError("network");
+      }
+      return { cid: "new" };
+    };
+    api.getPost = async () => updated;
+    await assert.rejects(mutations.editPost(post, "hello"), (error) => {
+      assert(error instanceof PostEditError);
+      assert(!(error instanceof PostEditLockedError));
+      return true;
+    });
+    assert(editSecondsLeft(post) > 0);
+    assert.equal(await mutations.editPost(post, "hello"), updated);
+    assert.equal(writes, 2);
+    assert.equal(store.get(post.uri), updated);
+  });
+
+  it("does not write again when a retry finds the failed write was saved", async () => {
+    const { post, api, mutations } = fixture();
+    let writes = 0;
+    api.updatePost = async () => {
+      writes++;
+      api.getRecord = async () => ({ cid: "new", value: post.record });
+      throw new TypeError("network");
+    };
+    await assert.rejects(mutations.editPost(post, "hello"), /Try saving again/);
+    await assert.rejects(mutations.editPost(post, "hello"), /changed/);
+    assert.equal(writes, 1);
+  });
+
   it("retries stale and transient reads and publishes only the confirmed CID", async (t) => {
     const { post, api, mutations, store } = fixture();
     const updated = { ...post, cid: "new", record: { text: "hello" } };
@@ -137,10 +179,14 @@ describe("Mutations.editPost", () => {
     t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
     api.getPost = async () => {
       assert.equal(store.get(post.uri), post);
-      if (++calls === 1) {
+      calls++;
+      if (calls === 1) {
         throw new TypeError("network");
       }
-      return calls === 2 ? post : updated;
+      if (calls === 2) {
+        throw new ApiError({ status: 400, data: { error: "InvalidRequest" } });
+      }
+      return calls === 3 ? post : updated;
     };
     assert.equal(await mutations.editPost(post, "hello"), updated);
     assert.equal(store.get(post.uri), updated);
