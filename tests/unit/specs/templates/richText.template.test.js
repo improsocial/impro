@@ -39,6 +39,8 @@ describe("richTextTemplate", () => {
     const link = container.querySelector("a");
     assert(link !== null);
     assert(link.getAttribute("href").startsWith("https://example.com"));
+    assert.equal(link.getAttribute("target"), "_blank");
+    assert.equal(link.getAttribute("rel"), "noopener noreferrer");
     assert.deepEqual(link.textContent, "example.com");
   });
 
@@ -128,6 +130,7 @@ describe("richTextTemplate", () => {
     const link = container.querySelector("a");
     assert(link !== null);
     assert(link.getAttribute("href").includes("did:plc:123"));
+    assert.equal(link.getAttribute("target"), null);
     assert.deepEqual(link.textContent, "@user");
   });
 
@@ -150,6 +153,7 @@ describe("richTextTemplate", () => {
     const link = container.querySelector("a");
     assert(link !== null);
     assert(link.getAttribute("href").includes("world"));
+    assert.equal(link.getAttribute("target"), null);
     assert.deepEqual(link.textContent, "#world");
   });
 
