@@ -1,5 +1,6 @@
 import { html } from "/js/lib/lit-html.js";
 import { Modal } from "/js/modals/modal.js";
+import { effect } from "/js/signals.js";
 import { getEditableImages, getSelfLabelValues } from "/js/dataHelpers.js";
 import { formatFullTimestamp, getNameForLanguageCode } from "/js/utils.js";
 
@@ -19,9 +20,9 @@ function renderVersionText(text) {
 }
 
 export class PostEditHistoryModal extends Modal {
-  #versions = [];
-  #isLoading = true;
-  #error = "";
+  #versions = null;
+  #isLoading = false;
+  #error = null;
 
   get className() {
     return "bottom-sheet text-modal post-edit-history-modal";
@@ -38,53 +39,69 @@ export class PostEditHistoryModal extends Modal {
     return ".post-edit-history-list";
   }
 
-  async #loadVersions() {
-    this.#isLoading = true;
-    this.#error = "";
-    this.update?.();
-    try {
-      const data = await this.options.fetchVersions();
-      this.#versions = Array.isArray(data?.versions) ? data.versions : [];
-    } catch (error) {
-      this.#error = error?.message || "Could not load edit history.";
-    } finally {
-      this.#isLoading = false;
+  #loadVersions() {
+    const { dataLayer, post } = this.options;
+    dataLayer.requests.loadPostVersions(post.uri).catch(() => {});
+  }
+
+  async open() {
+    const { dataLayer, post } = this.options;
+    this.#loadVersions();
+    const dispose = effect(() => {
+      const status = dataLayer.requests.statusStore.$statuses.get(
+        "loadPostVersions-" + post.uri,
+      );
+      this.#versions = dataLayer.derived.$postVersions.get(post.uri);
+      this.#isLoading = status.loading;
+      this.#error = status.error;
       if (!this.closing) {
         this.update?.();
       }
+    });
+    try {
+      return await super.open();
+    } finally {
+      dispose();
     }
-  }
-
-  open() {
-    const result = super.open();
-    void this.#loadVersions();
-    return result;
   }
 
   render({ dismiss }) {
     const versions = this.#versions;
+    const showError = !versions && !this.#isLoading && this.#error;
     return html`
       <div class="modal-dialog-content post-edit-history-content">
         <h2 class="modal-dialog-title">Edit history</h2>
         <div class="post-edit-history-list sheet-scroll-region">
-          ${this.#isLoading
-            ? html`<div class="post-edit-history-state">
-                <div class="loading-spinner"></div>
-                <span>Loading edit history…</span>
+          ${showError
+            ? html`<div
+                class="post-edit-history-state"
+                role="alert"
+                data-testid="post-edit-history-error"
+              >
+                <p class="edit-post-error">
+                  ${this.#error.message || "Could not load edit history."}
+                </p>
+                <button
+                  type="button"
+                  class="rounded-button rounded-button-secondary"
+                  data-testid="post-edit-history-retry"
+                  @click=${() => this.#loadVersions()}
+                >
+                  Retry
+                </button>
               </div>`
-            : this.#error
-              ? html`<div class="post-edit-history-state" role="alert">
-                  <p class="edit-post-error">${this.#error}</p>
-                  <button
-                    type="button"
-                    class="rounded-button rounded-button-secondary"
-                    @click=${() => this.#loadVersions()}
-                  >
-                    Retry
-                  </button>
+            : !versions
+              ? html`<div
+                  class="post-edit-history-state loading-block"
+                  data-testid="post-edit-history-loading"
+                >
+                  <div class="loading-spinner"></div>
                 </div>`
               : versions.length === 0
-                ? html`<div class="post-edit-history-state">
+                ? html`<div
+                    class="post-edit-history-state"
+                    data-testid="empty-state"
+                  >
                     No edit history found.
                   </div>`
                 : versions.map((version, index) => {

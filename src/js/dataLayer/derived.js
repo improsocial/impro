@@ -915,6 +915,9 @@ export class Derived extends ReactiveStore {
     this.$hydratedConvoMessages = new ComputedMap((convoId) => {
       return this.$convoMessages.get(convoId);
     });
+    this.$postVersions = new ComputedMap((postUri) => {
+      return this.dataStore.$postVersions.get(postUri);
+    });
     this.$postLikes = new ComputedMap((postUri) => {
       const data = this.dataStore.$postLikes.get(postUri);
       if (!data) return data;

@@ -216,7 +216,7 @@ export class PostInteractionHandler {
   async handleViewEditHistory(post) {
     await PostEditHistoryModal.open({
       post,
-      fetchVersions: () => this.dataLayer.api.getPostVersions(post.uri),
+      dataLayer: this.dataLayer,
     });
   }
 

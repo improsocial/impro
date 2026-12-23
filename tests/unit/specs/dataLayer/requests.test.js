@@ -3124,6 +3124,45 @@ describe("loadPostLikes", () => {
   });
 });
 
+describe("loadPostVersions", () => {
+  const postUri = "at://did/post/1";
+
+  it("should store the versions for the post", async () => {
+    const dataStore = new DataStore(createSessionState(null));
+    const versions = [
+      { uri: postUri, cid: "new" },
+      { uri: postUri, cid: "old" },
+    ];
+    const mockApi = {
+      getPostVersions: async () => ({ uri: postUri, versions }),
+    };
+    const requests = makeRequests(mockApi, dataStore);
+
+    await requests.loadPostVersions(postUri);
+
+    assert.deepEqual(dataStore.$postVersions.get(postUri), versions);
+  });
+
+  it("should keep the stored versions when a reload fails", async () => {
+    const dataStore = new DataStore(createSessionState(null));
+    const versions = [{ uri: postUri, cid: "old" }];
+    dataStore.$postVersions.set(postUri, versions);
+    const mockApi = {
+      getPostVersions: async () => {
+        throw new ApiError({ status: 500, statusText: "Server Error" });
+      },
+    };
+    const requests = makeRequests(mockApi, dataStore);
+
+    await requests.loadPostVersions(postUri);
+
+    assert.deepEqual(dataStore.$postVersions.get(postUri), versions);
+    assert(
+      requests.statusStore.getError("loadPostVersions-" + postUri) !== null,
+    );
+  });
+});
+
 describe("loadPostQuotes", () => {
   const postUri = "at://did/post/1";
 

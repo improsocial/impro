@@ -277,6 +277,10 @@ export class Requests {
       (postUri) => "loadPostLikes-" + postUri,
     );
     this.enableStatus(
+      this.loadPostVersions,
+      (postUri) => "loadPostVersions-" + postUri,
+    );
+    this.enableStatus(
       this.loadPostQuotes,
       (postUri) => "loadPostQuotes-" + postUri,
     );
@@ -1330,6 +1334,11 @@ export class Requests {
       requestCursor: cursor ?? "",
       overwrite: !cursor,
     });
+  }
+
+  async loadPostVersions(postUri) {
+    const res = await this.api.getPostVersions(postUri);
+    this.dataStore.$postVersions.set(postUri, res.versions);
   }
 
   async loadPostQuotes(postUri, { cursor } = {}) {
