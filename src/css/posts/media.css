@@ -467,6 +467,27 @@ image-carousel {
 
 .image-carousel-container {
   position: relative;
+  overflow-x: clip;
+}
+
+.image-carousel-container.is-draggable .carousel-scroller {
+  cursor: grab;
+}
+
+.image-carousel-container.is-draggable .carousel-slide {
+  cursor: inherit;
+}
+
+.carousel-scroller.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+
+.carousel-scroller.is-settling {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
 }
 
 .carousel-scroller {
