@@ -1,45 +1,6 @@
 import homeView from "/js/views/home.view.js";
-import postThreadView from "/js/views/postThread.view.js";
-import postLikesView from "/js/views/postLikes.view.js";
-import labelerLikesView from "/js/views/labelerLikes.view.js";
-import postQuotesView from "/js/views/postQuotes.view.js";
-import postRepostsView from "/js/views/postReposts.view.js";
-import loginView from "/js/views/login.view.js";
-import notificationsView from "/js/views/notifications.view.js";
-import notificationActivityView from "/js/views/notificationActivity.view.js";
-import chatView from "/js/views/chat.view.js";
-import chatRequestsView from "/js/views/chatRequests.view.js";
-import chatDetailView from "/js/views/chatDetail.view.js";
-import groupChatDetailsView from "/js/views/groupChatDetails.view.js";
-import feedsView from "/js/views/feeds.view.js";
-import listsView from "/js/views/lists.view.js";
-import profileView from "/js/views/profile.view.js";
-import profileFollowersView from "/js/views/profileFollowers.view.js";
-import profileFollowingView from "/js/views/profileFollowing.view.js";
-import profileKnownFollowersView from "/js/views/profileKnownFollowers.view.js";
-import searchView from "/js/views/search.view.js";
-import hashtagView from "/js/views/hashtag.view.js";
-import notFoundView from "/js/views/notFound.view.js";
-import pageErrorView from "/js/views/pageError.view.js";
-import accountNotFoundView from "/js/views/accountNotFound.view.js";
-import settingsView from "/js/views/settings.view.js";
-import settingsAppearanceView from "/js/views/settings/appearanceSettings.view.js";
-import settingsContentAndMediaView from "/js/views/settings/contentAndMediaSettings.view.js";
-import settingsMutedWordsView from "/js/views/settings/mutedWordsSettings.view.js";
-import settingsBlockedAccountsView from "/js/views/settings/blockedAccountsSettings.view.js";
-import settingsMutedAccountsView from "/js/views/settings/mutedAccountsSettings.view.js";
-import settingsVerificationView from "/js/views/settings/verificationSettings.view.js";
-import settingsAdvancedView from "/js/views/settings/advancedSettings.view.js";
-import settingsNotificationsView from "/js/views/settings/notificationsSettings.view.js";
-import installedPluginsView from "/js/views/installedPlugins.view.js";
-import pluginSettingsView from "/js/views/pluginSettings.view.js";
-import pluginPageView from "/js/views/pluginPage.view.js";
-import communityPluginsView from "/js/views/communityPlugins.view.js";
-import communityPluginListingView from "/js/views/communityPluginListing.view.js";
-import feedDetailView from "/js/views/feedDetail.view.js";
-import listDetailView from "/js/views/listDetail.view.js";
-import starterPackDetailView from "/js/views/starterPackDetail.view.js";
-import bookmarksView from "/js/views/bookmarks.view.js";
+
+const lazyView = (loader) => () => loader().then((m) => m.default);
 import { DataLayer } from "/js/dataLayer/dataLayer.js";
 import { DraftMediaStore } from "/js/drafts.js";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
@@ -280,163 +241,244 @@ export async function main() {
     layoutOptions: { activeNavItem: "home", isNavItemPage: true },
     scrollRestore: "always",
   });
-  router.addRoute("/login", () => loginView, { layout: false });
-  router.addRoute("/notifications/activity", () => notificationActivityView, {
-    layoutOptions: { activeNavItem: "notifications" },
-  });
-  router.addRoute("/notifications", () => notificationsView, {
-    layoutOptions: { activeNavItem: "notifications", isNavItemPage: true },
-    scrollRestore: "always",
-  });
-  router.addRoute("/messages/inbox", () => chatRequestsView, {
-    layoutOptions: { activeNavItem: "chat" },
-  });
-  router.addRoute("/messages/:convoId/settings", () => groupChatDetailsView, {
-    layoutOptions: { activeNavItem: "chat" },
-  });
-  router.addRoute("/messages/:convoId", () => chatDetailView, {
-    layoutOptions: { activeNavItem: "chat" },
-    scrollRestore: "manual",
-  });
-  router.addRoute("/messages", () => chatView, {
-    layoutOptions: {
-      activeNavItem: "chat",
-      isNavItemPage: true,
+  router.addRoute(
+    "/login",
+    lazyView(() => import("/js/views/login.view.js")),
+    { layout: false },
+  );
+  router.addRoute(
+    "/notifications/activity",
+    lazyView(() => import("/js/views/notificationActivity.view.js")),
+    {
+      layoutOptions: { activeNavItem: "notifications" },
     },
-  });
-  router.addRoute("/feeds", () => feedsView, {
-    layoutOptions: { activeNavItem: "feeds", isNavItemPage: true },
-  });
-  router.addRoute("/lists", () => listsView, {
-    layoutOptions: { activeNavItem: "lists", isNavItemPage: true },
-  });
-  router.addRoute("/bookmarks", () => bookmarksView, {
-    layoutOptions: { activeNavItem: "bookmarks", isNavItemPage: true },
-  });
-  router.addRoute("/search", () => searchView, {
-    layoutOptions: { activeNavItem: "search", isNavItemPage: true },
-    scrollRestore: "always",
-  });
-  router.addRoute("/hashtag/:tag", () => hashtagView);
-  router.addRoute("/profile/:handleOrDid/feed/:rkey", () => feedDetailView);
-  router.addRoute("/profile/:handleOrDid/lists/:rkey", () => listDetailView);
+  );
+  router.addRoute(
+    "/notifications",
+    lazyView(() => import("/js/views/notifications.view.js")),
+    {
+      layoutOptions: { activeNavItem: "notifications", isNavItemPage: true },
+      scrollRestore: "always",
+    },
+  );
+  router.addRoute(
+    "/messages/inbox",
+    lazyView(() => import("/js/views/chatRequests.view.js")),
+    {
+      layoutOptions: { activeNavItem: "chat" },
+    },
+  );
+  router.addRoute(
+    "/messages/:convoId/settings",
+    lazyView(() => import("/js/views/groupChatDetails.view.js")),
+    {
+      layoutOptions: { activeNavItem: "chat" },
+    },
+  );
+  router.addRoute(
+    "/messages/:convoId",
+    lazyView(() => import("/js/views/chatDetail.view.js")),
+    {
+      layoutOptions: { activeNavItem: "chat" },
+      scrollRestore: "manual",
+    },
+  );
+  router.addRoute(
+    "/messages",
+    lazyView(() => import("/js/views/chat.view.js")),
+    {
+      layoutOptions: {
+        activeNavItem: "chat",
+        isNavItemPage: true,
+      },
+    },
+  );
+  router.addRoute(
+    "/feeds",
+    lazyView(() => import("/js/views/feeds.view.js")),
+    {
+      layoutOptions: { activeNavItem: "feeds", isNavItemPage: true },
+    },
+  );
+  router.addRoute(
+    "/lists",
+    lazyView(() => import("/js/views/lists.view.js")),
+    {
+      layoutOptions: { activeNavItem: "lists", isNavItemPage: true },
+    },
+  );
+  router.addRoute(
+    "/bookmarks",
+    lazyView(() => import("/js/views/bookmarks.view.js")),
+    {
+      layoutOptions: { activeNavItem: "bookmarks", isNavItemPage: true },
+    },
+  );
+  router.addRoute(
+    "/search",
+    lazyView(() => import("/js/views/search.view.js")),
+    {
+      layoutOptions: { activeNavItem: "search", isNavItemPage: true },
+      scrollRestore: "always",
+    },
+  );
+  router.addRoute(
+    "/hashtag/:tag",
+    lazyView(() => import("/js/views/hashtag.view.js")),
+  );
+  router.addRoute(
+    "/profile/:handleOrDid/feed/:rkey",
+    lazyView(() => import("/js/views/feedDetail.view.js")),
+  );
+  router.addRoute(
+    "/profile/:handleOrDid/lists/:rkey",
+    lazyView(() => import("/js/views/listDetail.view.js")),
+  );
   router.addRoute(
     [
       "/profile/:handleOrDid/starter-pack/:rkey",
       "/starter-pack/:handleOrDid/:rkey",
       "/start/:handleOrDid/:rkey",
     ],
-    () => starterPackDetailView,
+    lazyView(() => import("/js/views/starterPackDetail.view.js")),
   );
   router.addRoute(
     "/profile/:handleOrDid/post/:rkey/likes",
-    () => postLikesView,
+    lazyView(() => import("/js/views/postLikes.view.js")),
   );
   router.addRoute(
     "/profile/:handleOrDid/post/:rkey/quotes",
-    () => postQuotesView,
+    lazyView(() => import("/js/views/postQuotes.view.js")),
   );
   router.addRoute(
     "/profile/:handleOrDid/post/:rkey/reposts",
-    () => postRepostsView,
+    lazyView(() => import("/js/views/postReposts.view.js")),
   );
-  router.addRoute("/profile/:handleOrDid/post/:rkey", () => postThreadView, {
-    scrollRestore: "manual",
-  });
+  router.addRoute(
+    "/profile/:handleOrDid/post/:rkey",
+    lazyView(() => import("/js/views/postThread.view.js")),
+    {
+      scrollRestore: "manual",
+    },
+  );
   router.addRoute(
     "/profile/:handleOrDid/labeler/liked-by",
-    () => labelerLikesView,
+    lazyView(() => import("/js/views/labelerLikes.view.js")),
   );
   router.addRoute(
     "/profile/:handleOrDid/known-followers",
-    () => profileKnownFollowersView,
+    lazyView(() => import("/js/views/profileKnownFollowers.view.js")),
   );
   router.addRoute(
     "/profile/:handleOrDid/followers",
-    () => profileFollowersView,
+    lazyView(() => import("/js/views/profileFollowers.view.js")),
   );
   router.addRoute(
     "/profile/:handleOrDid/following",
-    () => profileFollowingView,
+    lazyView(() => import("/js/views/profileFollowing.view.js")),
   );
-  router.addRoute("/profile/:handleOrDid", () => profileView, {
-    layoutOptions: {
-      activeNavItem: (params) => (isOwnProfile(params) ? "profile" : null),
-      isNavItemPage: (params) => isOwnProfile(params),
+  router.addRoute(
+    "/profile/:handleOrDid",
+    lazyView(() => import("/js/views/profile.view.js")),
+    {
+      layoutOptions: {
+        activeNavItem: (params) => (isOwnProfile(params) ? "profile" : null),
+        isNavItemPage: (params) => isOwnProfile(params),
+      },
     },
-  });
+  );
   const settingsRouteOptions = {
     layoutOptions: { activeNavItem: "settings" },
   };
-  router.addRoute("/settings", () => settingsView, {
-    layoutOptions: { activeNavItem: "settings", isNavItemPage: true },
-  });
+  router.addRoute(
+    "/settings",
+    lazyView(() => import("/js/views/settings.view.js")),
+    {
+      layoutOptions: { activeNavItem: "settings", isNavItemPage: true },
+    },
+  );
   router.addRoute(
     "/settings/appearance",
-    () => settingsAppearanceView,
+    lazyView(() => import("/js/views/settings/appearanceSettings.view.js")),
     settingsRouteOptions,
   );
   router.addRoute(
     "/settings/content-and-media",
-    () => settingsContentAndMediaView,
+    lazyView(
+      () => import("/js/views/settings/contentAndMediaSettings.view.js"),
+    ),
     settingsRouteOptions,
   );
   router.addRoute(
     "/settings/notifications",
-    () => settingsNotificationsView,
+    lazyView(() => import("/js/views/settings/notificationsSettings.view.js")),
     settingsRouteOptions,
   );
   router.addRoute(
     "/settings/muted-words",
-    () => settingsMutedWordsView,
+    lazyView(() => import("/js/views/settings/mutedWordsSettings.view.js")),
     settingsRouteOptions,
   );
   router.addRoute(
     "/settings/muted-accounts",
-    () => settingsMutedAccountsView,
+    lazyView(() => import("/js/views/settings/mutedAccountsSettings.view.js")),
     settingsRouteOptions,
   );
   router.addRoute(
     "/settings/blocked-accounts",
-    () => settingsBlockedAccountsView,
+    lazyView(
+      () => import("/js/views/settings/blockedAccountsSettings.view.js"),
+    ),
     settingsRouteOptions,
   );
   router.addRoute(
     "/settings/verification",
-    () => settingsVerificationView,
+    lazyView(() => import("/js/views/settings/verificationSettings.view.js")),
     settingsRouteOptions,
   );
   router.addRoute(
     "/settings/advanced",
-    () => settingsAdvancedView,
+    lazyView(() => import("/js/views/settings/advancedSettings.view.js")),
     settingsRouteOptions,
   );
   const pluginsRouteOptions = {
     layoutOptions: { activeNavItem: "plugins" },
   };
-  router.addRoute("/plugins/installed", () => installedPluginsView, {
-    layoutOptions: { activeNavItem: "plugins", isNavItemPage: !!session },
-  });
+  router.addRoute(
+    "/plugins/installed",
+    lazyView(() => import("/js/views/installedPlugins.view.js")),
+    {
+      layoutOptions: { activeNavItem: "plugins", isNavItemPage: !!session },
+    },
+  );
   router.addRoute(
     "/plugin/:pluginId/settings",
-    () => pluginSettingsView,
+    lazyView(() => import("/js/views/pluginSettings.view.js")),
     pluginsRouteOptions,
   );
   const pageSidebarItem = (params) =>
     pluginService.getPageSidebarItem(params.pluginId, params.pageId);
-  router.addRoute("/plugin/:pluginId/pages/:pageId", () => pluginPageView, {
-    layoutOptions: {
-      activeNavItem: (params) => (pageSidebarItem(params) ? null : "plugins"),
-      activePluginSidebarItem: pageSidebarItem,
+  router.addRoute(
+    "/plugin/:pluginId/pages/:pageId",
+    lazyView(() => import("/js/views/pluginPage.view.js")),
+    {
+      layoutOptions: {
+        activeNavItem: (params) => (pageSidebarItem(params) ? null : "plugins"),
+        activePluginSidebarItem: pageSidebarItem,
+      },
     },
-  });
-  router.addRoute("/plugins/community", () => communityPluginsView, {
-    // Logged out, the Plugins nav item points here instead
-    layoutOptions: { activeNavItem: "plugins", isNavItemPage: !session },
-  });
+  );
+  router.addRoute(
+    "/plugins/community",
+    lazyView(() => import("/js/views/communityPlugins.view.js")),
+    {
+      // Logged out, the Plugins nav item points here instead
+      layoutOptions: { activeNavItem: "plugins", isNavItemPage: !session },
+    },
+  );
   router.addRoute(
     "/plugins/community/:pluginId",
-    () => communityPluginListingView,
+    lazyView(() => import("/js/views/communityPluginListing.view.js")),
     pluginsRouteOptions,
   );
   router.addRedirects({
@@ -451,14 +493,14 @@ export async function main() {
       }
     },
   });
-  router.setNotFoundView(() => notFoundView);
+  router.setNotFoundView(lazyView(() => import("/js/views/notFound.view.js")));
   router.setErrorViewResolver((error) => {
     // This can happen if a page URL has an invalid handle
     if (error instanceof HandleNotFoundError) {
-      return () => accountNotFoundView;
+      return lazyView(() => import("/js/views/accountNotFound.view.js"));
     }
     console.error(error);
-    return () => pageErrorView;
+    return lazyView(() => import("/js/views/pageError.view.js"));
   });
 
   router.renderRoute(({ view, params, container, layout }) => {
