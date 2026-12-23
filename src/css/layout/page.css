@@ -151,7 +151,7 @@ suggested-feeds-pane {
 }
 
 @media (max-width: 999.98px) {
-  .right-column-site-links.is-authenticated {
+  .right-column-site-links {
     display: none;
   }
 }
