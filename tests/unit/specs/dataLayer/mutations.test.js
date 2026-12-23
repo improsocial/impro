@@ -6,6 +6,7 @@ import {
   HiddenReplyLimitError,
   PostEditError,
   PostEditLockedError,
+  buildEditedPostRecord,
 } from "/js/dataLayer/mutations.js";
 import { DataStore } from "/js/dataLayer/dataStore.js";
 import { createSessionState } from "/js/dataLayer/sessionState.js";
@@ -7642,11 +7643,13 @@ describe("editPost", () => {
     };
     const store = new Map([[post.uri, post]]);
     const editedPosts = new Set();
+    const unconfirmedEdits = new Map();
     const mutations = new Mutations(api, {
       $posts: store,
       $editedPosts: editedPosts,
+      $unconfirmedEdits: unconfirmedEdits,
     });
-    return { post, api, mutations, store, editedPosts };
+    return { post, api, mutations, store, editedPosts, unconfirmedEdits };
   }
 
   it("writes the stored record with only the text and facet offsets changed", async () => {
@@ -7772,7 +7775,7 @@ describe("editPost", () => {
   });
 
   it("unconfirmed write never replaces the cached post or repeats the write", async (t) => {
-    const { post, api, mutations, store } = editPostFixture();
+    const { post, api, mutations, store, unconfirmedEdits } = editPostFixture();
     t.mock.method(globalThis, "setTimeout", (fn) => queueMicrotask(fn));
     let writes = 0;
     api.updatePost = async () => {
@@ -7781,8 +7784,110 @@ describe("editPost", () => {
     };
     api.getPost = async () => post;
     await assert.rejects(mutations.editPost(post, "hello"), /not confirmed/);
+    assert(unconfirmedEdits.has(post.uri));
     await assert.rejects(mutations.editPost(post, "again"), /no longer/);
     assert.equal(writes, 1);
     assert.equal(store.get(post.uri), post);
+  });
+
+  it("buildEditedPostRecord supports image alts, languages, and additive warnings", () => {
+    const record = {
+      text: "Photo",
+      langs: ["en"],
+      labels: {
+        $type: "com.atproto.label.defs#selfLabels",
+        values: [{ val: "nudity" }],
+      },
+      embed: {
+        $type: "app.bsky.embed.images",
+        images: [{ alt: "Old", image: { ref: { $link: "bafy1" } } }],
+      },
+    };
+    const updated = buildEditedPostRecord(record, {
+      text: "Photo",
+      imageAlts: ["  New alt  "],
+      langs: ["en", "fr"],
+      labelValues: ["nudity", "graphic-media"],
+    });
+    assert.equal(updated.embed.images[0].alt, "New alt");
+    assert.deepEqual(updated.langs, ["en", "fr"]);
+    assert.deepEqual(
+      updated.labels.values.map((v) => v.val),
+      ["nudity", "graphic-media"],
+    );
+    assert.throws(
+      () =>
+        buildEditedPostRecord(record, {
+          text: "Photo",
+          labelValues: [],
+        }),
+      /cannot be removed/,
+    );
+    assert.throws(
+      () =>
+        buildEditedPostRecord(record, {
+          text: "Photo",
+          langs: ["en", "fr", "de", "es"],
+        }),
+      /up to 3/,
+    );
+    assert.throws(
+      () =>
+        buildEditedPostRecord(record, {
+          text: "Photo",
+          langs: ["invalid-code"],
+        }),
+      /Invalid language/,
+    );
+    assert.throws(
+      () => buildEditedPostRecord(record, { text: "Photo" }),
+      /Make a change/,
+    );
+  });
+
+  it("rejects editing when current account is younger than 7 days", async () => {
+    const { post, api, mutations } = editPostFixture();
+    mutations.dataStore.$currentUser = {
+      get: () => ({
+        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+      }),
+    };
+    api.updatePost = () => assert.fail("unexpected update");
+    await assert.rejects(mutations.editPost(post, "hello"), /7 days/);
+  });
+
+  it("confirmPendingPostEdit checks read-only and clears on confirm or rejection", async () => {
+    const { post, api, mutations, store, unconfirmedEdits } = editPostFixture();
+    api.updatePost = () => assert.fail("unexpected write");
+    unconfirmedEdits.set(post.uri, {
+      savedCid: "new",
+      previousCid: "old",
+      editedAt: Date.now(),
+    });
+    api.getPost = async () => post;
+    assert.equal(
+      (await mutations.confirmPendingPostEdit(post)).status,
+      "pending",
+    );
+    assert(unconfirmedEdits.has(post.uri));
+
+    const updated = { ...post, cid: "new", editedAt: new Date().toISOString() };
+    api.getPost = async () => updated;
+    const confirmed = await mutations.confirmPendingPostEdit(post);
+    assert.equal(confirmed.status, "confirmed");
+    assert.equal(store.get(post.uri), updated);
+    assert(!unconfirmedEdits.has(post.uri));
+
+    unconfirmedEdits.set(post.uri, {
+      savedCid: "new",
+      previousCid: "old",
+      editedAt: Date.now() - 7 * 60 * 1000,
+    });
+    api.getPost = async () => post;
+    assert.equal(
+      (await mutations.confirmPendingPostEdit(post)).status,
+      "rejected",
+    );
+    assert(!unconfirmedEdits.has(post.uri));
   });
 });

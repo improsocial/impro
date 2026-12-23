@@ -207,6 +207,34 @@ describe("component integration", () => {
     assert(dataLayer.derived.$hydratedPosts.get(postURI).viewer.hasEdited);
   });
 
+  it("should mark unconfirmed edits on viewer only until editedAt arrives", async () => {
+    const mockApi = createMockApi({ isAuthenticated: false });
+    const dataLayer = createDataLayer(mockApi);
+    const postURI = "at://post/unconfirmed";
+
+    await dataLayer.preferencesProvider.requirePreferences();
+    await dataLayer.labelerDefsProvider.requireLabelerDefs();
+
+    dataLayer.dataStore.$posts.set(postURI, { uri: postURI, viewer: {} });
+    dataLayer.dataStore.$unconfirmedEdits.set(postURI, {
+      savedCid: "new",
+      previousCid: "old",
+      editedAt: Date.now(),
+    });
+    assert(
+      dataLayer.derived.$hydratedPosts.get(postURI).viewer.hasUnconfirmedEdit,
+    );
+
+    dataLayer.dataStore.$posts.set(postURI, {
+      uri: postURI,
+      editedAt: new Date().toISOString(),
+      viewer: {},
+    });
+    assert(
+      !dataLayer.derived.$hydratedPosts.get(postURI).viewer.hasUnconfirmedEdit,
+    );
+  });
+
   it("should pass patchStore to derived", async () => {
     const mockApi = createMockApi({ isAuthenticated: false });
     const dataLayer = createDataLayer(mockApi);

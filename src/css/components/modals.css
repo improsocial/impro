@@ -429,3 +429,151 @@
   font-size: 14px;
   color: var(--error-color);
 }
+
+.edit-post-images {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.edit-post-image-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.edit-post-image-item img,
+.edit-post-image-placeholder {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--background-color-secondary);
+  border: 1px solid var(--generic-border-color);
+}
+
+.edit-post-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-color-secondary);
+}
+
+.edit-post-alt-button {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-post-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.edit-post-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--generic-border-color);
+  background: var(--background-color-secondary);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit-post-toolbar-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (min-width: 800px) {
+  .bottom-sheet.text-modal.post-edit-history-modal {
+    max-width: 560px;
+  }
+}
+
+.post-edit-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin-bottom: 16px;
+}
+
+.post-edit-history-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 0;
+  color: var(--text-color-secondary);
+}
+
+.post-edit-history-item {
+  padding: 12px;
+  border-radius: var(--card-border-radius);
+  background: var(--background-color-secondary);
+  border: 1px solid var(--generic-border-color);
+}
+
+.post-edit-history-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.post-edit-history-badge {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.post-edit-history-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.post-edit-history-alts {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-color-secondary);
+}
+
+.post-edit-history-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.post-edit-history-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--background-color);
+  border: 1px solid var(--generic-border-color);
+  color: var(--text-color-secondary);
+}
+
+.post-edit-history-chip.is-warning {
+  color: var(--error-color);
+  border-color: var(--error-color);
+}
+
+.post-labels-row-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

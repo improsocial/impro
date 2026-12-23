@@ -178,6 +178,7 @@ export async function main() {
     dataLayer,
     postComposerService,
     reportService,
+    pluginService,
   });
   const profileHoverCardService = new ProfileHoverCardService(
     dataLayer,

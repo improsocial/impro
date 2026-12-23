@@ -535,15 +535,28 @@ export function isPostView(post) {
 const POST_EDIT_WINDOW = 5 * 60 * 1000;
 // Leave time for network transit and modest clock skew before the AppView cutoff
 const POST_EDIT_SAFETY_MARGIN = 10_000;
+export const MIN_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const MAX_ALT_TEXT_LENGTH = 2000;
+export const MAX_POST_LANGUAGES = 3;
 
-export function editSecondsLeft(post, now = Date.now()) {
+export function isAccountOldEnoughToEdit(account, now = Date.now()) {
+  const created = Date.parse(account?.createdAt);
+  if (!Number.isFinite(created)) {
+    return true;
+  }
+  return now - created >= MIN_ACCOUNT_AGE_MS;
+}
+
+export function editSecondsLeft(post, now = Date.now(), account = null) {
   const start = Date.parse(post.indexedAt);
   if (
     !Number.isFinite(start) ||
     post.editedAt ||
     post.viewer?.hasEdited ||
+    post.viewer?.hasUnconfirmedEdit ||
     !post.cid ||
-    typeof post.record?.text !== "string"
+    typeof post.record?.text !== "string" ||
+    !isAccountOldEnoughToEdit(account ?? post.author, now)
   ) {
     return 0;
   }
@@ -553,6 +566,84 @@ export function editSecondsLeft(post, now = Date.now()) {
       (start + POST_EDIT_WINDOW - POST_EDIT_SAFETY_MARGIN - now) / 1000,
     ),
   );
+}
+
+export function getEditableImages(record, viewEmbed = null) {
+  const recordEmbed = record?.embed;
+  if (!recordEmbed || typeof recordEmbed !== "object") {
+    return [];
+  }
+  let recordImages = null;
+  let viewImages = null;
+  if (
+    recordEmbed.$type === "app.bsky.embed.images" &&
+    Array.isArray(recordEmbed.images)
+  ) {
+    recordImages = recordEmbed.images;
+    if (Array.isArray(viewEmbed?.images)) {
+      viewImages = viewEmbed.images;
+    }
+  } else if (
+    recordEmbed.$type === "app.bsky.embed.recordWithMedia" &&
+    recordEmbed.media?.$type === "app.bsky.embed.images" &&
+    Array.isArray(recordEmbed.media.images)
+  ) {
+    recordImages = recordEmbed.media.images;
+    if (Array.isArray(viewEmbed?.media?.images)) {
+      viewImages = viewEmbed.media.images;
+    }
+  }
+  if (!recordImages) {
+    return [];
+  }
+  return recordImages.map((image, index) => ({
+    index,
+    alt: typeof image?.alt === "string" ? image.alt : "",
+    thumb: viewImages?.[index]?.thumb || viewImages?.[index]?.fullsize || null,
+    blobCid:
+      image?.image?.ref?.$link ||
+      (typeof image?.image?.ref === "string" ? image.image.ref : null),
+  }));
+}
+
+export function applyEditableImageAlts(record, sanitizedAlts) {
+  if (record?.embed?.$type === "app.bsky.embed.images") {
+    return {
+      ...record,
+      embed: {
+        ...record.embed,
+        images: record.embed.images.map((image, index) => ({
+          ...image,
+          alt: sanitizedAlts[index],
+        })),
+      },
+    };
+  }
+  if (
+    record?.embed?.$type === "app.bsky.embed.recordWithMedia" &&
+    record.embed.media?.$type === "app.bsky.embed.images"
+  ) {
+    return {
+      ...record,
+      embed: {
+        ...record.embed,
+        media: {
+          ...record.embed.media,
+          images: record.embed.media.images.map((image, index) => ({
+            ...image,
+            alt: sanitizedAlts[index],
+          })),
+        },
+      },
+    };
+  }
+  return record;
+}
+
+export function areSelfLabelsAdditive(existingLabels, nextValues) {
+  const existing = getSelfLabelValues(existingLabels);
+  const requested = Array.isArray(nextValues) ? nextValues : [];
+  return existing.every((label) => requested.includes(label));
 }
 
 export function isSelfOrFollowing(profile, userDid) {

@@ -183,6 +183,17 @@ export function smallPostTemplate({
               author: post.author,
               timestamp: post.indexedAt,
               editedAt: post.editedAt,
+              onClickEdited:
+                isAuthenticated && post.editedAt
+                  ? () => postInteractionHandler.handleViewEditHistory(post)
+                  : null,
+              isEditPending:
+                isUserPost &&
+                !post.editedAt &&
+                Boolean(post.viewer?.hasUnconfirmedEdit),
+              onClickEditPending: isAuthenticated
+                ? () => postInteractionHandler.handleCheckPendingEdit(post)
+                : null,
               enableHandleLink: !onClickHeader,
             })}
             ${postContextMenuButtonTemplate({
@@ -204,6 +215,12 @@ export function smallPostTemplate({
                 postInteractionHandler.handleBlockAuthor(profile, doBlock),
               onClickEditPost: (post) =>
                 postInteractionHandler.handleEditPost(post),
+              onClickViewEditHistory: isAuthenticated
+                ? (post) => postInteractionHandler.handleViewEditHistory(post)
+                : null,
+              onClickCheckPendingEdit: isAuthenticated
+                ? (post) => postInteractionHandler.handleCheckPendingEdit(post)
+                : null,
               onClickDelete: (post) => {
                 postInteractionHandler.handleDeletePost(post);
               },

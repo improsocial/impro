@@ -1,7 +1,9 @@
 import { haptics } from "/js/haptics.js";
 import { showToast } from "/js/toasts.js";
 import { EditPostModal } from "/js/modals/editPost.modal.js";
+import { PostEditHistoryModal } from "/js/modals/postEditHistory.modal.js";
 import { confirmModal } from "/js/modals/confirm.modal.js";
+import { untrack } from "/js/signals.js";
 import { html } from "/js/lib/lit-html.js";
 import {
   buildPostgateEmbeddingRules,
@@ -9,7 +11,7 @@ import {
   MAX_DETACHED_EMBEDDING_URIS,
   MAX_HIDDEN_REPLIES,
 } from "/js/dataHelpers.js";
-import { isIOS } from "/js/utils.js";
+import { isIOS, readFileAsDataUrl } from "/js/utils.js";
 import { fetchPostVideoFile, saveFileToDevice } from "/js/videoUtils.js";
 import { VideoDownloadModal } from "/js/modals/videoDownload.modal.js";
 import {
@@ -20,10 +22,16 @@ import "/js/components/post-interaction-settings-dialog.js";
 import "/js/components/app-icon.js";
 
 export class PostInteractionHandler {
-  constructor(dataLayer, postComposerService, reportService) {
+  constructor(
+    dataLayer,
+    postComposerService,
+    reportService,
+    pluginService = null,
+  ) {
     this.dataLayer = dataLayer;
     this.postComposerService = postComposerService;
     this.reportService = reportService;
+    this.pluginService = pluginService;
     this._interactionSettingsDialog = null;
     this._videoDownloadsInFlight = new Set();
   }
@@ -153,16 +161,79 @@ export class PostInteractionHandler {
   }
 
   async handleEditPost(post) {
-    if (this.editingPost) return;
+    if (this.editingPost) {
+      return;
+    }
     this.editingPost = true;
     try {
+      const currentUser = untrack(() =>
+        this.dataLayer.dataStore.$currentUser.get(),
+      );
       const saved = await EditPostModal.open({
         post,
-        onSave: (text) => this.dataLayer.mutations.editPost(post, text),
+        currentUser,
+        pluginService: this.pluginService,
+        loadImageDataUrl: async (image) => {
+          const session = this.dataLayer.api?.session;
+          if (image?.blobCid && session?.serviceEndpoint && session?.did) {
+            const url = new URL(
+              "/xrpc/com.atproto.sync.getBlob",
+              session.serviceEndpoint,
+            );
+            url.searchParams.set("did", session.did);
+            url.searchParams.set("cid", image.blobCid);
+            const res = await fetch(url);
+            if (!res.ok) {
+              throw new Error(`getBlob failed: HTTP ${res.status}`);
+            }
+            return readFileAsDataUrl(await res.blob());
+          }
+          if (
+            typeof image?.thumb === "string" &&
+            image.thumb.startsWith("data:")
+          ) {
+            return image.thumb;
+          }
+          if (image?.thumb) {
+            const res = await fetch(image.thumb);
+            if (!res.ok) {
+              throw new Error(`Image fetch failed: HTTP ${res.status}`);
+            }
+            return readFileAsDataUrl(await res.blob());
+          }
+          return null;
+        },
+        onSave: (changes) => this.dataLayer.mutations.editPost(post, changes),
       });
-      if (saved) showToast("Post edited", { style: "success" });
+      if (saved) {
+        showToast("Post edited", { style: "success" });
+      }
     } finally {
       this.editingPost = false;
+    }
+  }
+
+  async handleViewEditHistory(post) {
+    await PostEditHistoryModal.open({
+      post,
+      fetchVersions: () => this.dataLayer.api.getPostVersions(post.uri),
+    });
+  }
+
+  async handleCheckPendingEdit(post) {
+    try {
+      const result =
+        await this.dataLayer.mutations.confirmPendingPostEdit(post);
+      if (result.status === "confirmed") {
+        showToast("Edit confirmed", { style: "success" });
+      } else if (result.status === "rejected") {
+        showToast("Bluesky did not accept the edit", { style: "error" });
+      } else {
+        showToast("Edit is still waiting for Bluesky to confirm");
+      }
+    } catch (error) {
+      console.error(error);
+      showToast("Could not check edit status", { style: "error" });
     }
   }
 
