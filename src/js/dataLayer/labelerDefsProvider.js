@@ -1,17 +1,32 @@
 import { Signal } from "/js/signals.js";
 import { showToast } from "/js/toasts.js";
+import { readBootCache, writeBootCachePatch } from "/js/bootCache.js";
 
 export class LabelerDefsProvider {
-  constructor(api, preferencesProvider) {
+  constructor(api, preferencesProvider, { bootCacheDid = null } = {}) {
     this.api = api;
     this.preferencesProvider = preferencesProvider;
+    this.bootCacheDid = bootCacheDid;
+    this.hydratedFromCache = false;
     this._labelerDefs = null;
     this._pendingFetch = null;
     this.$labelerDefs = new Signal.State(null);
+
+    if (bootCacheDid && api.isAuthenticated) {
+      const cached = readBootCache(bootCacheDid)?.labelerDefs;
+      if (Array.isArray(cached)) {
+        this._setLabelerDefs(cached, { persistCache: false });
+        this.hydratedFromCache = true;
+      }
+    }
   }
 
   async requireLabelerDefs() {
     if (this._labelerDefs) return this._labelerDefs;
+    return this.revalidateLabelerDefs();
+  }
+
+  async revalidateLabelerDefs() {
     this._pendingFetch ??= this.fetchLabelerDefs().finally(() => {
       this._pendingFetch = null;
     });
@@ -53,8 +68,14 @@ export class LabelerDefsProvider {
     this._setLabelerDefs(labelerDefs.filter((def) => def.creator.did !== did));
   }
 
-  _setLabelerDefs(labelerDefs) {
+  _setLabelerDefs(labelerDefs, { persistCache = true } = {}) {
     this._labelerDefs = labelerDefs;
     this.$labelerDefs.set(labelerDefs);
+    if (persistCache) {
+      this.hydratedFromCache = false;
+      if (this.bootCacheDid) {
+        writeBootCachePatch(this.bootCacheDid, { labelerDefs });
+      }
+    }
   }
 }

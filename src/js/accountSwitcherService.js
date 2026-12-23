@@ -3,6 +3,7 @@ import { confirmModal } from "/js/modals/confirm.modal.js";
 import { logAuthEvent } from "/js/errorLogs.js";
 import { Signal } from "/js/signals.js";
 import { getLoginErrorMessage } from "/js/auth.js";
+import { clearBootCache } from "/js/bootCache.js";
 import { showToast } from "/js/toasts.js";
 import "/js/components/account-switcher-dialog.js";
 
@@ -134,6 +135,7 @@ export class AccountSwitcherService {
     } catch (error) {
       console.error("Failed to unregister push for signed-out account", error);
     }
+    clearBootCache(session?.did);
     await this.auth.logout();
     window.location.href = "/login";
   }
