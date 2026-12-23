@@ -507,7 +507,7 @@
   gap: 12px;
   max-height: 60vh;
   overflow-y: auto;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
 .post-edit-history-state {

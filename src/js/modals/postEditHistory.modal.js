@@ -70,6 +70,14 @@ export class PostEditHistoryModal extends Modal {
     const showError = !versions && !this.#isLoading && this.#error;
     return html`
       <div class="modal-dialog-content post-edit-history-content">
+        <button
+          class="dialog-close-button dialog-close-button-floating"
+          data-testid="post-edit-history-close"
+          aria-label="Close"
+          @click=${() => dismiss(false)}
+        >
+          <app-icon icon="close-line"></app-icon>
+        </button>
         <h2 class="modal-dialog-title">Edit history</h2>
         <div class="post-edit-history-list sheet-scroll-region">
           ${showError
@@ -161,14 +169,6 @@ export class PostEditHistoryModal extends Modal {
                         : null}
                     </article>`;
                   })}
-        </div>
-        <div class="modal-dialog-buttons">
-          <button
-            class="modal-dialog-button cancel-button"
-            @click=${() => dismiss(false)}
-          >
-            Close
-          </button>
         </div>
       </div>
     `;
