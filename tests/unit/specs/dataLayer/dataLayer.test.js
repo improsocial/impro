@@ -216,11 +216,7 @@ describe("component integration", () => {
     await dataLayer.labelerDefsProvider.requireLabelerDefs();
 
     dataLayer.dataStore.$posts.set(postURI, { uri: postURI, viewer: {} });
-    dataLayer.dataStore.$unconfirmedEdits.set(postURI, {
-      savedCid: "new",
-      previousCid: "old",
-      editedAt: Date.now(),
-    });
+    dataLayer.dataStore.$unconfirmedEdits.add(postURI);
     assert(
       dataLayer.derived.$hydratedPosts.get(postURI).viewer.hasUnconfirmedEdit,
     );

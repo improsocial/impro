@@ -36,7 +36,6 @@ async function openEditor(
   await server.setup(page);
   const writes = [];
   let reads = 0;
-  let allowConfirm = !delayConfirm;
   await page.route("**/xrpc/com.atproto.repo.getRecord*", (route) => {
     if (!route.request().url().includes("edit1")) return route.fallback();
     if (++reads === 1 && failRead) return route.abort();
@@ -54,7 +53,7 @@ async function openEditor(
   await page.route("**/xrpc/app.bsky.feed.getPosts*", (route) => {
     if (!writes.length || !route.request().url().includes("edit1"))
       return route.fallback();
-    if (!allowConfirm) {
+    if (delayConfirm) {
       return route.fulfill({ json: { posts: [post] } });
     }
     return route.fulfill({
@@ -90,9 +89,6 @@ async function openEditor(
     menu,
     writes,
     post,
-    enableConfirm: () => {
-      allowConfirm = true;
-    },
   };
 }
 
@@ -443,7 +439,7 @@ test("a failed write keeps the edit retryable", async ({ page }) => {
   expect(writes).toHaveLength(2);
 });
 
-test("an unconfirmed edit after write shows Edit pending and confirms read-only", async ({
+test("an unconfirmed edit after write closes the editor with a warning and removes Edit post", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -451,29 +447,18 @@ test("an unconfirmed edit after write shows Edit pending and confirms read-only"
     window.setTimeout = (fn, delay, ...args) =>
       origSetTimeout(fn, delay === 1000 ? 5 : delay, ...args);
   });
-  const { dialog, input, save, writes, menu, enableConfirm } = await openEditor(
-    page,
-    { delayConfirm: true },
-  );
+  const { dialog, save, writes, menu } = await openEditor(page, {
+    delayConfirm: true,
+  });
   await save.click();
-  await expect(dialog.getByRole("alert")).toContainText("not confirmed");
-  await expect(input).not.toBeEditable();
-  await expect(save).toBeDisabled();
-  await dialog.getByRole("button", { name: "Close" }).click();
-
-  await expect(page.getByTestId("post-edit-unconfirmed").first()).toBeVisible();
-  await menu.click();
-  await expect(page.getByTestId("menu-action-post-edit")).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByTestId("menu-action-post-check-pending-edit"),
+    page.locator('[data-testid="toast"][data-teststate="warning"]'),
   ).toBeVisible();
-  await page.keyboard.press("Escape");
 
-  enableConfirm();
-  await page.getByTestId("post-edit-unconfirmed").first().click();
-  await expect(page.getByTestId("post-edited").first()).toBeVisible();
-  await expect(page.getByTestId("post-edit-unconfirmed")).toHaveCount(0);
-  await expect(page.locator("#home-view")).toContainText("A correction");
+  await menu.click();
+  await expect(page.getByTestId("menu-action-post-pin")).toBeVisible();
+  await expect(page.getByTestId("menu-action-post-edit")).toHaveCount(0);
   expect(writes).toHaveLength(1);
 });
 

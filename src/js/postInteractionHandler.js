@@ -1,6 +1,7 @@
 import { haptics } from "/js/haptics.js";
 import { showToast } from "/js/toasts.js";
 import { EditPostModal } from "/js/modals/editPost.modal.js";
+import { PostEditUnconfirmedError } from "/js/dataLayer/mutations.js";
 import { PostEditHistoryModal } from "/js/modals/postEditHistory.modal.js";
 import { confirmModal } from "/js/modals/confirm.modal.js";
 import { untrack } from "/js/signals.js";
@@ -169,6 +170,7 @@ export class PostInteractionHandler {
       const currentUser = untrack(() =>
         this.dataLayer.dataStore.$currentUser.get(),
       );
+      let isUnconfirmed = false;
       const saved = await EditPostModal.open({
         post,
         currentUser,
@@ -203,9 +205,20 @@ export class PostInteractionHandler {
           }
           return null;
         },
-        onSave: (changes) => this.dataLayer.mutations.editPost(post, changes),
+        onSave: async (changes) => {
+          try {
+            await this.dataLayer.mutations.editPost(post, changes);
+          } catch (error) {
+            if (!(error instanceof PostEditUnconfirmedError)) {
+              throw error;
+            }
+            isUnconfirmed = true;
+          }
+        },
       });
-      if (saved) {
+      if (isUnconfirmed) {
+        showToast("Edit unconfirmed, refresh to check.", { style: "warning" });
+      } else if (saved) {
         showToast("Post edited", { style: "success" });
       }
     } finally {
@@ -218,23 +231,6 @@ export class PostInteractionHandler {
       post,
       dataLayer: this.dataLayer,
     });
-  }
-
-  async handleCheckPendingEdit(post) {
-    try {
-      const result =
-        await this.dataLayer.mutations.confirmPendingPostEdit(post);
-      if (result.status === "confirmed") {
-        showToast("Edit confirmed", { style: "success" });
-      } else if (result.status === "rejected") {
-        showToast("Bluesky did not accept the edit", { style: "error" });
-      } else {
-        showToast("Edit is still waiting for Bluesky to confirm");
-      }
-    } catch (error) {
-      console.error(error);
-      showToast("Could not check edit status", { style: "error" });
-    }
   }
 
   async handleDeletePost(post) {

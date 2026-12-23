@@ -62,7 +62,6 @@ function postContextMenuTemplate({
   onClickReport,
   onClickEditPost,
   onClickViewEditHistory,
-  onClickCheckPendingEdit,
   onClickDelete,
   onClickPin,
   onClickEditInteractionSettings,
@@ -84,19 +83,6 @@ function postContextMenuTemplate({
                     @click=${() => onClickEditPost(post)}
                   >
                     Edit post
-                  </context-menu-item>
-                `
-              : null}
-            ${onClickCheckPendingEdit &&
-            !post.editedAt &&
-            post.viewer?.hasUnconfirmedEdit
-              ? html`
-                  <context-menu-item
-                    data-testid="menu-action-post-check-pending-edit"
-                    icon="edit-pen-2-line"
-                    @click=${() => onClickCheckPendingEdit(post)}
-                  >
-                    Check pending edit
                   </context-menu-item>
                 `
               : null}
@@ -387,7 +373,6 @@ export function postContextMenuButtonTemplate({
   onClickBlock = noop,
   onClickEditPost = null,
   onClickViewEditHistory = null,
-  onClickCheckPendingEdit = null,
   onClickDelete = noop,
   onClickReport = noop,
   onClickPin = noop,
@@ -435,7 +420,6 @@ export function postContextMenuButtonTemplate({
         onClickReport,
         onClickEditPost,
         onClickViewEditHistory,
-        onClickCheckPendingEdit,
         onClickDelete,
         onClickPin,
         onClickEditInteractionSettings,

@@ -63,7 +63,7 @@ export class DataStore extends ReactiveStore {
     this.$authorFeeds = new SignalMap();
     this.$unavailablePosts = new SignalMap();
     this.$editedPosts = new SignalSet();
-    this.$unconfirmedEdits = new SignalMap();
+    this.$unconfirmedEdits = new SignalSet();
     this.$postVersions = new SignalMap();
     this.$reposts = new SignalMap();
     this.$convos = new SignalMap();

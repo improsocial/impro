@@ -72,6 +72,7 @@ export class HiddenReplyLimitError extends Error {
 
 export class PostEditError extends Error {}
 export class PostEditLockedError extends PostEditError {}
+export class PostEditUnconfirmedError extends PostEditError {}
 
 function sameStringList(a, b) {
   if (a.length !== b.length) {
@@ -2737,35 +2738,8 @@ export class Mutations {
         return updated;
       }
     }
-    this.dataStore.$unconfirmedEdits?.set(post.uri, {
-      savedCid: saved.cid || null,
-      previousCid: post.cid || null,
-      editedAt: Date.now(),
-    });
-    throw new PostEditLockedError(
-      "Your server saved the edit. Bluesky has not confirmed it. Refresh to check the post.",
-    );
-  }
-
-  async confirmPendingPostEdit(post) {
-    const pending = untrack(() =>
-      this.dataStore.$unconfirmedEdits?.get(post.uri),
-    );
-    const updated = await this.api.getPost(post.uri);
-    const confirmed =
-      Boolean(pending?.savedCid && updated.cid === pending.savedCid) ||
-      Boolean(updated.editedAt) ||
-      Boolean(pending?.previousCid && updated.cid !== pending.previousCid);
-    if (confirmed) {
-      this.dataStore.$unconfirmedEdits?.delete(post.uri);
-      this.dataStore.$posts.set(post.uri, updated);
-      return { status: "confirmed", post: updated };
-    }
-    if (!pending || Date.now() - pending.editedAt > 6 * 60 * 1000) {
-      this.dataStore.$unconfirmedEdits?.delete(post.uri);
-      return { status: "rejected", post: updated };
-    }
-    return { status: "pending", post: updated };
+    this.dataStore.$unconfirmedEdits?.add(post.uri);
+    throw new PostEditUnconfirmedError("Edit is unconfirmed.");
   }
 
   async deletePost(post) {

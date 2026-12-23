@@ -11,8 +11,6 @@ export function postHeaderTextTemplate({
   timestamp,
   editedAt,
   onClickEdited = null,
-  isEditPending = false,
-  onClickEditPending = null,
   includeTime = true,
   includeHandle = true,
   enableProfileLink = true,
@@ -69,20 +67,6 @@ export function postHeaderTextTemplate({
             : html`<span class="post-time" data-testid="post-edited"
                 >Edited</span
               >`}`
-      : isEditPending
-        ? html`<span class="post-separator">·</span
-            ><button
-              type="button"
-              class="post-time post-edited-button"
-              data-testid="post-edit-unconfirmed"
-              @click=${(event) => {
-                event.stopPropagation();
-                event.preventDefault();
-                onClickEditPending?.();
-              }}
-            >
-              Edit pending
-            </button>`
-        : ""}
+      : ""}
   </div>`;
 }

@@ -6,6 +6,7 @@ import {
   HiddenReplyLimitError,
   PostEditError,
   PostEditLockedError,
+  PostEditUnconfirmedError,
   buildEditedPostRecord,
 } from "/js/dataLayer/mutations.js";
 import { DataStore } from "/js/dataLayer/dataStore.js";
@@ -7643,7 +7644,7 @@ describe("editPost", () => {
     };
     const store = new Map([[post.uri, post]]);
     const editedPosts = new Set();
-    const unconfirmedEdits = new Map();
+    const unconfirmedEdits = new Set();
     const mutations = new Mutations(api, {
       $posts: store,
       $editedPosts: editedPosts,
@@ -7783,7 +7784,10 @@ describe("editPost", () => {
       return { cid: "new" };
     };
     api.getPost = async () => post;
-    await assert.rejects(mutations.editPost(post, "hello"), /not confirmed/);
+    await assert.rejects(
+      mutations.editPost(post, "hello"),
+      PostEditUnconfirmedError,
+    );
     assert(unconfirmedEdits.has(post.uri));
     await assert.rejects(mutations.editPost(post, "again"), /no longer/);
     assert.equal(writes, 1);
@@ -7854,40 +7858,5 @@ describe("editPost", () => {
     };
     api.updatePost = () => assert.fail("unexpected update");
     await assert.rejects(mutations.editPost(post, "hello"), /7 days/);
-  });
-
-  it("confirmPendingPostEdit checks read-only and clears on confirm or rejection", async () => {
-    const { post, api, mutations, store, unconfirmedEdits } = editPostFixture();
-    api.updatePost = () => assert.fail("unexpected write");
-    unconfirmedEdits.set(post.uri, {
-      savedCid: "new",
-      previousCid: "old",
-      editedAt: Date.now(),
-    });
-    api.getPost = async () => post;
-    assert.equal(
-      (await mutations.confirmPendingPostEdit(post)).status,
-      "pending",
-    );
-    assert(unconfirmedEdits.has(post.uri));
-
-    const updated = { ...post, cid: "new", editedAt: new Date().toISOString() };
-    api.getPost = async () => updated;
-    const confirmed = await mutations.confirmPendingPostEdit(post);
-    assert.equal(confirmed.status, "confirmed");
-    assert.equal(store.get(post.uri), updated);
-    assert(!unconfirmedEdits.has(post.uri));
-
-    unconfirmedEdits.set(post.uri, {
-      savedCid: "new",
-      previousCid: "old",
-      editedAt: Date.now() - 7 * 60 * 1000,
-    });
-    api.getPost = async () => post;
-    assert.equal(
-      (await mutations.confirmPendingPostEdit(post)).status,
-      "rejected",
-    );
-    assert(!unconfirmedEdits.has(post.uri));
   });
 });

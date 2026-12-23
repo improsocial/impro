@@ -270,10 +270,6 @@ export function largePostTemplate({
                 onClickViewEditHistory: isAuthenticated
                   ? (post) => postInteractionHandler.handleViewEditHistory(post)
                   : null,
-                onClickCheckPendingEdit: isAuthenticated
-                  ? (post) =>
-                      postInteractionHandler.handleCheckPendingEdit(post)
-                  : null,
                 onClickDelete: async (post) => {
                   await postInteractionHandler.handleDeletePost(post);
                   if (afterDelete) {
@@ -369,18 +365,7 @@ export function largePostTemplate({
                   </button>`
               : html`<span class="post-separator">·</span
                   ><span data-testid="post-edited">Edited</span>`
-            : isUserPost && post.viewer?.hasUnconfirmedEdit
-              ? html`<span class="post-separator">·</span
-                  ><button
-                    type="button"
-                    class="post-time post-edited-button"
-                    data-testid="post-edit-unconfirmed"
-                    @click=${() =>
-                      postInteractionHandler.handleCheckPendingEdit(post)}
-                  >
-                    Edit pending
-                  </button>`
-              : ""}
+            : ""}
           ${isRootPost
             ? whoCanReplyBadgeTemplate({
                 post,
