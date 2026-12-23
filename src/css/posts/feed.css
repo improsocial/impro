@@ -332,7 +332,7 @@ container-link {
   min-width: 0;
 }
 
-.post-context-menu-button {
+.post-action-button.post-context-menu-button {
   flex-shrink: 0;
   justify-content: center;
   width: 30px;
