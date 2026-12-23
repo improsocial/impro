@@ -77,6 +77,11 @@ import {
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { Constellation } from "/js/constellation.js";
 import { MainLayout } from "/js/mainLayout.js";
+import {
+  readBootCache,
+  writeBootCachePatch,
+  clearBootCache,
+} from "/js/bootCache.js";
 
 export async function main() {
   handleAppViewResetQueryParam();
@@ -103,7 +108,10 @@ export async function main() {
 
   function createApi(opts = {}) {
     return new Api(session ?? null, {
-      onTokenRefreshError: (did) => auth.logout(did),
+      onTokenRefreshError: (did) => {
+        clearBootCache(did);
+        return auth.logout(did);
+      },
       bskyAppViewServiceDid: appViewConfig.appViewServiceDid,
       chatAppViewServiceDid: appViewConfig.chatServiceDid,
       searchPostsV2Enabled,
@@ -111,13 +119,19 @@ export async function main() {
     });
   }
 
+  const bootCacheDid = session?.did ?? null;
+  const bootCache = bootCacheDid ? readBootCache(bootCacheDid) : null;
+
   // Create separate api with no getLabelerDids callback for managing preferences
   // and labeler definitions
   const preferencesApi = createApi();
-  const preferencesProvider = new PreferencesProvider(preferencesApi);
+  const preferencesProvider = new PreferencesProvider(preferencesApi, {
+    bootCacheDid,
+  });
   const labelerDefsProvider = new LabelerDefsProvider(
     preferencesApi,
     preferencesProvider,
+    { bootCacheDid },
   );
 
   const api = createApi({
@@ -140,6 +154,59 @@ export async function main() {
     hiddenFeedItemsStore,
     constellation,
   );
+
+  let hydratedCurrentUser = false;
+  let hydratedPinnedItems = false;
+  if (bootCacheDid && bootCache) {
+    if (bootCache.currentUser?.did === bootCacheDid) {
+      dataLayer.dataStore.setCurrentUser(bootCache.currentUser);
+      hydratedCurrentUser = true;
+    }
+    const cachedPrefs = preferencesProvider.$preferences.get();
+    const cachedPinnedItems = Array.isArray(bootCache.pinnedItems)
+      ? bootCache.pinnedItems.filter(
+          (item) =>
+            item?.data?.uri &&
+            (!cachedPrefs || cachedPrefs.isFeedPinned(item.data.uri)),
+        )
+      : [];
+    if (cachedPinnedItems.length > 0) {
+      const feedGenerators = cachedPinnedItems
+        .filter((item) => item.type === "feed")
+        .map((item) => item.data);
+      const lists = cachedPinnedItems
+        .filter((item) => item.type === "list")
+        .map((item) => item.data);
+      if (feedGenerators.length > 0) {
+        dataLayer.dataStore.setFeedGenerators(feedGenerators);
+      }
+      if (lists.length > 0) {
+        dataLayer.dataStore.setLists(lists);
+      }
+      dataLayer.dataStore.setPinnedItems(cachedPinnedItems);
+      if (!dataLayer.sessionState.$selectedFeedUri.get()) {
+        dataLayer.mutations.setSelectedFeedUri(cachedPinnedItems[0].data.uri);
+      }
+      hydratedPinnedItems = true;
+    }
+  }
+
+  if (bootCacheDid) {
+    effect(() => {
+      const currentUser = dataLayer.dataStore.$currentUser.get();
+      const pinnedItems = dataLayer.dataStore.$pinnedItems.get();
+      const patch = {};
+      if (currentUser?.did === bootCacheDid) {
+        patch.currentUser = currentUser;
+      }
+      if (Array.isArray(pinnedItems) && pinnedItems.length > 0) {
+        patch.pinnedItems = pinnedItems;
+      }
+      if (Object.keys(patch).length > 0) {
+        writeBootCachePatch(bootCacheDid, patch);
+      }
+    });
+  }
   const router = new Router();
   const pluginService = new PluginService(
     preferencesProvider,
@@ -195,20 +262,24 @@ export async function main() {
   // This will save us from needing to resolve handles when navigating between pages.
   setUpIdentityPrecaching(dataLayer, identityResolver);
 
-  // Preload the current user for layout
-  if (session) {
+  // Preload the current user for layout when not hydrated from boot cache
+  if (session && !hydratedCurrentUser) {
     dataLayer.declarative.ensureCurrentUser().catch((error) => {
       console.warn("Error preloading current user:", error);
     });
   }
 
-  // Preload preferences and labeler definitions
-  preferencesProvider.requirePreferences().catch((error) => {
-    console.warn("Error preloading preferences:", error);
-  });
-  labelerDefsProvider.requireLabelerDefs().catch((error) => {
-    console.warn("Error preloading labeler definitions:", error);
-  });
+  // Preload preferences and labeler definitions when not hydrated from boot cache
+  if (!preferencesProvider.hydratedFromCache) {
+    preferencesProvider.requirePreferences().catch((error) => {
+      console.warn("Error preloading preferences:", error);
+    });
+  }
+  if (!labelerDefsProvider.hydratedFromCache) {
+    labelerDefsProvider.requireLabelerDefs().catch((error) => {
+      console.warn("Error preloading labeler definitions:", error);
+    });
+  }
 
   pluginService.loadEnabledPlugins().catch((error) => {
     console.error("Error loading plugins", error);
@@ -533,9 +604,56 @@ export async function main() {
     }
   });
 
-  router.load(window.location.pathname ?? "/").catch((error) => {
-    console.error("Error loading initial route:", error);
-  });
+  router
+    .load(window.location.pathname ?? "/")
+    .catch((error) => {
+      console.error("Error loading initial route:", error);
+    })
+    .finally(() => {
+      if (
+        !preferencesProvider.hydratedFromCache &&
+        !labelerDefsProvider.hydratedFromCache &&
+        !hydratedPinnedItems &&
+        !hydratedCurrentUser
+      ) {
+        return;
+      }
+      setTimeout(() => {
+        if (preferencesProvider.hydratedFromCache) {
+          preferencesProvider
+            .revalidatePreferences()
+            .then(() =>
+              Promise.allSettled([
+                labelerDefsProvider.hydratedFromCache
+                  ? labelerDefsProvider.revalidateLabelerDefs()
+                  : labelerDefsProvider.requireLabelerDefs(),
+                hydratedPinnedItems
+                  ? dataLayer.requests.loadPinnedItems()
+                  : Promise.resolve(),
+              ]),
+            )
+            .catch((error) => {
+              console.warn("Error revalidating preferences:", error);
+            });
+        } else {
+          if (labelerDefsProvider.hydratedFromCache) {
+            labelerDefsProvider.revalidateLabelerDefs().catch((error) => {
+              console.warn("Error revalidating labeler definitions:", error);
+            });
+          }
+          if (hydratedPinnedItems) {
+            dataLayer.requests.loadPinnedItems().catch((error) => {
+              console.warn("Error revalidating pinned items:", error);
+            });
+          }
+        }
+        if (hydratedCurrentUser) {
+          dataLayer.requests.loadCurrentUser().catch((error) => {
+            console.warn("Error revalidating current user:", error);
+          });
+        }
+      }, 0);
+    });
 
   // Sometimes clicks get swallowed after swipe-back navigations on iOS safari
   // Adding a global touchstart listener fixes this for some reason

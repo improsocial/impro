@@ -7,6 +7,7 @@ import {
 } from "/js/oauth.js";
 import { isDev, TimeoutError, withTimeout } from "/js/utils.js";
 import { getStoredAuthKeys, logAuthEvent } from "/js/errorLogs.js";
+import { clearBootCache } from "/js/bootCache.js";
 import { linkToLogin, validateReturnToParam } from "/js/navigation.js";
 
 export class RefreshTokenError extends Error {
@@ -321,6 +322,9 @@ export class Auth {
 
   logout(did = null) {
     logAuthEvent("logout", { did, stack: new Error().stack });
+    if (did) {
+      clearBootCache(did);
+    }
     return this.provider.logout(did);
   }
 
@@ -376,6 +380,7 @@ export class Auth {
     const current = await this.provider.getSession();
     const isCurrent = current?.did === did;
     logAuthEvent("remove-account", { did, isCurrent });
+    clearBootCache(did);
     if (isCurrent) {
       const other = accounts.find((account) => account.did !== did);
       if (other) {
