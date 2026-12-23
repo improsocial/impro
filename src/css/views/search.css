@@ -415,7 +415,8 @@ sidebar-search {
 }
 
 .search-filter-chip.active {
-  border-color: var(--highlight-color);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--highlight-color);
   background: color-mix(in srgb, var(--highlight-color) 16%, transparent);
   color: var(--highlight-color);
 }
