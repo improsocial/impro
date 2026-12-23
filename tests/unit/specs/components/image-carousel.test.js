@@ -172,5 +172,170 @@ describe("image-carousel", () => {
       assert.deepEqual(dialog.currentIndex, 1);
       dialog.remove();
     });
+
+    it("adds is-draggable only when there are multiple images", () => {
+      const single = createCarousel(makeImages(1));
+      assert(
+        !single
+          .querySelector('[data-testid="image-carousel-container"]')
+          .classList.contains("is-draggable"),
+      );
+      const multi = createCarousel(makeImages(3));
+      assert(
+        multi
+          .querySelector('[data-testid="image-carousel-container"]')
+          .classList.contains("is-draggable"),
+      );
+    });
+
+    it("scrolls horizontally on mouse drag, advances on release, and suppresses click", () => {
+      const el = createCarousel(makeImages(4));
+      const scroller = el.querySelector(".carousel-scroller");
+      const slides = el.querySelectorAll('[data-testid="carousel-slide"]');
+      slides.forEach((slide) => {
+        Object.defineProperty(slide, "offsetWidth", { value: 200 });
+      });
+      Object.defineProperty(scroller, "scrollWidth", { value: 824 });
+      Object.defineProperty(scroller, "clientWidth", { value: 300 });
+
+      const origRaf = globalThis.requestAnimationFrame;
+      const origCancelRaf = globalThis.cancelAnimationFrame;
+      let now = 0;
+      globalThis.requestAnimationFrame = (cb) => {
+        now += 1000;
+        cb(now);
+        return 1;
+      };
+      globalThis.cancelAnimationFrame = () => {};
+
+      try {
+        scroller.dispatchEvent(
+          new window.MouseEvent("mousedown", {
+            button: 0,
+            clientX: 200,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        window.dispatchEvent(
+          new window.MouseEvent("mousemove", {
+            clientX: 100,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        assert(scroller.classList.contains("is-dragging"));
+        assert.equal(scroller.scrollLeft, 100);
+
+        window.dispatchEvent(
+          new window.MouseEvent("mouseup", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+          }),
+        );
+        assert(!scroller.classList.contains("is-dragging"));
+        assert.equal(el.currentIndex, 1);
+
+        slides[0].click();
+        assert.equal(document.querySelector("lightbox-dialog"), null);
+      } finally {
+        globalThis.requestAnimationFrame = origRaf;
+        globalThis.cancelAnimationFrame = origCancelRaf;
+      }
+    });
+
+    it("does not drag below threshold and allows opening lightbox", () => {
+      const el = createCarousel(makeImages(3));
+      const scroller = el.querySelector(".carousel-scroller");
+      const slides = el.querySelectorAll('[data-testid="carousel-slide"]');
+
+      scroller.dispatchEvent(
+        new window.MouseEvent("mousedown", {
+          button: 0,
+          clientX: 100,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      window.dispatchEvent(
+        new window.MouseEvent("mousemove", {
+          clientX: 98,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      assert(!scroller.classList.contains("is-dragging"));
+      window.dispatchEvent(
+        new window.MouseEvent("mouseup", {
+          button: 0,
+          clientX: 98,
+          bubbles: true,
+        }),
+      );
+
+      slides[0].click();
+      const dialog = document.querySelector("lightbox-dialog");
+      assert(dialog !== null);
+      dialog.remove();
+    });
+
+    it("applies rubber-band transform on overscroll and clears on bounce", () => {
+      const el = createCarousel(makeImages(3));
+      const scroller = el.querySelector(".carousel-scroller");
+      const slides = el.querySelectorAll('[data-testid="carousel-slide"]');
+      slides.forEach((slide) => {
+        Object.defineProperty(slide, "offsetWidth", { value: 200 });
+      });
+      Object.defineProperty(scroller, "scrollWidth", { value: 616 });
+      Object.defineProperty(scroller, "clientWidth", { value: 300 });
+
+      const origRaf = globalThis.requestAnimationFrame;
+      const origCancelRaf = globalThis.cancelAnimationFrame;
+      const frames = [];
+      globalThis.requestAnimationFrame = (cb) => {
+        frames.push(cb);
+        return frames.length;
+      };
+      globalThis.cancelAnimationFrame = () => {};
+
+      try {
+        scroller.dispatchEvent(
+          new window.MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        window.dispatchEvent(
+          new window.MouseEvent("mousemove", {
+            clientX: 150,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        assert.equal(scroller.style.transform, "translateX(20px)");
+
+        window.dispatchEvent(
+          new window.MouseEvent("mouseup", {
+            button: 0,
+            clientX: 150,
+            bubbles: true,
+          }),
+        );
+        // Run bounce animation to completion
+        let safety = 0;
+        while (frames.length > 0 && safety++ < 20) {
+          const cb = frames.shift();
+          cb(1000 * safety);
+        }
+        assert.equal(scroller.style.transform, "");
+        assert.equal(el.currentIndex, 0);
+      } finally {
+        globalThis.requestAnimationFrame = origRaf;
+        globalThis.cancelAnimationFrame = origCancelRaf;
+      }
+    });
   });
 });
