@@ -63,12 +63,14 @@
   align-items: center;
   justify-content: center;
   min-width: 20px;
-  padding: 1px 4px;
+  height: 20px;
+  padding: 0 4px;
   border-radius: var(--label-badge-border-radius);
   border: 1px solid var(--background-color);
   background: var(--highlight-color);
   color: var(--white);
   font-size: 12px;
+  line-height: 1;
 }
 
 .sidebar-action-items {
