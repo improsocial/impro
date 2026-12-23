@@ -73,6 +73,10 @@
   line-height: 1;
 }
 
+.status-badge-text {
+  text-box: trim-both cap alphabetic;
+}
+
 .sidebar-action-items {
   display: flex;
   flex-direction: column;
