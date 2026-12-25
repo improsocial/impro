@@ -477,6 +477,219 @@ describe("lightbox-image-group", () => {
     });
   });
 
+  describe("LightboxDialog - swipe navigation", () => {
+    function pointerEvent(
+      type,
+      { pointerId = 1, clientX = 0, clientY = 0, button = 0 } = {},
+    ) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      event.pointerId = pointerId;
+      event.clientX = clientX;
+      event.clientY = clientY;
+      event.pointerType = "touch";
+      event.button = button;
+      return event;
+    }
+
+    function openThreeImageLightbox(startIndex = 0) {
+      const element = document.createElement("lightbox-dialog");
+      element.images = [
+        createTestImage("test1.jpg", "Test 1"),
+        createTestImage("test2.jpg", "Test 2"),
+        createTestImage("test3.jpg", "Test 3"),
+      ];
+      element.currentIndex = startIndex;
+      document.body.appendChild(element);
+      element.open();
+      return element;
+    }
+
+    it("navigates to next image on swipe left and previous image on swipe right", () => {
+      const element = openThreeImageLightbox(0);
+      const img = element.querySelector(".lightbox-slide-current img");
+
+      img.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 250, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 220, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 120, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 120, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 1);
+      assert.equal(
+        element.querySelector(".lightbox-counter").textContent.trim(),
+        "2 / 3",
+      );
+
+      img.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 100, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 130, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 230, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 230, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 0);
+      assert.equal(
+        element.querySelector(".lightbox-counter").textContent.trim(),
+        "1 / 3",
+      );
+    });
+
+    it("does not navigate on a small drag below threshold", () => {
+      const element = openThreeImageLightbox(1);
+      const img = element.querySelector(".lightbox-slide-current img");
+
+      img.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 200, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 170, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 170, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 1);
+    });
+
+    it("stays clamped at the first and last image", () => {
+      const element = openThreeImageLightbox(0);
+      const img = element.querySelector(".lightbox-slide-current img");
+
+      img.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 100, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 250, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 250, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 0);
+
+      element.navigate(2);
+      assert.equal(element.currentIndex, 2);
+      img.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 250, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 80, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 80, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 2);
+    });
+
+    it("ignores swipe navigation while zoomed in", () => {
+      const element = openThreeImageLightbox(0);
+      const img = element.querySelector(".lightbox-slide-current img");
+      element._zoomControl.getState = () => ({
+        scale: 2.5,
+        translateX: 0,
+        translateY: 0,
+      });
+
+      img.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 250, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 100, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 100, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 0);
+    });
+
+    it("cancels swipe when a second pointer touches down (pinch zoom)", () => {
+      const element = openThreeImageLightbox(0);
+      const img = element.querySelector(".lightbox-slide-current img");
+
+      img.dispatchEvent(
+        pointerEvent("pointerdown", {
+          pointerId: 1,
+          clientX: 250,
+          clientY: 300,
+        }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", {
+          pointerId: 1,
+          clientX: 200,
+          clientY: 300,
+        }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerdown", {
+          pointerId: 2,
+          clientX: 280,
+          clientY: 300,
+        }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", {
+          pointerId: 1,
+          clientX: 80,
+          clientY: 300,
+        }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { pointerId: 1, clientX: 80, clientY: 300 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { pointerId: 2, clientX: 280, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 0);
+    });
+
+    it("does not navigate on a vertical drag", () => {
+      const element = openThreeImageLightbox(0);
+      const img = element.querySelector(".lightbox-slide-current img");
+
+      img.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 200, clientY: 200 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 195, clientY: 350 }),
+      );
+      img.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 195, clientY: 350 }),
+      );
+      assert.equal(element.currentIndex, 0);
+    });
+
+    it("closes on backdrop click, but suppresses click right after a swipe", () => {
+      const element = openThreeImageLightbox(0);
+      const stage = element.querySelector(".lightbox-stage");
+
+      stage.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 250, clientY: 300 }),
+      );
+      stage.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 120, clientY: 300 }),
+      );
+      stage.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 120, clientY: 300 }),
+      );
+      stage.dispatchEvent(new Event("click", { bubbles: true }));
+      assert.equal(element.isOpen, true);
+      assert.equal(element.currentIndex, 1);
+
+      stage.dispatchEvent(new Event("click", { bubbles: true }));
+      assert.equal(element.isOpen, false);
+    });
+  });
+
   describe("LightboxImageGroup - rendering", () => {
     it("should preserve children", () => {
       const element = document.createElement("lightbox-image-group");
