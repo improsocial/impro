@@ -1,5 +1,7 @@
 import {
   isNil,
+  isValidDid,
+  isValidRkey,
   unique,
   minBy,
   normalizeUrl,
@@ -146,6 +148,20 @@ export function parseUri(uri) {
 
 export function buildUri({ repo, collection, rkey }) {
   return `at://${repo}/${collection}/${rkey}`;
+}
+
+export function isPostUri(uri) {
+  if (typeof uri !== "string" || !uri.startsWith("at://")) {
+    return false;
+  }
+  const parts = uri.slice("at://".length).split("/");
+  if (parts.length !== 3) {
+    return false;
+  }
+  const [repo, collection, rkey] = parts;
+  return (
+    isValidDid(repo) && collection === "app.bsky.feed.post" && isValidRkey(rkey)
+  );
 }
 
 export function isListFeed(feedURI) {
@@ -711,7 +727,7 @@ export function getPostUrisFromNotifications(notifications) {
       postUris.push(notification.record.subject.uri);
     }
   }
-  return unique(postUris);
+  return unique(postUris.filter(isPostUri));
 }
 
 export function getPostUriFromRepost(repost) {

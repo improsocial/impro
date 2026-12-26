@@ -73,6 +73,8 @@ import {
   attachJoinLinkPreviewToEmbed,
   getPostsFromPostThread,
   getPostsFromFeed,
+  getPostUrisFromNotifications,
+  isPostUri,
 } from "/js/dataHelpers.js";
 import { IN_APP_LINK_DOMAINS } from "/js/config.js";
 import { createPost, createThreadViewPost } from "../../shared/factories.js";
@@ -3233,5 +3235,70 @@ describe("areSelfLabelsAdditive", () => {
     );
     assert.equal(areSelfLabelsAdditive(existing, ["graphic-media"]), false);
     assert.equal(areSelfLabelsAdditive(undefined, ["sexual"]), true);
+  });
+});
+
+describe("isPostUri", () => {
+  it("accepts valid did:plc and did:web post URIs", () => {
+    assert.equal(isPostUri("at://did:plc:abc/app.bsky.feed.post/3n5abc"), true);
+    assert.equal(
+      isPostUri("at://did:web:example.com/app.bsky.feed.post/3n5abc"),
+      true,
+    );
+  });
+
+  it("rejects non-post collections, handles, invalid DIDs, and invalid rkeys", () => {
+    assert.equal(
+      isPostUri("at://did:plc:abc/linked.result.feed.post/3n5abc"),
+      false,
+    );
+    assert.equal(
+      isPostUri("at://did:plc:abc/app.bsky.feed.like/3n5abc"),
+      false,
+    );
+    assert.equal(
+      isPostUri("at://alice.bsky.social/app.bsky.feed.post/3n5abc"),
+      false,
+    );
+    assert.equal(isPostUri("at://notadid/app.bsky.feed.post/123"), false);
+    assert.equal(isPostUri("at://did:plc:abc/app.bsky.feed.post/"), false);
+    assert.equal(isPostUri("at://did:plc:abc/app.bsky.feed.post/."), false);
+    assert.equal(isPostUri("at://did:plc:abc/app.bsky.feed.post/.."), false);
+    assert.equal(
+      isPostUri("at://did:plc:abc/app.bsky.feed.post/bad rkey"),
+      false,
+    );
+    assert.equal(
+      isPostUri("at://did:plc:abc/app.bsky.feed.post/123/extra"),
+      false,
+    );
+    assert.equal(isPostUri("https://bsky.app/profile/alice"), false);
+    assert.equal(isPostUri(null), false);
+    assert.equal(isPostUri(undefined), false);
+  });
+});
+
+describe("getPostUrisFromNotifications", () => {
+  it("filters out invalid and non-post reply parent/root URIs while keeping valid post URIs", () => {
+    const validMentionUri = "at://did:plc:spam/app.bsky.feed.post/3n5mention";
+    const notifications = [
+      {
+        reason: "mention",
+        uri: validMentionUri,
+        record: {
+          reply: {
+            parent: {
+              uri: "at://did:plc:spam/linked.result.feed.post/3n5fake",
+            },
+            root: {
+              uri: "at://alice.bsky.social/app.bsky.feed.post/3n5handle",
+            },
+          },
+        },
+      },
+    ];
+    assert.deepEqual(getPostUrisFromNotifications(notifications), [
+      validMentionUri,
+    ]);
   });
 });

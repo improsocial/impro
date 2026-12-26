@@ -1,4 +1,4 @@
-import { parseUri } from "/js/dataHelpers.js";
+import { isPostUri, parseUri } from "/js/dataHelpers.js";
 import { RefreshTokenError } from "/js/auth.js";
 import { TokenRefreshError as OauthRefreshTokenError } from "/js/oauth.js";
 import {
@@ -676,7 +676,11 @@ export class Api {
   // Returns the posts in request order. The result may still be a subset
   // because the app view omits deleted and blocked posts
   async getPosts(postURIs) {
-    const batches = batch(postURIs, 25);
+    const validPostURIs = postURIs.filter(isPostUri);
+    if (validPostURIs.length === 0) {
+      return [];
+    }
+    const batches = batch(validPostURIs, 25);
     let posts = [];
     for (const batch of batches) {
       const res = await this.appViewRequest(`app.bsky.feed.getPosts`, {
@@ -684,7 +688,7 @@ export class Api {
       });
       posts.push(...res.data.posts);
     }
-    const orderByUri = new Map(postURIs.map((uri, index) => [uri, index]));
+    const orderByUri = new Map(validPostURIs.map((uri, index) => [uri, index]));
     posts.sort(
       (a, b) =>
         (orderByUri.get(a.uri) ?? Infinity) -

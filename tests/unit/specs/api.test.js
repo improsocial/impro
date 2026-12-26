@@ -1101,6 +1101,42 @@ describe("getPosts", () => {
       [uriA, uriB, uriC],
     );
   });
+
+  it("filters out invalid and non-post URIs before requesting getPosts", async () => {
+    const validUri = "at://did:plc:a/app.bsky.feed.post/1";
+    const session = createMockSession({
+      posts: [{ uri: validUri }],
+    });
+    const api = new Api(session);
+
+    const result = await api.getPosts([
+      validUri,
+      "at://did:plc:spam/linked.result.feed.post/2",
+      "at://alice.bsky.social/app.bsky.feed.post/3",
+      "at://did:plc:b/app.bsky.feed.post/bad rkey",
+    ]);
+
+    const { url } = session.getLastFetchOptions();
+    const decodedUrl = decodeURIComponent(url);
+    assert(decodedUrl.includes(validUri));
+    assert(!decodedUrl.includes("linked.result.feed.post"));
+    assert(!decodedUrl.includes("alice.bsky.social"));
+    assert(!decodedUrl.includes("bad rkey"));
+    assert.deepEqual(result, [{ uri: validUri }]);
+  });
+
+  it("returns empty array without fetching when all URIs are invalid", async () => {
+    const session = createMockSession({ posts: [] });
+    const api = new Api(session);
+
+    const result = await api.getPosts([
+      "at://did:plc:spam/linked.result.feed.post/2",
+      "at://notadid/app.bsky.feed.post/3",
+    ]);
+
+    assert.deepEqual(result, []);
+    assert.equal(session.getLastFetchOptions(), null);
+  });
 });
 
 describe("getPost", () => {
