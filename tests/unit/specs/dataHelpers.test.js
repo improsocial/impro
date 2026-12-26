@@ -73,6 +73,7 @@ import {
   attachJoinLinkPreviewToEmbed,
   getPostsFromPostThread,
   getPostsFromFeed,
+  isPostUri,
 } from "/js/dataHelpers.js";
 import { IN_APP_LINK_DOMAINS } from "/js/config.js";
 import { createPost, createThreadViewPost } from "../../shared/factories.js";
@@ -3233,5 +3234,53 @@ describe("areSelfLabelsAdditive", () => {
     );
     assert.equal(areSelfLabelsAdditive(existing, ["graphic-media"]), false);
     assert.equal(areSelfLabelsAdditive(undefined, ["sexual"]), true);
+  });
+});
+
+describe("isPostUri", () => {
+  it("accepts an app.bsky.feed.post URI with a DID authority and valid rkey", () => {
+    assert.equal(
+      isPostUri("at://did:plc:abc123/app.bsky.feed.post/3m47r3v7spm2b"),
+      true,
+    );
+    assert.equal(
+      isPostUri("at://did:web:example.com/app.bsky.feed.post/self"),
+      true,
+    );
+  });
+
+  it("rejects other collections, malformed URIs and non-DID authorities", () => {
+    // Handle-authority URIs also 500 on the AppView: only a DID is accepted.
+    assert.equal(
+      isPostUri("at://bsky.app/app.bsky.feed.post/3m47r3v7spm2b"),
+      false,
+    );
+    // An invalid rkey (characters the record-key grammar forbids).
+    assert.equal(
+      isPostUri("at://did:plc:abc123/app.bsky.feed.post/not a rkey"),
+      false,
+    );
+    assert.equal(
+      isPostUri("at://did:plc:abc123/app.bsky.feed.post/" + "a".repeat(513)),
+      false,
+    );
+    // Other collections, wrong part count and trailing query/fragment.
+    assert.equal(
+      isPostUri("at://did:plc:abc123/app.bsky.actor.profile/self"),
+      false,
+    );
+    assert.equal(
+      isPostUri("at://did:plc:abc123/core.shadow.feed.post/3m47r3v7spm2b"),
+      false,
+    );
+    assert.equal(isPostUri("at://did:plc:abc123/app.bsky.feed.post"), false);
+    assert.equal(
+      isPostUri("at://did:plc:abc123/app.bsky.feed.post/3m47r3v7spm2b?x=1"),
+      false,
+    );
+    assert.equal(isPostUri("at://"), false);
+    assert.equal(isPostUri(""), false);
+    assert.equal(isPostUri(null), false);
+    assert.equal(isPostUri(42), false);
   });
 });

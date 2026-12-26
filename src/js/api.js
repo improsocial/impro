@@ -1,4 +1,4 @@
-import { parseUri } from "/js/dataHelpers.js";
+import { isPostUri, parseUri } from "/js/dataHelpers.js";
 import { RefreshTokenError } from "/js/auth.js";
 import { TokenRefreshError as OauthRefreshTokenError } from "/js/oauth.js";
 import {
@@ -73,6 +73,18 @@ export function isRetryableError(error) {
   if (error instanceof ApiError) return error.status >= 500;
   // fetch rejects with a TypeError on network failure
   return error instanceof TypeError;
+}
+
+function isBatchSalvageableError(error) {
+  return (
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 600 &&
+    error.status !== 401 &&
+    error.status !== 403 &&
+    error.data?.error !== "ScopeMissingError" &&
+    error.data?.error !== "AuthenticationRequired"
+  );
 }
 
 class PublicSession {
@@ -674,17 +686,17 @@ export class Api {
   }
 
   // Returns the posts in request order. The result may still be a subset
-  // because the app view omits deleted and blocked posts
+  // because the app view omits deleted and blocked posts, or omits individual
+  // URIs that failed on the app view.
   async getPosts(postURIs) {
-    const batches = batch(postURIs, 25);
-    let posts = [];
-    for (const batch of batches) {
-      const res = await this.appViewRequest(`app.bsky.feed.getPosts`, {
-        query: { uris: batch },
-      });
-      posts.push(...res.data.posts);
-    }
-    const orderByUri = new Map(postURIs.map((uri, index) => [uri, index]));
+    const validUris = (postURIs ?? []).filter(isPostUri);
+    if (validUris.length === 0) return [];
+    const batches = batch(validUris, 25);
+    const results = await Promise.all(
+      batches.map((uris) => this._getPostsWithFallback(uris)),
+    );
+    const posts = results.flat();
+    const orderByUri = new Map(validUris.map((uri, index) => [uri, index]));
     posts.sort(
       (a, b) =>
         (orderByUri.get(a.uri) ?? Infinity) -
@@ -693,7 +705,46 @@ export class Api {
     return posts;
   }
 
+  async _getPostsWithFallback(uris) {
+    try {
+      return await this._fetchPostsBatch(uris);
+    } catch (error) {
+      // A multi-URI batch can 5xx because of a single bad URI (AppView fails
+      // the whole batch). Retry the URIs in this batch individually to drop
+      // only the failing ones. If every request in the batch fails, the
+      // problem is upstream (e.g. an AppView outage), so throw the original
+      // error. Single-URI requests, network errors and auth errors throw.
+      if (uris.length === 1 || !isBatchSalvageableError(error)) {
+        throw error;
+      }
+      const results = await Promise.all(
+        uris.map(async (uri) => {
+          try {
+            return { ok: true, posts: await this._fetchPostsBatch([uri]) };
+          } catch (singleError) {
+            if (!isBatchSalvageableError(singleError)) throw singleError;
+            return { ok: false, posts: [] };
+          }
+        }),
+      );
+      if (!results.some((result) => result.ok)) {
+        throw error;
+      }
+      return results.flatMap((result) => result.posts);
+    }
+  }
+
+  async _fetchPostsBatch(uris) {
+    const res = await this.appViewRequest(`app.bsky.feed.getPosts`, {
+      query: { uris },
+    });
+    return res.data.posts;
+  }
+
   async getPost(postUri) {
+    if (!isPostUri(postUri)) {
+      throw new Error(`Post not found: ${postUri}`);
+    }
     const posts = await this.getPosts([postUri]);
     if (posts.length === 0) {
       throw new Error(`Post not found: ${postUri}`);

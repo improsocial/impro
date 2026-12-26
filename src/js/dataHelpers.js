@@ -4,6 +4,8 @@ import {
   minBy,
   normalizeUrl,
   truncateGraphemes,
+  isValidDid,
+  isValidRkey,
 } from "/js/utils.js";
 import {
   CDN_URL,
@@ -676,13 +678,28 @@ export function getPostLabels(post) {
   return [...authorLabels, ...postLabels];
 }
 
+export function isPostUri(uri) {
+  if (typeof uri !== "string" || !uri.startsWith("at://")) return false;
+  const parts = uri.slice("at://".length).split("/");
+  if (parts.length !== 3) return false;
+  const [repo, collection, rkey] = parts;
+  return (
+    collection === "app.bsky.feed.post" && isValidDid(repo) && isValidRkey(rkey)
+  );
+}
+
 export function getPostUrisFromNotifications(notifications) {
   const postUris = [];
+  const pushPostUri = (uri) => {
+    if (isPostUri(uri)) {
+      postUris.push(uri);
+    }
+  };
 
   for (const notification of notifications) {
     // For likes and reposts, fetch the post
     if (notification.reason === "like" || notification.reason === "repost") {
-      postUris.push(notification.reasonSubject);
+      pushPostUri(notification.reasonSubject);
     }
     // For replies, mentions and quotes, fetch the post and the parent post(s)
     else if (
@@ -690,25 +707,19 @@ export function getPostUrisFromNotifications(notifications) {
       notification.reason === "mention" ||
       notification.reason === "quote"
     ) {
-      postUris.push(notification.uri);
-      if (notification.reasonSubject) {
-        postUris.push(notification.reasonSubject);
-      }
-      if (notification.record?.reply?.parent?.uri) {
-        postUris.push(notification.record.reply.parent.uri);
-      }
-      if (notification.record?.reply?.root?.uri) {
-        postUris.push(notification.record.reply.root.uri);
-      }
+      pushPostUri(notification.uri);
+      pushPostUri(notification.reasonSubject);
+      pushPostUri(notification.record?.reply?.parent?.uri);
+      pushPostUri(notification.record?.reply?.root?.uri);
     } else if (notification.reason === "subscribed-post") {
-      postUris.push(notification.uri);
+      pushPostUri(notification.uri);
     } else if (
       notification.reason === "like-via-repost" ||
       notification.reason === "repost-via-repost"
     ) {
       // Note, this is a post uri, not a repost uri.
       // That way, if we delete the repost, the post will still be available to display / navigate to.
-      postUris.push(notification.record.subject.uri);
+      pushPostUri(notification.record?.subject?.uri);
     }
   }
   return unique(postUris);
