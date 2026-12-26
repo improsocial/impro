@@ -141,6 +141,27 @@ describe("getPosts non-post URI handling and batch failure recovery", () => {
     assert.deepEqual(batches, [[POST_URI]]);
   });
 
+  it("skips handle-authority and malformed URIs without a fallback fanout", async () => {
+    const { api, batches } = createAppViewLikeApi();
+    const handleAuthorityUri = "at://bsky.app/app.bsky.feed.post/3m47r3v7spm2b";
+    const badDidUri = "at://not-a-did/app.bsky.feed.post/1";
+    const badRkeyUri = "at://did:plc:spam/app.bsky.feed.post/has space";
+
+    const result = await api.getPosts([
+      POST_URI,
+      handleAuthorityUri,
+      badDidUri,
+      badRkeyUri,
+    ]);
+
+    assert.deepEqual(
+      result.map((post) => post.uri),
+      [POST_URI],
+    );
+    // Filtered upfront, so no per-URI fallback was spent on them.
+    assert.deepEqual(batches, [[POST_URI]]);
+  });
+
   it("keeps posts from good batches and recovers the rest when one batch has a failing post URI", async () => {
     const goodBatchA = Array.from(
       { length: 25 },

@@ -4,6 +4,8 @@ import {
   minBy,
   normalizeUrl,
   truncateGraphemes,
+  isValidDid,
+  isValidRkey,
 } from "/js/utils.js";
 import {
   CDN_URL,
@@ -678,15 +680,11 @@ export function getPostLabels(post) {
 
 export function isPostUri(uri) {
   if (typeof uri !== "string" || !uri.startsWith("at://")) return false;
-  const parts = uri.slice(5).split("/");
+  const parts = uri.slice("at://".length).split("/");
   if (parts.length !== 3) return false;
   const [repo, collection, rkey] = parts;
   return (
-    !!repo &&
-    collection === "app.bsky.feed.post" &&
-    !!rkey &&
-    !uri.includes("?") &&
-    !uri.includes("#")
+    collection === "app.bsky.feed.post" && isValidDid(repo) && isValidRkey(rkey)
   );
 }
 
