@@ -1101,6 +1101,37 @@ describe("getPosts", () => {
       [uriA, uriB, uriC],
     );
   });
+
+  it("does not send non-post URIs to the appview", async () => {
+    const postUri = "at://did:plc:a/app.bsky.feed.post/1";
+    const session = createMockSession({ posts: [{ uri: postUri }] });
+    const api = new Api(session);
+
+    const result = await api.getPosts([
+      postUri,
+      "at://did:plc:a/core.shadow.feed.post/1",
+      "at://did:plc:a/app.bsky.actor.profile/self",
+    ]);
+
+    const { url } = session.getLastFetchOptions();
+    assert.deepEqual(new URL(url).searchParams.getAll("uris"), [postUri]);
+    assert.deepEqual(
+      result.map((post) => post.uri),
+      [postUri],
+    );
+  });
+
+  it("makes no request when no post URIs remain", async () => {
+    const session = createMockSession({ posts: [] });
+    const api = new Api(session);
+
+    const result = await api.getPosts([
+      "at://did:plc:a/core.shadow.feed.post/1",
+    ]);
+
+    assert.deepEqual(result, []);
+    assert.equal(session.getLastFetchOptions(), null);
+  });
 });
 
 describe("getPost", () => {

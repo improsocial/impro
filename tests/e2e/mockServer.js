@@ -1500,6 +1500,16 @@ export class MockServer {
       }
       const url = new URL(route.request().url());
       const uris = url.searchParams.getAll("uris");
+      if (uris.some((uri) => !uri.includes("/app.bsky.feed.post/"))) {
+        return route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: "InternalServerError",
+            message: "Internal Server Error",
+          }),
+        });
+      }
       const delayMs = Math.max(
         0,
         ...uris.map((uri) => this.postDelays.get(uri) ?? 0),
