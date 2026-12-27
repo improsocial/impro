@@ -719,7 +719,7 @@ export function getPostUrisFromNotifications(notifications) {
     ) {
       // Note, this is a post uri, not a repost uri.
       // That way, if we delete the repost, the post will still be available to display / navigate to.
-      pushPostUri(notification.record?.subject?.uri);
+      pushPostUri(notification.record.subject.uri);
     }
   }
   return unique(postUris);

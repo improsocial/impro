@@ -74,6 +74,7 @@ import {
   getPostsFromPostThread,
   getPostsFromFeed,
   isPostUri,
+  getPostUrisFromNotifications,
 } from "/js/dataHelpers.js";
 import { IN_APP_LINK_DOMAINS } from "/js/config.js";
 import { createPost, createThreadViewPost } from "../../shared/factories.js";
@@ -3250,12 +3251,10 @@ describe("isPostUri", () => {
   });
 
   it("rejects other collections, malformed URIs and non-DID authorities", () => {
-    // Handle-authority URIs also 500 on the AppView: only a DID is accepted.
     assert.equal(
       isPostUri("at://bsky.app/app.bsky.feed.post/3m47r3v7spm2b"),
       false,
     );
-    // An invalid rkey (characters the record-key grammar forbids).
     assert.equal(
       isPostUri("at://did:plc:abc123/app.bsky.feed.post/not a rkey"),
       false,
@@ -3264,7 +3263,6 @@ describe("isPostUri", () => {
       isPostUri("at://did:plc:abc123/app.bsky.feed.post/" + "a".repeat(513)),
       false,
     );
-    // Other collections, wrong part count and trailing query/fragment.
     assert.equal(
       isPostUri("at://did:plc:abc123/app.bsky.actor.profile/self"),
       false,
@@ -3282,5 +3280,50 @@ describe("isPostUri", () => {
     assert.equal(isPostUri(""), false);
     assert.equal(isPostUri(null), false);
     assert.equal(isPostUri(42), false);
+  });
+});
+
+describe("getPostUrisFromNotifications", () => {
+  const postUri = "at://did:plc:spam/app.bsky.feed.post/3n5jur4xqjp2s";
+  const fakeParentUri = "at://did:plc:spam/core.shadow.feed.post/3n5jur4xqjp2s";
+
+  it("only returns app.bsky.feed.post URIs for reply, mention and quote notifications", () => {
+    const notifications = [
+      {
+        reason: "mention",
+        uri: postUri,
+        reasonSubject: fakeParentUri,
+        record: {
+          reply: {
+            parent: { uri: fakeParentUri, cid: "bafyfake" },
+            root: { uri: fakeParentUri, cid: "bafyfake" },
+          },
+        },
+      },
+      {
+        reason: "reply",
+        uri: "at://did:plc:other/app.bsky.feed.post/reply1",
+        reasonSubject: "at://did:plc:other/app.bsky.feed.post/parent1",
+        record: {
+          reply: {
+            parent: { uri: "at://did:plc:other/app.bsky.feed.post/parent1" },
+            root: { uri: "at://did:plc:spam/app.bsky.actor.profile/self" },
+          },
+        },
+      },
+      {
+        reason: "quote",
+        uri: "at://did:plc:other/app.bsky.feed.post/quote1",
+        reasonSubject: "at://did:plc:other/community.blacksky.feed.post/c1",
+        record: {},
+      },
+    ];
+
+    assert.deepEqual(getPostUrisFromNotifications(notifications), [
+      postUri,
+      "at://did:plc:other/app.bsky.feed.post/reply1",
+      "at://did:plc:other/app.bsky.feed.post/parent1",
+      "at://did:plc:other/app.bsky.feed.post/quote1",
+    ]);
   });
 });

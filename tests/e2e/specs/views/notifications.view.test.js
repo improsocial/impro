@@ -749,7 +749,6 @@ test.describe("Notifications view", () => {
   }) => {
     const mentionPostUri = "at://did:plc:bob1/app.bsky.feed.post/mention1";
     const fakeRootUri = "at://did:plc:bob1/core.shadow.feed.post/mention1";
-    const requestedUris = [];
 
     const mentionPost = createPost({
       uri: mentionPostUri,
@@ -776,29 +775,6 @@ test.describe("Notifications view", () => {
     ]);
     await mockServer.setup(page);
 
-    // Simulate the AppView's 500 on non-app.bsky.feed.post URIs
-    await page.route("**/xrpc/app.bsky.feed.getPosts*", async (route) => {
-      const uris = new URL(route.request().url()).searchParams.getAll("uris");
-      requestedUris.push(...uris);
-      const bad = uris.find((uri) => !uri.includes("/app.bsky.feed.post/"));
-      if (bad) {
-        return route.fulfill({
-          status: 500,
-          contentType: "application/json",
-          body: JSON.stringify({
-            error: "InternalServerError",
-            message: "Internal Server Error",
-          }),
-        });
-      }
-      const posts = mockServer.posts.filter((p) => uris.includes(p.uri));
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ posts }),
-      });
-    });
-
     await login(page);
     await page.goto("/notifications");
 
@@ -806,8 +782,6 @@ test.describe("Notifications view", () => {
     await expect(view).toContainText("Spam mention with poisoned reply", {
       timeout: 10000,
     });
-    expect(requestedUris).toContain(mentionPostUri);
-    expect(requestedUris).not.toContain(fakeRootUri);
   });
 
   test("should fall back to the handle in a subscribed post notification when the author has no display name", async ({
