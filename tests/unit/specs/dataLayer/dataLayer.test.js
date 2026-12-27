@@ -4,6 +4,7 @@ import { DataLayer } from "/js/dataLayer/dataLayer.js";
 import { DraftMediaStore } from "/js/drafts.js";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
 import { LabelerDefsProvider } from "/js/dataLayer/labelerDefsProvider.js";
+import { createCachedState } from "/js/dataLayer/cachedState.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { Constellation } from "/js/constellation.js";
 import { trackDisposable } from "../../testHelpers.js";
@@ -20,16 +21,17 @@ function createMockApi(options = {}) {
   };
 }
 
-function createDataLayer(api) {
-  const preferencesProvider = new PreferencesProvider(api);
+function createDataLayer(api, cachedState = createCachedState(null)) {
+  const preferencesProvider = new PreferencesProvider(api, cachedState);
   const dataLayer = new DataLayer(
     api,
     preferencesProvider,
-    new LabelerDefsProvider(api, preferencesProvider),
+    new LabelerDefsProvider(api, preferencesProvider, cachedState),
     { resolveHandle: async () => null },
     new DraftMediaStore("test-media"),
     new HiddenFeedItemsStore(),
     new Constellation(),
+    cachedState,
   );
   trackDisposable(dataLayer.derived.liveStatusScheduler);
   return dataLayer;
@@ -62,6 +64,56 @@ describe("constructor", () => {
     const dataLayer = createDataLayer(mockApi);
 
     assert.deepEqual(dataLayer.subscribers, []);
+  });
+});
+
+describe("cached state", () => {
+  const session = { did: "did:plc:testuser" };
+  const storageKey = `cached-state:v1:${session.did}`;
+  const currentUser = { did: session.did, handle: "test.user" };
+  const pinnedItems = [
+    { type: "timeline", data: { uri: "following", displayName: "Following" } },
+  ];
+
+  function flushEffects() {
+    return new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  }
+
+  function cleanup() {
+    localStorage.removeItem(storageKey);
+  }
+
+  beforeEach(cleanup);
+  afterEach(cleanup);
+
+  it("should restore the current user and pinned items set in a previous session", async () => {
+    const previousDataLayer = createDataLayer(
+      createMockApi({ isAuthenticated: true }),
+      createCachedState(session),
+    );
+    previousDataLayer.dataStore.setCurrentUser(currentUser);
+    previousDataLayer.dataStore.setPinnedItems(pinnedItems);
+    await flushEffects();
+
+    const dataLayer = createDataLayer(
+      createMockApi({ isAuthenticated: true }),
+      createCachedState(session),
+    );
+
+    assert.deepEqual(dataLayer.derived.$currentUser.get(), currentUser);
+    assert.deepEqual(dataLayer.dataStore.$pinnedItems.get(), pinnedItems);
+  });
+
+  it("should start empty without stored state", () => {
+    const dataLayer = createDataLayer(
+      createMockApi({ isAuthenticated: true }),
+      createCachedState(session),
+    );
+
+    assert.deepEqual(dataLayer.dataStore.$currentUser.get(), null);
+    assert.deepEqual(dataLayer.dataStore.$pinnedItems.get(), null);
   });
 });
 

@@ -1,24 +1,12 @@
-import { Signal } from "/js/signals.js";
 import { showToast } from "/js/toasts.js";
-import { readBootCache, writeBootCachePatch } from "/js/bootCache.js";
 
 export class LabelerDefsProvider {
-  constructor(api, preferencesProvider, { bootCacheDid = null } = {}) {
+  constructor(api, preferencesProvider, cachedState) {
     this.api = api;
     this.preferencesProvider = preferencesProvider;
-    this.bootCacheDid = bootCacheDid;
-    this.hydratedFromCache = false;
-    this._labelerDefs = null;
+    this.$labelerDefs = cachedState.$labelerDefs;
+    this._labelerDefs = this.$labelerDefs.get();
     this._pendingFetch = null;
-    this.$labelerDefs = new Signal.State(null);
-
-    if (bootCacheDid && api.isAuthenticated) {
-      const cached = readBootCache(bootCacheDid)?.labelerDefs;
-      if (Array.isArray(cached)) {
-        this._setLabelerDefs(cached, { persistCache: false });
-        this.hydratedFromCache = true;
-      }
-    }
   }
 
   async requireLabelerDefs() {
@@ -39,7 +27,9 @@ export class LabelerDefsProvider {
       this._setLabelerDefs([]);
       return;
     }
-    const preferences = await this.preferencesProvider.requirePreferences();
+    const preferences = await this.preferencesProvider.requirePreferences({
+      awaitRevalidation: true,
+    });
     // A labeler service outage shouldn't prevent the app from starting: without
     // definitions, labels from those labelers simply don't render.
     let labelerDefs = [];
@@ -68,14 +58,8 @@ export class LabelerDefsProvider {
     this._setLabelerDefs(labelerDefs.filter((def) => def.creator.did !== did));
   }
 
-  _setLabelerDefs(labelerDefs, { persistCache = true } = {}) {
+  _setLabelerDefs(labelerDefs) {
     this._labelerDefs = labelerDefs;
     this.$labelerDefs.set(labelerDefs);
-    if (persistCache) {
-      this.hydratedFromCache = false;
-      if (this.bootCacheDid) {
-        writeBootCachePatch(this.bootCacheDid, { labelerDefs });
-      }
-    }
   }
 }

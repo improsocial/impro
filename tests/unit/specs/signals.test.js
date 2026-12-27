@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import {
   Signal,
@@ -650,6 +650,66 @@ describe("PersistedReactiveStore", () => {
     assert.deepEqual(store.$doubled.get(), 4);
     assert.deepEqual(JSON.parse(localStorage.getItem(storageKey)), {
       count: 2,
+    });
+  });
+
+  describe("maxAgeMs", () => {
+    const maxAgeMs = 1000;
+
+    beforeEach(() => {
+      mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    });
+
+    afterEach(() => {
+      mock.timers.reset();
+    });
+
+    async function persistThenWait(ageMs) {
+      const store = new PersistedReactiveStore(storageKey, { maxAgeMs });
+      store.$selected = new Signal.State(null);
+      store.$selected.set("following");
+      await flushEffects();
+      mock.timers.setTime(Date.now() + ageMs);
+    }
+
+    function restore(options) {
+      const store = new PersistedReactiveStore(storageKey, options);
+      store.$selected = new Signal.State(null);
+      return store.$selected.get();
+    }
+
+    it("restores values saved within the max age", async () => {
+      await persistThenWait(maxAgeMs);
+      assert.deepEqual(restore({ maxAgeMs }), "following");
+    });
+
+    it("drops values saved longer ago than the max age", async () => {
+      await persistThenWait(maxAgeMs + 1);
+      assert.deepEqual(restore({ maxAgeMs }), null);
+      assert.deepEqual(localStorage.getItem(storageKey), null);
+    });
+
+    it("drops values that were saved without a max age", () => {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ selected: "following" }),
+      );
+      assert.deepEqual(restore({ maxAgeMs }), null);
+    });
+
+    it("keeps old values in a store without a max age", async () => {
+      await persistThenWait(maxAgeMs + 1);
+      assert.deepEqual(restore(), "following");
+    });
+
+    it("removes the stored entry once every signal is back to its default", async () => {
+      const store = new PersistedReactiveStore(storageKey, { maxAgeMs });
+      store.$selected = new Signal.State(null);
+      store.$selected.set("following");
+      await flushEffects();
+      store.$selected.set(null);
+      await flushEffects();
+      assert.deepEqual(localStorage.getItem(storageKey), null);
     });
   });
 

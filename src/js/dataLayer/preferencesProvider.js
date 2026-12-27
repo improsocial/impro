@@ -1,32 +1,28 @@
 import { Preferences } from "/js/preferences.js";
 import { Signal } from "/js/signals.js";
 import { wait } from "/js/utils.js";
-import { readBootCache, writeBootCachePatch } from "/js/bootCache.js";
 
 const RETRY_DELAY_MS = 1000;
 
 export class PreferencesProvider {
-  constructor(api, { bootCacheDid = null } = {}) {
+  constructor(api, cachedState) {
     this.api = api;
-    this.bootCacheDid = bootCacheDid;
-    this.hydratedFromCache = false;
-    this._preferences = null;
+    this.cachedState = cachedState;
+    const cachedPreferences = cachedState.$preferences.get();
+    this._preferences = cachedPreferences
+      ? new Preferences(cachedPreferences)
+      : null;
     this._pendingFetch = null;
     this._writeQueue = Promise.resolve();
-    this.$preferences = new Signal.State(null);
-
-    if (bootCacheDid && api.isAuthenticated) {
-      const cached = readBootCache(bootCacheDid)?.preferences;
-      if (Array.isArray(cached)) {
-        this._setPreferences(new Preferences(cached), { persistCache: false });
-        this.hydratedFromCache = true;
-      }
-    }
+    this.$preferences = new Signal.State(this._preferences);
   }
 
-  async requirePreferences() {
-    if (this._preferences) return this._preferences;
-    return this.revalidatePreferences();
+  async requirePreferences({ awaitRevalidation = false } = {}) {
+    if (!this._preferences) return this.revalidatePreferences();
+    if (awaitRevalidation && this._pendingFetch) {
+      await this._pendingFetch.catch(() => {});
+    }
+    return this._preferences;
   }
 
   async revalidatePreferences() {
@@ -76,16 +72,9 @@ export class PreferencesProvider {
     return next;
   }
 
-  _setPreferences(preferences, { persistCache = true } = {}) {
+  _setPreferences(preferences) {
     this._preferences = preferences;
     this.$preferences.set(preferences);
-    if (persistCache) {
-      this.hydratedFromCache = false;
-      if (this.bootCacheDid && preferences?.persist) {
-        writeBootCachePatch(this.bootCacheDid, {
-          preferences: preferences.obj,
-        });
-      }
-    }
+    this.cachedState.$preferences.set(preferences.obj);
   }
 }

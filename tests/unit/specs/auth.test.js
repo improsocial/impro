@@ -701,6 +701,23 @@ describe("Auth account management", () => {
     assert.deepEqual(provider.switchToAccount.mock.callCount(), 0);
   });
 
+  it("removeAccount reports the removed account", async () => {
+    const onAccountSignedOut = mock.fn();
+    const provider = makeMultiAccountProvider({
+      accounts: [
+        { did: "did:plc:alice", handle: "alice.test" },
+        { did: "did:plc:bob", handle: "bob.test" },
+      ],
+      currentDid: "did:plc:alice",
+    });
+    const manager = new Auth(provider, { onAccountSignedOut });
+    await manager.removeAccount("did:plc:bob");
+    assert.deepEqual(
+      onAccountSignedOut.mock.calls.map((call) => call.arguments),
+      [["did:plc:bob"]],
+    );
+  });
+
   it("removeAccount switches to another account first when removing the current one", async () => {
     const capturedHrefs = mockWindowLocation("");
     const provider = makeMultiAccountProvider({
@@ -795,6 +812,48 @@ describe("Auth.logout", () => {
     await manager.logout();
     assert.deepEqual(provider.logout.mock.callCount(), 1);
     assert.deepEqual(provider.logout.mock.calls[0].arguments[0], null);
+  });
+});
+
+describe("Auth onAccountSignedOut", () => {
+  it("logout reports the account it was given", async () => {
+    const onAccountSignedOut = mock.fn();
+    const manager = new Auth(makeMockProvider(), { onAccountSignedOut });
+    await manager.logout("did:plc:alice");
+    assert.deepEqual(
+      onAccountSignedOut.mock.calls.map((call) => call.arguments),
+      [["did:plc:alice"]],
+    );
+  });
+
+  it("logout reports the current account when called without a did", async () => {
+    const onAccountSignedOut = mock.fn();
+    const provider = makeMockProvider();
+    provider.getSession = mock.fn(async () => ({ did: "did:plc:alice" }));
+    const manager = new Auth(provider, { onAccountSignedOut });
+    await manager.logout();
+    assert.deepEqual(
+      onAccountSignedOut.mock.calls.map((call) => call.arguments),
+      [["did:plc:alice"]],
+    );
+    assert.deepEqual(provider.logout.mock.calls[0].arguments[0], null);
+  });
+
+  it("logout reports nothing when there is no session to sign out", async () => {
+    const onAccountSignedOut = mock.fn();
+    const manager = new Auth(makeMockProvider(), { onAccountSignedOut });
+    await manager.logout();
+    assert.deepEqual(onAccountSignedOut.mock.callCount(), 0);
+  });
+
+  it("logout reports the account even when the provider fails", async () => {
+    const onAccountSignedOut = mock.fn();
+    const provider = makeMockProvider({
+      logoutFn: () => Promise.reject(new Error("revoke failed")),
+    });
+    const manager = new Auth(provider, { onAccountSignedOut });
+    await assert.rejects(manager.logout("did:plc:alice"), /revoke failed/);
+    assert.deepEqual(onAccountSignedOut.mock.callCount(), 1);
   });
 });
 
@@ -973,6 +1032,7 @@ describe("Auth.ensureCurrentScopes", () => {
     );
     const manager = new Auth(provider);
     manager.ensureCurrentScopes();
+    await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
     assert.deepEqual(provider.logout.mock.callCount(), 1);

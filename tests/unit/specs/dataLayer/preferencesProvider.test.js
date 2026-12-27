@@ -2,6 +2,7 @@ import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { Preferences } from "/js/preferences.js";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
+import { createCachedState } from "/js/dataLayer/cachedState.js";
 import { makeTestPreferencesProvider } from "../../testHelpers.js";
 
 describe("PreferencesProvider", () => {
@@ -23,7 +24,7 @@ describe("PreferencesProvider", () => {
         return [];
       },
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     const preferences = await provider.requirePreferences();
 
@@ -40,7 +41,7 @@ describe("PreferencesProvider", () => {
         return [];
       },
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     await provider.requirePreferences();
     await provider.requirePreferences();
@@ -57,7 +58,7 @@ describe("PreferencesProvider", () => {
         return [];
       },
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     const [first, second] = await Promise.all([
       provider.requirePreferences(),
@@ -78,7 +79,7 @@ describe("PreferencesProvider", () => {
         return [];
       },
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     const preferences = await provider.requirePreferences();
 
@@ -95,7 +96,7 @@ describe("PreferencesProvider", () => {
         throw new Error("500");
       },
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     await assert.rejects(() => provider.requirePreferences());
 
@@ -111,7 +112,7 @@ describe("PreferencesProvider", () => {
         throw new Error("500");
       },
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     await assert.rejects(() => provider.requirePreferences(), /500/);
     await assert.rejects(() => provider.requirePreferences(), /500/);
@@ -128,7 +129,7 @@ describe("PreferencesProvider", () => {
         return [];
       },
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     await assert.rejects(() => provider.requirePreferences());
 
@@ -140,7 +141,7 @@ describe("PreferencesProvider", () => {
 
   it("should create logged out preferences when not authenticated", async () => {
     const mockApi = { isAuthenticated: false };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     await provider.fetchPreferences();
 
@@ -156,7 +157,7 @@ describe("PreferencesProvider", () => {
       isAuthenticated: true,
       getPreferences: async () => mockPreferencesObj,
     };
-    const provider = new PreferencesProvider(mockApi);
+    const provider = new PreferencesProvider(mockApi, createCachedState(null));
 
     await provider.fetchPreferences();
 
@@ -245,6 +246,105 @@ describe("PreferencesProvider", () => {
       assert.equal(await provider.requirePreferences(), result);
       assert.equal(server.getCalls, 0);
       assert.equal(server.putCalls, 0);
+    });
+  });
+
+  describe("cached preferences", () => {
+    const cachedObj = [{ $type: "#cached" }];
+    const freshObj = [{ $type: "#fresh" }];
+
+    function makeCachedProvider() {
+      const cachedState = createCachedState(null);
+      cachedState.$preferences.set(cachedObj);
+      const api = {
+        isAuthenticated: true,
+        getCalls: 0,
+        getPreferences: async () => {
+          api.getCalls++;
+          return freshObj;
+        },
+      };
+      const provider = new PreferencesProvider(api, cachedState);
+      return { provider, cachedState, api };
+    }
+
+    it("starts from the cached preferences without fetching", async () => {
+      const { provider, api } = makeCachedProvider();
+
+      assert.deepEqual(provider.$preferences.get().obj, cachedObj);
+      assert.deepEqual((await provider.requirePreferences()).obj, cachedObj);
+      assert.equal(api.getCalls, 0);
+    });
+
+    it("replaces them with fetched preferences on revalidate", async () => {
+      const { provider, cachedState, api } = makeCachedProvider();
+
+      const preferences = await provider.revalidatePreferences();
+
+      assert.equal(api.getCalls, 1);
+      assert.deepEqual(preferences.obj, freshObj);
+      assert.deepEqual(provider.$preferences.get().obj, freshObj);
+      assert.deepEqual(cachedState.$preferences.get(), freshObj);
+    });
+
+    it("shares one fetch between concurrent revalidations", async () => {
+      const { provider, api } = makeCachedProvider();
+
+      await Promise.all([
+        provider.revalidatePreferences(),
+        provider.revalidatePreferences(),
+      ]);
+
+      assert.equal(api.getCalls, 1);
+    });
+
+    it("answers from the cache while a revalidation is in flight", async () => {
+      const { provider } = makeCachedProvider();
+
+      const revalidation = provider.revalidatePreferences();
+      const preferences = await provider.requirePreferences();
+
+      assert.deepEqual(preferences.obj, cachedObj);
+      assert.deepEqual((await revalidation).obj, freshObj);
+    });
+
+    it("waits for a revalidation in flight when asked to", async () => {
+      const { provider } = makeCachedProvider();
+
+      const revalidation = provider.revalidatePreferences();
+      const preferences = await provider.requirePreferences({
+        awaitRevalidation: true,
+      });
+      await revalidation;
+
+      assert.deepEqual(preferences.obj, freshObj);
+    });
+
+    it("falls back to the cached preferences when the revalidation in flight fails", async () => {
+      const { provider, api } = makeCachedProvider();
+      api.getPreferences = async () => {
+        throw new Error("500");
+      };
+
+      const revalidation = provider.revalidatePreferences();
+      const preferences = await provider.requirePreferences({
+        awaitRevalidation: true,
+      });
+
+      assert.deepEqual(preferences.obj, cachedObj);
+      await assert.rejects(revalidation);
+    });
+
+    it("caches written preferences", async () => {
+      const cachedState = createCachedState(null);
+      const { provider } = await makeTestPreferencesProvider({ cachedState });
+
+      const result = await provider.updatePreferences(
+        (preferences) =>
+          new Preferences([...preferences.obj, { $type: "#written" }]),
+      );
+
+      assert.deepEqual(cachedState.$preferences.get(), result.obj);
     });
   });
 });
