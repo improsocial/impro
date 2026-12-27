@@ -77,4 +77,43 @@ test.describe("App boot states", () => {
 
     await expect(newTab).toBeVisible({ timeout: 10000 });
   });
+
+  test("should remove cached state left by other versions and signed-out accounts", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/");
+    await expect(page.locator('[data-testid="tab-following"]')).toBeVisible({
+      timeout: 10000,
+    });
+
+    const staleKeys = [
+      "cached-state:v0:did:plc:someone",
+      "cached-state:v1:did:plc:signedout",
+    ];
+    await page.evaluate((keys) => {
+      for (const key of keys) {
+        localStorage.setItem(key, JSON.stringify({ preferences: [] }));
+      }
+    }, staleKeys);
+    await page.reload();
+
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (keys) => keys.filter((key) => localStorage.getItem(key) !== null),
+          staleKeys,
+        ),
+      )
+      .toEqual([]);
+    const keptKeys = await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) =>
+        key.startsWith("cached-state:"),
+      ),
+    );
+    expect(keptKeys).toHaveLength(1);
+  });
 });

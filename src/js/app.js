@@ -80,6 +80,7 @@ import { MainLayout } from "/js/mainLayout.js";
 import {
   createCachedState,
   clearCachedState,
+  pruneCachedState,
 } from "/js/dataLayer/cachedState.js";
 
 export async function main() {
@@ -119,6 +120,17 @@ export async function main() {
   }
 
   const cachedState = createCachedState(session ?? null);
+  auth
+    .listAccounts()
+    .then((accounts) => {
+      const signedInDids = accounts
+        .filter((account) => !account.needsReauth)
+        .map((account) => account.did);
+      pruneCachedState(session ? [session.did, ...signedInDids] : signedInDids);
+    })
+    .catch((error) => {
+      console.warn("Error pruning cached state:", error);
+    });
 
   // Create separate api with no getLabelerDids callback for managing preferences
   // and labeler definitions

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createCachedState,
   clearCachedState,
+  pruneCachedState,
 } from "/js/dataLayer/cachedState.js";
 
 describe("cachedState", () => {
@@ -73,6 +74,51 @@ describe("cachedState", () => {
       createCachedState(otherSession).$preferences.get(),
       preferences,
     );
+  });
+
+  describe("pruneCachedState", () => {
+    const olderVersionKey = `cached-state:v0:${session.did}`;
+    const unversionedKey = `cached-state:${session.did}`;
+    const sessionStateKey = `session-state:${otherSession.did}`;
+
+    beforeEach(async () => {
+      createCachedState(session).$preferences.set(preferences);
+      createCachedState(otherSession).$preferences.set(preferences);
+      await flushEffects();
+      localStorage.setItem(olderVersionKey, JSON.stringify({ preferences }));
+      localStorage.setItem(unversionedKey, JSON.stringify({ preferences }));
+      localStorage.setItem(sessionStateKey, JSON.stringify({ a: 1 }));
+    });
+
+    afterEach(() => {
+      localStorage.removeItem(olderVersionKey);
+      localStorage.removeItem(unversionedKey);
+      localStorage.removeItem(sessionStateKey);
+    });
+
+    it("keeps the cached state of the given accounts", () => {
+      pruneCachedState([session.did]);
+      assert.deepEqual(
+        createCachedState(session).$preferences.get(),
+        preferences,
+      );
+    });
+
+    it("removes the cached state of other accounts", () => {
+      pruneCachedState([session.did]);
+      assert.deepEqual(localStorage.getItem(otherStorageKey), null);
+    });
+
+    it("removes cached state stored under other versions", () => {
+      pruneCachedState([session.did]);
+      assert.deepEqual(localStorage.getItem(olderVersionKey), null);
+      assert.deepEqual(localStorage.getItem(unversionedKey), null);
+    });
+
+    it("leaves other stored data alone", () => {
+      pruneCachedState([]);
+      assert.notDeepEqual(localStorage.getItem(sessionStateKey), null);
+    });
   });
 
   describe("expiry", () => {
