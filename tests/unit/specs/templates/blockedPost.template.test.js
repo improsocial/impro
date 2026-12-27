@@ -11,7 +11,7 @@ function renderTombstone(post) {
 }
 
 describe("blockedPostTemplate", () => {
-  it("should render the blocked tombstone", () => {
+  it("should render the blocked-by state when the author blocks the viewer", () => {
     const tombstone = renderTombstone(
       createBlockedPost({
         uri: "at://did:plc:other/app.bsky.feed.post/1",
@@ -19,7 +19,7 @@ describe("blockedPostTemplate", () => {
       }),
     );
     assert(tombstone !== null);
-    assert.equal(tombstone.dataset.teststate, "blocked");
+    assert.equal(tombstone.dataset.teststate, "blocked-by");
   });
 
   it("should render the blocking state when the viewer blocks the author", () => {

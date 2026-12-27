@@ -861,26 +861,86 @@ describe("postEmbedTemplate - quoted posts", () => {
     });
   });
 
-  it("should render blocked quote embed", () => {
-    const embed = {
-      $type: "app.bsky.embed.record#view",
-      record: {
-        $type: "app.bsky.embed.record#viewBlocked",
-        uri: "blocked-uri",
-        blocked: true,
-      },
-    };
-    const result = postEmbedTemplate({
-      embed,
-      labels: [],
-      isAuthenticated: true,
+  describe("blocked quote embed", () => {
+    function renderBlockedQuote(viewer) {
+      const embed = {
+        $type: "app.bsky.embed.record#view",
+        record: {
+          $type: "app.bsky.embed.record#viewBlocked",
+          uri: "blocked-uri",
+          blocked: true,
+          author: { did: "did:plc:other", viewer },
+        },
+      };
+      const container = document.createElement("div");
+      render(
+        postEmbedTemplate({ embed, labels: [], isAuthenticated: true }),
+        container,
+      );
+      return container.querySelector("[data-testid='blocked-quote']");
+    }
+
+    it("should render the blocked-by state when the author blocks the viewer", () => {
+      assert.equal(
+        renderBlockedQuote({ blockedBy: true }).dataset.teststate,
+        "blocked-by",
+      );
     });
-    const container = document.createElement("div");
-    render(result, container);
-    const blockedQuote = container.querySelector(
-      "[data-testid='blocked-quote']",
-    );
-    assert(blockedQuote !== null);
+
+    it("should render the blocking state when the viewer blocks the author", () => {
+      assert.equal(
+        renderBlockedQuote({
+          blocking: "at://did:plc:me/app.bsky.graph.block/1",
+        }).dataset.teststate,
+        "blocking",
+      );
+    });
+  });
+
+  describe("quote of an author hidden from signed-out viewers", () => {
+    function renderHiddenAuthorQuote({ isAuthenticated }) {
+      const embed = {
+        $type: "app.bsky.embed.record#view",
+        record: {
+          $type: "app.bsky.embed.record#viewRecord",
+          uri: "at://did:plc:other/app.bsky.feed.post/1",
+          author: {
+            did: "did:plc:other",
+            handle: "other.test",
+            labels: [{ val: "!no-unauthenticated" }],
+          },
+          value: { text: "Hidden from signed-out viewers" },
+        },
+      };
+      const container = document.createElement("div");
+      render(
+        postEmbedTemplate({ embed, labels: [], isAuthenticated }),
+        container,
+      );
+      return container;
+    }
+
+    it("should render the sign-in required indicator when signed out", () => {
+      const container = renderHiddenAuthorQuote({ isAuthenticated: false });
+      assert(
+        container.querySelector("[data-testid='sign-in-required-quote']") !==
+          null,
+      );
+      assert.equal(
+        container.querySelector("[data-testid='blocked-quote']"),
+        null,
+      );
+      assert.equal(container.querySelector(".quoted-post-link"), null);
+    });
+
+    it("should render the quote when signed in", () => {
+      const container = renderHiddenAuthorQuote({ isAuthenticated: true });
+      assert.equal(
+        container.querySelector("[data-testid='sign-in-required-quote']"),
+        null,
+      );
+      assert(container.querySelector(".quoted-post-link") !== null);
+    });
   });
 
   it("should render not found quote embed", () => {

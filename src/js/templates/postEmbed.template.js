@@ -4,6 +4,7 @@ import {
   cdnImageUrl,
   getRKey,
   doHideAuthorOnUnauthenticated,
+  isBlockedByViewer,
   getModerationWarningLabelName,
   isModerationList,
   parseYouTubeVideoFromUrl,
@@ -58,12 +59,23 @@ function moderationWarningWrapperTemplate({ children, mediaLabel }) {
     : children;
 }
 
-function blockedQuoteTemplate() {
+function blockedQuoteTemplate({ isBlocking }) {
   return html`<div
     class="quoted-post missing-quote-indicator embed-card"
     data-testid="blocked-quote"
+    data-teststate=${isBlocking ? "blocking" : "blocked-by"}
   >
-    <app-icon icon="info-circle-line"></app-icon> Blocked
+    <app-icon icon="user-x-line"></app-icon>
+    ${isBlocking ? "You are blocking this user" : "This user is blocking you"}
+  </div>`;
+}
+
+function signInRequiredQuoteTemplate() {
+  return html`<div
+    class="quoted-post missing-quote-indicator embed-card"
+    data-testid="sign-in-required-quote"
+  >
+    <app-icon icon="lock-line"></app-icon> Sign-in required
   </div>`;
 }
 
@@ -700,7 +712,7 @@ export function recordEmbedTemplate({
         record.author &&
         doHideAuthorOnUnauthenticated(record.author)
       ) {
-        return blockedQuoteTemplate();
+        return signInRequiredQuoteTemplate();
       }
       return quotedPostTemplate({
         quotedPost: record,
@@ -711,7 +723,7 @@ export function recordEmbedTemplate({
         showPronouns,
       });
     case "app.bsky.embed.record#viewBlocked":
-      return blockedQuoteTemplate();
+      return blockedQuoteTemplate({ isBlocking: isBlockedByViewer(record) });
     case "app.bsky.embed.record#viewDetached":
       return removedQuoteTemplate();
     case "app.bsky.feed.defs#notFoundPost":
