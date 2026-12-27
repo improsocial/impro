@@ -557,6 +557,8 @@
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .quoted-post-media-thumbs {

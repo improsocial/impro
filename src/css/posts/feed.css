@@ -256,6 +256,8 @@ container-link {
 .post-text {
   line-height: 1.3125;
   margin-top: -4px;
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
   --collapsible-content-max-lines: 25;
   overflow: clip;
 }
