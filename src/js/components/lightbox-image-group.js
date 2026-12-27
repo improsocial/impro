@@ -16,8 +16,7 @@ const SWIPE_FLICK_MIN_DISTANCE_PX = 15;
 const SWIPE_VELOCITY_WINDOW_MS = 100;
 const SWIPE_MIN_VELOCITY_DT_MS = 15;
 const SWIPE_EDGE_RESISTANCE = 0.25;
-const SWIPE_IGNORE_SELECTOR =
-  ".lightbox-close, .lightbox-nav, .lightbox-alt-text, button";
+const SWIPE_IGNORE_SELECTOR = ".lightbox-close, .lightbox-alt-text";
 
 // Enables horizontal swipe navigation between lightbox slides while yielding
 // to pinch-to-zoom, zoomed panning, and vertical drags.

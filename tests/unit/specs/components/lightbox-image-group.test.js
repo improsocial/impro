@@ -545,6 +545,25 @@ describe("lightbox-image-group", () => {
       );
     });
 
+    it("navigates when a swipe starts on a nav button", () => {
+      const element = openThreeImageLightbox(0);
+      const nextButton = element.querySelector(".lightbox-nav-next");
+
+      nextButton.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 340, clientY: 300 }),
+      );
+      nextButton.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 300, clientY: 300 }),
+      );
+      nextButton.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 120, clientY: 300 }),
+      );
+      nextButton.dispatchEvent(
+        pointerEvent("pointerup", { clientX: 120, clientY: 300 }),
+      );
+      assert.equal(element.currentIndex, 1);
+    });
+
     it("does not navigate on a small drag below threshold", () => {
       const element = openThreeImageLightbox(1);
       const img = element.querySelector(".lightbox-slide-current img");

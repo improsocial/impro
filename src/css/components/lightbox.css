@@ -241,6 +241,7 @@
 
 .lightbox-nav {
   top: 50%;
+  touch-action: none;
   transform: translateY(-50%);
   transition: background 0.2s ease;
 }
@@ -252,10 +253,6 @@
 }
 
 @media (max-width: 799px), (hover: none) {
-  .lightbox-nav {
-    display: none;
-  }
-
   .lightbox-counter {
     display: flex;
   }
