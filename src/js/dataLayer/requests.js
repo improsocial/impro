@@ -1480,7 +1480,9 @@ export class Requests {
   }
 
   async loadPinnedItems() {
-    const preferences = await this.preferencesProvider.requirePreferences();
+    const preferences = await this.preferencesProvider.requirePreferences({
+      awaitRevalidation: true,
+    });
     const pinnedFeeds = preferences.getPinnedFeeds();
 
     const feedUris = pinnedFeeds

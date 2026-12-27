@@ -745,11 +745,13 @@ export class PluginService extends ReactiveStore {
   }
 
   async loadEnabledPlugins() {
+    let initialPlugins;
     try {
-      await this._loadEnabledPlugins();
+      initialPlugins = await this._loadEnabledPlugins();
     } finally {
       this._completeInitialLoad();
     }
+    await this._syncPluginsWithRevalidatedPreferences(initialPlugins);
   }
 
   _completeInitialLoad() {
@@ -762,7 +764,7 @@ export class PluginService extends ReactiveStore {
       const enabledPlugins = await this.prefManager.getEnabledPlugins();
       const enabledPluginIds = enabledPlugins.map((entry) => entry.id);
       await this.prefManager.setPluginsDisabled(enabledPluginIds);
-      return;
+      return [];
     }
     const previewPluginIds = getPluginPreviewIdsFromQueryParam();
     if (previewPluginIds.length > 0) {
@@ -779,12 +781,24 @@ export class PluginService extends ReactiveStore {
         });
       }
     }
-    const allEnabledPlugins = await this.prefManager.getEnabledPlugins();
-    const enabledPlugins = allEnabledPlugins.filter(
+    const enabledPlugins = await this._getLoadablePlugins();
+    await this._loadPlugins(enabledPlugins);
+    // Reconcile against all installed plugins (not just enabled) so disabled
+    // plugins keep their cached assets on re-enable
+    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    await this._reconcileCache(installedPlugins);
+    return enabledPlugins;
+  }
+
+  async _getLoadablePlugins(options) {
+    const allEnabledPlugins = await this.prefManager.getEnabledPlugins(options);
+    return allEnabledPlugins.filter(
       (entry) => this.localPluginsEnabled || !entry.id.endsWith("__LOCAL"),
     );
-    const { erroredPlugins } =
-      await this.pluginBridge.loadPlugins(enabledPlugins);
+  }
+
+  async _loadPlugins(plugins) {
+    const { erroredPlugins } = await this.pluginBridge.loadPlugins(plugins);
     if (erroredPlugins.length) {
       const groupedErrors = groupBy(
         erroredPlugins,
@@ -798,8 +812,38 @@ export class PluginService extends ReactiveStore {
         );
       }
     }
-    // Reconcile against all installed plugins (not just enabled) so disabled
-    // plugins keep their cached assets on re-enable
+  }
+
+  async _syncPluginsWithRevalidatedPreferences(initialPlugins) {
+    if (arePluginsDisabledByQueryParam()) return;
+    const plugins = await this._getLoadablePlugins({ awaitRevalidation: true });
+    const initialVersions = new Map(
+      initialPlugins.map((entry) => [entry.id, entry.version]),
+    );
+    const pluginIds = new Set(plugins.map((entry) => entry.id));
+    const removedPlugins = initialPlugins.filter(
+      (entry) => !pluginIds.has(entry.id),
+    );
+    const addedPlugins = plugins.filter(
+      (entry) => !initialVersions.has(entry.id),
+    );
+    const updatedPlugins = plugins.filter(
+      (entry) =>
+        initialVersions.has(entry.id) &&
+        initialVersions.get(entry.id) !== entry.version,
+    );
+    if (
+      removedPlugins.length === 0 &&
+      addedPlugins.length === 0 &&
+      updatedPlugins.length === 0
+    ) {
+      return;
+    }
+    for (const entry of [...removedPlugins, ...updatedPlugins]) {
+      this.pluginBridge.unloadPlugin(entry.id);
+    }
+    await this._loadPlugins([...addedPlugins, ...updatedPlugins]);
+    await this.refreshFeedFilters();
     const installedPlugins = await this.prefManager.getInstalledPlugins();
     await this._reconcileCache(installedPlugins);
   }

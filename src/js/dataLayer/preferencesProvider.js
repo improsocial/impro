@@ -5,16 +5,27 @@ import { wait } from "/js/utils.js";
 const RETRY_DELAY_MS = 1000;
 
 export class PreferencesProvider {
-  constructor(api) {
+  constructor(api, cachedState) {
     this.api = api;
-    this._preferences = null;
+    this.cachedState = cachedState;
+    const cachedPreferences = cachedState.$preferences.get();
+    this._preferences = cachedPreferences
+      ? new Preferences(cachedPreferences)
+      : null;
     this._pendingFetch = null;
     this._writeQueue = Promise.resolve();
-    this.$preferences = new Signal.State(null);
+    this.$preferences = new Signal.State(this._preferences);
   }
 
-  async requirePreferences() {
-    if (this._preferences) return this._preferences;
+  async requirePreferences({ awaitRevalidation = false } = {}) {
+    if (!this._preferences) return this.revalidatePreferences();
+    if (awaitRevalidation && this._pendingFetch) {
+      await this._pendingFetch.catch(() => {});
+    }
+    return this._preferences;
+  }
+
+  async revalidatePreferences() {
     this._pendingFetch ??= this.fetchPreferences().finally(() => {
       this._pendingFetch = null;
     });
@@ -64,5 +75,6 @@ export class PreferencesProvider {
   _setPreferences(preferences) {
     this._preferences = preferences;
     this.$preferences.set(preferences);
+    this.cachedState.$preferences.set(preferences.obj);
   }
 }

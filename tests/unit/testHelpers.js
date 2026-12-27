@@ -2,6 +2,7 @@ import { afterEach, mock } from "node:test";
 import { DataLayer } from "/js/dataLayer/dataLayer.js";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
 import { LabelerDefsProvider } from "/js/dataLayer/labelerDefsProvider.js";
+import { createCachedState } from "/js/dataLayer/cachedState.js";
 import { DraftMediaStore } from "/js/drafts.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { Constellation } from "/js/constellation.js";
@@ -39,15 +40,17 @@ export function makeTestDataLayer({
     updatePreferences: async () => {},
     ...apiOverrides,
   };
-  const preferencesProvider = new PreferencesProvider(api);
+  const cachedState = createCachedState(null);
+  const preferencesProvider = new PreferencesProvider(api, cachedState);
   const dataLayer = new DataLayer(
     api,
     preferencesProvider,
-    new LabelerDefsProvider(api, preferencesProvider),
+    new LabelerDefsProvider(api, preferencesProvider, cachedState),
     identityResolver ?? { resolveHandle: async () => null },
     draftMediaStore ?? new DraftMediaStore("test-media"),
     hiddenFeedItemsStore ?? new HiddenFeedItemsStore(),
     constellation ?? new Constellation(),
+    cachedState,
   );
   trackDisposable(dataLayer.derived.liveStatusScheduler);
   return dataLayer;
@@ -62,6 +65,7 @@ export async function makeTestPreferencesProvider({
   preferences = [],
   isAuthenticated = true,
   loaded = true,
+  cachedState = createCachedState(null),
 } = {}) {
   const server = {
     stored: structuredClone(preferences),
@@ -79,7 +83,7 @@ export async function makeTestPreferencesProvider({
       server.stored = structuredClone(obj);
     },
   };
-  const provider = new PreferencesProvider(api);
+  const provider = new PreferencesProvider(api, cachedState);
   if (loaded) {
     await provider.requirePreferences();
     server.getCalls = 0;

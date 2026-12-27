@@ -36,8 +36,8 @@ export class PluginPreferencesManager extends ReactiveStore {
     return this.$installedPlugins.get();
   }
 
-  async getEnabledPlugins() {
-    await this.preferencesProvider.requirePreferences();
+  async getEnabledPlugins({ awaitRevalidation = false } = {}) {
+    await this.preferencesProvider.requirePreferences({ awaitRevalidation });
     return this.$enabledPlugins.get();
   }
 

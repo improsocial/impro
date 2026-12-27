@@ -1,17 +1,20 @@
-import { Signal } from "/js/signals.js";
 import { showToast } from "/js/toasts.js";
 
 export class LabelerDefsProvider {
-  constructor(api, preferencesProvider) {
+  constructor(api, preferencesProvider, cachedState) {
     this.api = api;
     this.preferencesProvider = preferencesProvider;
-    this._labelerDefs = null;
+    this.$labelerDefs = cachedState.$labelerDefs;
+    this._labelerDefs = this.$labelerDefs.get();
     this._pendingFetch = null;
-    this.$labelerDefs = new Signal.State(null);
   }
 
   async requireLabelerDefs() {
     if (this._labelerDefs) return this._labelerDefs;
+    return this.revalidateLabelerDefs();
+  }
+
+  async revalidateLabelerDefs() {
     this._pendingFetch ??= this.fetchLabelerDefs().finally(() => {
       this._pendingFetch = null;
     });
@@ -24,7 +27,9 @@ export class LabelerDefsProvider {
       this._setLabelerDefs([]);
       return;
     }
-    const preferences = await this.preferencesProvider.requirePreferences();
+    const preferences = await this.preferencesProvider.requirePreferences({
+      awaitRevalidation: true,
+    });
     // A labeler service outage shouldn't prevent the app from starting: without
     // definitions, labels from those labelers simply don't render.
     let labelerDefs = [];

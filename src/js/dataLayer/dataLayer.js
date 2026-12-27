@@ -16,6 +16,7 @@ export class DataLayer extends EventEmitter {
     draftMediaStore,
     hiddenFeedItemsStore,
     constellation,
+    cachedState,
   ) {
     super();
     this.api = api;
@@ -26,6 +27,8 @@ export class DataLayer extends EventEmitter {
       api.isAuthenticated ? api.session : null,
     );
     this.dataStore = new DataStore(this.sessionState);
+    cachedState.$currentUser = this.dataStore.$currentUser;
+    cachedState.$pinnedItems = this.dataStore.$pinnedItems;
     this.patchStore = new PatchStore();
     this.preferencesProvider = preferencesProvider;
     this.labelerDefsProvider = labelerDefsProvider;

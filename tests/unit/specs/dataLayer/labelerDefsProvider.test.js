@@ -2,6 +2,7 @@ import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
 import { LabelerDefsProvider } from "/js/dataLayer/labelerDefsProvider.js";
+import { createCachedState } from "/js/dataLayer/cachedState.js";
 import { BSKY_LABELER_DID } from "/js/config.js";
 
 describe("LabelerDefsProvider", () => {
@@ -15,14 +16,21 @@ describe("LabelerDefsProvider", () => {
     return { creator: { did }, policies: { labelValueDefinitions: [] } };
   }
 
-  function makeProvider(apiOverrides = {}) {
+  function makeProvider(
+    apiOverrides = {},
+    cachedState = createCachedState(null),
+  ) {
     const api = {
       isAuthenticated: true,
       getPreferences: async () => [labelersPref],
       getLabelers: async (dids) => dids.map(labelerDef),
       ...apiOverrides,
     };
-    return new LabelerDefsProvider(api, new PreferencesProvider(api));
+    return new LabelerDefsProvider(
+      api,
+      new PreferencesProvider(api, cachedState),
+      cachedState,
+    );
   }
 
   beforeEach(() => {
@@ -134,5 +142,46 @@ describe("LabelerDefsProvider", () => {
       provider.$labelerDefs.get().map((def) => def.creator.did),
       [BSKY_LABELER_DID, "did:plc:new"],
     );
+  });
+
+  describe("cached definitions", () => {
+    const cachedDefs = [labelerDef("did:plc:cached")];
+
+    function makeCachedProvider() {
+      const cachedState = createCachedState(null);
+      cachedState.$labelerDefs.set(cachedDefs);
+      let fetchCount = 0;
+      const provider = makeProvider(
+        {
+          getLabelers: async (dids) => {
+            fetchCount++;
+            return dids.map(labelerDef);
+          },
+        },
+        cachedState,
+      );
+      return { provider, cachedState, getFetchCount: () => fetchCount };
+    }
+
+    it("starts from the cached definitions without fetching", async () => {
+      const { provider, getFetchCount } = makeCachedProvider();
+
+      assert.deepEqual(provider.$labelerDefs.get(), cachedDefs);
+      assert.deepEqual(await provider.requireLabelerDefs(), cachedDefs);
+      assert.deepEqual(getFetchCount(), 0);
+    });
+
+    it("replaces them with fetched definitions on revalidate", async () => {
+      const { provider, cachedState, getFetchCount } = makeCachedProvider();
+
+      const labelerDefs = await provider.revalidateLabelerDefs();
+
+      assert.deepEqual(getFetchCount(), 1);
+      assert.deepEqual(
+        labelerDefs.map((def) => def.creator.did),
+        [subscribedLabelerDid, BSKY_LABELER_DID],
+      );
+      assert.deepEqual(cachedState.$labelerDefs.get(), labelerDefs);
+    });
   });
 });

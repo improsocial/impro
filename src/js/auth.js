@@ -308,20 +308,27 @@ export function getMissingScopes(
 }
 
 export class Auth {
-  constructor(provider) {
+  constructor(provider, { onAccountSignedOut = null } = {}) {
     if (!provider) {
       throw new Error("Auth requires a provider");
     }
     this.provider = provider;
+    this.onAccountSignedOut = onAccountSignedOut;
   }
 
   getSession(did = null) {
     return this.provider.getSession(did);
   }
 
-  logout(did = null) {
+  async logout(did = null) {
     logAuthEvent("logout", { did, stack: new Error().stack });
-    return this.provider.logout(did);
+    if (this.onAccountSignedOut) {
+      const signedOutDid = did ?? (await this.provider.getSession())?.did;
+      if (signedOutDid) {
+        this.onAccountSignedOut(signedOutDid);
+      }
+    }
+    await this.provider.logout(did);
   }
 
   async login(args, { timeout = 10000 } = {}) {
@@ -376,6 +383,7 @@ export class Auth {
     const current = await this.provider.getSession();
     const isCurrent = current?.did === did;
     logAuthEvent("remove-account", { did, isCurrent });
+    this.onAccountSignedOut?.(did);
     if (isCurrent) {
       const other = accounts.find((account) => account.did !== did);
       if (other) {
@@ -474,8 +482,8 @@ export class Auth {
   }
 }
 
-export function createAuth({ identityResolver }) {
+export function createAuth({ identityResolver, onAccountSignedOut = null }) {
   const providerOptions = { identityResolver };
   recordMissingAssertionUrls(window.env.oauthAssertionUrl || null);
-  return new Auth(new OAuthProvider(providerOptions));
+  return new Auth(new OAuthProvider(providerOptions), { onAccountSignedOut });
 }

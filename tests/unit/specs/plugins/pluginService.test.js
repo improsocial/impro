@@ -11,6 +11,7 @@ import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { DataStore } from "/js/dataLayer/dataStore.js";
 import { createSessionState } from "/js/dataLayer/sessionState.js";
 import { Constellation } from "/js/constellation.js";
+import { INSTALLED_PLUGINS_PREF_TYPE } from "/js/preferences.js";
 import {
   makeTestPluginPreferencesProvider,
   respondToConfirm,
@@ -659,6 +660,90 @@ describe("loadEnabledPlugins", () => {
       "https://cache.test/a/1.0.0/ow/a",
       "https://cache.test/b/1.0.0/ow/b",
     ]);
+  });
+});
+
+describe("loadEnabledPlugins with revalidated preferences", () => {
+  const pluginA = { id: "a", version: "1.0.0", repo: "ow/a", enabled: true };
+  const pluginB = { id: "b", version: "1.0.0", repo: "ow/b", enabled: true };
+
+  // Loads `initialPlugins` from already-loaded preferences while a
+  // revalidation that returns `revalidatedPlugins` is in flight; the
+  // revalidation lands once the initial plugins have been requested.
+  async function loadWithRevalidation({ initialPlugins, revalidatedPlugins }) {
+    const context = await makeService({ installedPlugins: initialPlugins });
+    const { service, server, provider } = context;
+    const loadPluginsCalls = [];
+    let releaseRevalidation = null;
+    const revalidationReleased = new Promise((resolve) => {
+      releaseRevalidation = resolve;
+    });
+    service.pluginBridge.loadPlugins = async (entries) => {
+      loadPluginsCalls.push(entries.map((entry) => entry.id));
+      releaseRevalidation();
+      return { loadedPlugins: entries, erroredPlugins: [] };
+    };
+    const getPreferences = provider.api.getPreferences;
+    provider.api.getPreferences = async () => {
+      await revalidationReleased;
+      return getPreferences();
+    };
+    server.stored = [
+      { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: revalidatedPlugins },
+    ];
+    const revalidation = provider.revalidatePreferences();
+    await service.loadEnabledPlugins();
+    await revalidation;
+    return { ...context, loadPluginsCalls };
+  }
+
+  it("loads plugins that the revalidated preferences enable", async () => {
+    const { loadPluginsCalls, unloadCalls } = await loadWithRevalidation({
+      initialPlugins: [pluginA],
+      revalidatedPlugins: [pluginA, pluginB],
+    });
+    assert.deepEqual(loadPluginsCalls, [["a"], ["b"]]);
+    assert.deepEqual(unloadCalls, []);
+  });
+
+  it("unloads plugins that the revalidated preferences no longer enable", async () => {
+    const { loadPluginsCalls, unloadCalls } = await loadWithRevalidation({
+      initialPlugins: [pluginA, pluginB],
+      revalidatedPlugins: [pluginA, { ...pluginB, enabled: false }],
+    });
+    assert.deepEqual(loadPluginsCalls, [["a", "b"], []]);
+    assert.deepEqual(unloadCalls, ["b"]);
+  });
+
+  it("reloads plugins whose version changed", async () => {
+    const { loadPluginsCalls, unloadCalls } = await loadWithRevalidation({
+      initialPlugins: [pluginA],
+      revalidatedPlugins: [{ ...pluginA, version: "2.0.0" }],
+    });
+    assert.deepEqual(loadPluginsCalls, [["a"], ["a"]]);
+    assert.deepEqual(unloadCalls, ["a"]);
+  });
+
+  it("reconciles the cache against the revalidated plugins", async () => {
+    const { reconcileCalls } = await loadWithRevalidation({
+      initialPlugins: [pluginA],
+      revalidatedPlugins: [pluginA, pluginB],
+    });
+    assert.deepEqual(reconcileCalls.at(-1), [
+      "https://cache.test/a/1.0.0/ow/a",
+      "https://cache.test/b/1.0.0/ow/b",
+    ]);
+  });
+
+  it("does nothing more when the revalidated preferences match", async () => {
+    const { loadPluginsCalls, unloadCalls, reconcileCalls } =
+      await loadWithRevalidation({
+        initialPlugins: [pluginA],
+        revalidatedPlugins: [pluginA],
+      });
+    assert.deepEqual(loadPluginsCalls, [["a"]]);
+    assert.deepEqual(unloadCalls, []);
+    assert.deepEqual(reconcileCalls.length, 1);
   });
 });
 

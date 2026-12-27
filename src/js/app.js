@@ -77,12 +77,19 @@ import {
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { Constellation } from "/js/constellation.js";
 import { MainLayout } from "/js/mainLayout.js";
+import {
+  createCachedState,
+  clearCachedState,
+} from "/js/dataLayer/cachedState.js";
 
 export async function main() {
   handleAppViewResetQueryParam();
 
   const identityResolver = new IdentityResolver();
-  const auth = createAuth({ identityResolver });
+  const auth = createAuth({
+    identityResolver,
+    onAccountSignedOut: clearCachedState,
+  });
 
   await auth.handleForceLogoutParam();
   await auth.ensureCurrentScopes();
@@ -111,13 +118,19 @@ export async function main() {
     });
   }
 
+  const cachedState = createCachedState(session ?? null);
+
   // Create separate api with no getLabelerDids callback for managing preferences
   // and labeler definitions
   const preferencesApi = createApi();
-  const preferencesProvider = new PreferencesProvider(preferencesApi);
+  const preferencesProvider = new PreferencesProvider(
+    preferencesApi,
+    cachedState,
+  );
   const labelerDefsProvider = new LabelerDefsProvider(
     preferencesApi,
     preferencesProvider,
+    cachedState,
   );
 
   const api = createApi({
@@ -139,6 +152,7 @@ export async function main() {
     draftMediaStore,
     hiddenFeedItemsStore,
     constellation,
+    cachedState,
   );
   const router = new Router();
   const pluginService = new PluginService(
@@ -197,18 +211,23 @@ export async function main() {
 
   // Preload the current user for layout
   if (session) {
-    dataLayer.declarative.ensureCurrentUser().catch((error) => {
+    dataLayer.requests.loadCurrentUser().catch((error) => {
       console.warn("Error preloading current user:", error);
     });
   }
 
   // Preload preferences and labeler definitions
-  preferencesProvider.requirePreferences().catch((error) => {
+  preferencesProvider.revalidatePreferences().catch((error) => {
     console.warn("Error preloading preferences:", error);
   });
-  labelerDefsProvider.requireLabelerDefs().catch((error) => {
+  labelerDefsProvider.revalidateLabelerDefs().catch((error) => {
     console.warn("Error preloading labeler definitions:", error);
   });
+  if (dataLayer.derived.$hydratedPinnedItems.get()) {
+    dataLayer.requests.loadPinnedItems().catch((error) => {
+      console.warn("Error preloading pinned items:", error);
+    });
+  }
 
   pluginService.loadEnabledPlugins().catch((error) => {
     console.error("Error loading plugins", error);

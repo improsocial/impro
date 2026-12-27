@@ -438,7 +438,9 @@ export class ReactiveStore extends EventEmitter {
   }
 }
 
-function readPersisted(storageKey) {
+const SAVED_AT_KEY = "@savedAt";
+
+function readPersisted(storageKey, maxAgeMs) {
   let parsed = null;
   try {
     parsed = JSON.parse(localStorage.getItem(storageKey));
@@ -448,22 +450,30 @@ function readPersisted(storageKey) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return {};
   }
-  return parsed;
+  const { [SAVED_AT_KEY]: savedAt, ...data } = parsed;
+  if (maxAgeMs !== null && !(Date.now() - savedAt <= maxAgeMs)) {
+    localStorage.removeItem(storageKey);
+    return {};
+  }
+  return data;
 }
 
 // A store whose `$signals` are backed by one JSON object in localStorage.
+// With `maxAgeMs`, stored values older than that are dropped on load.
 export class PersistedReactiveStore {
   #storageKey;
+  #maxAgeMs;
   #stored;
   #defaults = new Map();
   #signals = new Map();
 
-  constructor(storageKey) {
+  constructor(storageKey, { maxAgeMs = null } = {}) {
     if (!storageKey) {
       throw new Error("PersistedReactiveStore requires a storage key");
     }
     this.#storageKey = storageKey;
-    this.#stored = readPersisted(storageKey);
+    this.#maxAgeMs = maxAgeMs;
+    this.#stored = readPersisted(storageKey, maxAgeMs);
     return new Proxy(this, {
       set(target, prop, value) {
         if (prop.startsWith("$") && !(value instanceof Computed)) {
@@ -521,8 +531,10 @@ export class PersistedReactiveStore {
     this.#stored = data;
     if (Object.keys(data).length === 0) {
       localStorage.removeItem(this.#storageKey);
-    } else {
-      localStorage.setItem(this.#storageKey, JSON.stringify(data));
+      return;
     }
+    const saved =
+      this.#maxAgeMs === null ? data : { ...data, [SAVED_AT_KEY]: Date.now() };
+    localStorage.setItem(this.#storageKey, JSON.stringify(saved));
   }
 }

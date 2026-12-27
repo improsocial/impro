@@ -1,5 +1,7 @@
 import { test, expect } from "../../base.js";
+import { login } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
+import { createFeedGenerator, createPost } from "../../../shared/factories.js";
 
 test.describe("App boot states", () => {
   test("should show the boot error state when the app script fails to load", async ({
@@ -30,5 +32,49 @@ test.describe("App boot states", () => {
     await expect(spinner).toBeVisible({ timeout: 5000 });
     await expect(spinner).toBeHidden({ timeout: 10000 });
     await expect(page.locator("#app-root > *").first()).toBeVisible();
+  });
+
+  test("should render the home tabs and feed from the previous session before preferences reload", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    const cachedFeed = createFeedGenerator({
+      uri: "at://did:plc:creator1/app.bsky.feed.generator/cached",
+      displayName: "Cached Feed",
+      creatorHandle: "creator1.bsky.social",
+    });
+    const newFeed = createFeedGenerator({
+      uri: "at://did:plc:creator1/app.bsky.feed.generator/new",
+      displayName: "New Feed",
+      creatorHandle: "creator1.bsky.social",
+    });
+    const post = createPost({
+      uri: "at://did:plc:author1/app.bsky.feed.post/post1",
+      text: "Hello from the timeline",
+      authorHandle: "author1.bsky.social",
+    });
+    mockServer.addFeedGenerators([cachedFeed, newFeed]);
+    mockServer.setPinnedFeeds([cachedFeed.uri]);
+    mockServer.addTimelinePosts([post]);
+    await mockServer.setup(page);
+
+    await login(page);
+    await page.goto("/");
+
+    const view = page.locator("#home-view");
+    const cachedTab = view.locator(`[data-testid="tab-${cachedFeed.uri}"]`);
+    const newTab = view.locator(`[data-testid="tab-${newFeed.uri}"]`);
+    await expect(cachedTab).toBeVisible({ timeout: 10000 });
+    await expect(view).toContainText(post.record.text, { timeout: 10000 });
+
+    mockServer.setPinnedFeeds([cachedFeed.uri, newFeed.uri]);
+    mockServer.getPreferencesDelayMs = 5000;
+    await page.reload();
+
+    await expect(cachedTab).toBeVisible({ timeout: 3000 });
+    await expect(view).toContainText(post.record.text, { timeout: 3000 });
+    await expect(newTab).toHaveCount(0);
+
+    await expect(newTab).toBeVisible({ timeout: 10000 });
   });
 });
