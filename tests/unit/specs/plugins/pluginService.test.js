@@ -8,8 +8,6 @@ import { PluginInstance } from "/js/plugins/pluginBridge.js";
 import { effect } from "/js/signals.js";
 import { EventEmitter } from "/js/eventEmitter.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
-import { DataStore } from "/js/dataLayer/dataStore.js";
-import { createSessionState } from "/js/dataLayer/sessionState.js";
 import { Constellation } from "/js/constellation.js";
 import { INSTALLED_PLUGINS_PREF_TYPE } from "/js/preferences.js";
 import {
@@ -18,6 +16,7 @@ import {
   storedInstalledPlugins,
   storedPluginSettings,
   waitFor,
+  makeTestDataStore,
 } from "../../testHelpers.js";
 
 async function confirmInstall(installing) {
@@ -27,7 +26,7 @@ async function confirmInstall(installing) {
 
 function emptyDataLayer() {
   const dataLayer = new EventEmitter();
-  dataLayer.dataStore = new DataStore(createSessionState(null));
+  dataLayer.dataStore = makeTestDataStore();
   return dataLayer;
 }
 

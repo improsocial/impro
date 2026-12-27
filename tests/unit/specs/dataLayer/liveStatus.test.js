@@ -1,8 +1,6 @@
 import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { Derived } from "/js/dataLayer/derived.js";
-import { DataStore } from "/js/dataLayer/dataStore.js";
-import { createSessionState } from "/js/dataLayer/sessionState.js";
 import { PatchStore } from "/js/dataLayer/patchStore.js";
 import { Preferences } from "/js/preferences.js";
 import { Labeling } from "/js/labeling.js";
@@ -22,12 +20,12 @@ import {
   createPost,
   createProfile,
 } from "../../../shared/factories.js";
-import { trackDisposable } from "../../testHelpers.js";
+import { trackDisposable, makeTestDataStore } from "../../testHelpers.js";
 
 const did = "did:plc:liveuser1";
 
 function makeDerived({ labeling } = {}) {
-  const dataStore = new DataStore(createSessionState(null));
+  const dataStore = makeTestDataStore();
   const patchStore = new PatchStore();
   const prefs = Preferences.createLoggedOutPreferences();
   const preferencesProvider = {
@@ -480,7 +478,7 @@ describe("live status", () => {
     }
 
     function makeSetup(api = makeApi()) {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       dataStore.$currentUser.set({
         did: "did:plc:live1",
         handle: "live1.test",

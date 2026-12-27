@@ -1,8 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Derived } from "/js/dataLayer/derived.js";
-import { DataStore } from "/js/dataLayer/dataStore.js";
-import { createSessionState } from "/js/dataLayer/sessionState.js";
 import { DraftMediaStore, getDraftDeviceId } from "/js/drafts.js";
 import { PatchStore } from "/js/dataLayer/patchStore.js";
 import { Preferences } from "/js/preferences.js";
@@ -20,7 +18,7 @@ import {
   createLabelerView,
   createProfileLinkView,
 } from "../../../shared/factories.js";
-import { trackDisposable } from "../../testHelpers.js";
+import { trackDisposable, makeTestDataStore } from "../../testHelpers.js";
 
 function makeDerived(
   dataStore,
@@ -84,13 +82,13 @@ describe("$hydratedFeeds", () => {
   const feedURI = "at://did:test/app.bsky.feed.generator/test";
 
   it("should return null when feed does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedFeeds.get(feedURI), null);
   });
 
   it("should hydrate and return a feed with posts", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
 
     const rawFeed = {
@@ -115,7 +113,7 @@ describe("$hydratedFeeds", () => {
   });
 
   it("should apply patches to posts in feed", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
 
     const rawFeed = {
@@ -143,7 +141,7 @@ describe("$hydratedHomeFeeds", () => {
   const feedURI = "at://did:test/app.bsky.feed.generator/test";
 
   it("should read from the home feed store and home hidden items", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, hiddenFeedItemsStore } = makeDerived(dataStore);
     dataStore.$posts.set("post1", { uri: "post1" });
     dataStore.$posts.set("post2", { uri: "post2" });
@@ -202,7 +200,7 @@ describe("$hydratedFeeds post numbering", () => {
   }
 
   it("reads the item numbering from the store and infers root and parent numbers", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const root = opPost("p1");
     const parent = opPost("p2", { parent: root, root });
@@ -216,7 +214,7 @@ describe("$hydratedFeeds post numbering", () => {
   });
 
   it("gives the parent the root number when the post is second in the run", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const root = opPost("p1");
     const parent = opPost("p2", { parent: root, root });
@@ -230,7 +228,7 @@ describe("$hydratedFeeds post numbering", () => {
   });
 
   it("does not infer context numbers for reposts", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const root = opPost("p1");
     const parent = opPost("p2", { parent: root, root });
@@ -252,7 +250,7 @@ describe("$hydratedFeeds post numbering", () => {
   });
 
   it("does not infer context numbers when the root or parent is by another author", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const root = createPost({
       uri: "at://did:plc:other/app.bsky.feed.post/p1",
@@ -270,7 +268,7 @@ describe("$hydratedFeeds post numbering", () => {
   });
 
   it("leaves numbering null on items without it", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const root = opPost("p1");
     const parent = opPost("p2", { parent: root, root });
@@ -298,7 +296,7 @@ describe("$hydratedFeeds post numbering", () => {
 
 describe("$hydratedAuthorFeeds post numbering", () => {
   it("reads the item numbering from the store", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const post = createPost({
       uri: "at://did:plc:op/app.bsky.feed.post/p1",
@@ -318,7 +316,7 @@ describe("$hydratedAuthorFeeds post numbering", () => {
 
 describe("$postNumbering", () => {
   it("reads the cached feed numbering for a post", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.equal(derived.$postNumbering.get("uri1"), null);
     dataStore.$postNumbering.set("uri1", { index: 2, count: 3 });
@@ -331,7 +329,7 @@ describe("$postNumbering", () => {
 
 describe("$hydratedEmbeddedPosts", () => {
   it("hydrates embedded posts without exposing them as full posts", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const post = {
       uri: "at://did:test/app.bsky.feed.post/quoted",
@@ -352,13 +350,13 @@ describe("$hydratedHashtagFeeds", () => {
   const hashtagKey = "javascript-top";
 
   it("should return null when feed does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedHashtagFeeds.get(hashtagKey), null);
   });
 
   it("should hydrate and return a feed with posts", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
 
     const rawFeed = {
@@ -380,7 +378,7 @@ describe("$hydratedHashtagFeeds", () => {
   });
 
   it("should attach parentAuthor when post is a reply and parent is loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
 
     const parentAuthor = { did: "did:parent", handle: "parent.test" };
@@ -412,7 +410,7 @@ describe("$hydratedHashtagFeeds", () => {
   });
 
   it("should apply patches to posts in feed", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
 
     const rawFeed = {
@@ -435,7 +433,7 @@ describe("$hydratedHashtagFeeds", () => {
   });
 
   it("should filter out muted, hidden, and hide-labeled posts", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         isPostHidden: (uri) => uri === "hidden",
@@ -475,13 +473,13 @@ describe("$hydratedProfiles", () => {
   const did = "did:plc:user";
 
   it("should return null when profile does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedProfiles.get(did), null);
   });
 
   it("should return the profile when it exists", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const profile = { did, handle: "user.test", followersCount: 10 };
     dataStore.$profiles.set(did, profile);
@@ -492,7 +490,7 @@ describe("$hydratedProfiles", () => {
   });
 
   it("should apply profile patches", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const profile = {
       did,
@@ -522,13 +520,13 @@ describe("$convoProfiles", () => {
   }
 
   it("should return an empty list for an unknown convo", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$convoProfiles.get(convoId), []);
   });
 
   it("should return the members when no other profiles are referenced", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     setupConvo(dataStore);
     const { derived } = makeDerived(dataStore);
     const profiles = derived.$convoProfiles.get(convoId);
@@ -537,7 +535,7 @@ describe("$convoProfiles", () => {
   });
 
   it("should append hydrated profiles referenced by the last interaction", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     setupConvo(dataStore, {
       lastMessage: { id: "msg1", sender: { did: referencedDid } },
     });
@@ -551,7 +549,7 @@ describe("$convoProfiles", () => {
   });
 
   it("should append hydrated profiles referenced by loaded messages", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     setupConvo(dataStore);
     dataStore.$convoMessages.set(convoId, {
       messages: [
@@ -572,7 +570,7 @@ describe("$convoProfiles", () => {
   });
 
   it("should not duplicate referenced profiles that are also members", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     setupConvo(dataStore, {
       lastMessage: { id: "msg1", sender: { did: memberDid } },
     });
@@ -583,7 +581,7 @@ describe("$convoProfiles", () => {
   });
 
   it("should skip referenced dids whose profiles are not hydrated", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     setupConvo(dataStore, {
       lastMessage: { id: "msg1", sender: { did: referencedDid } },
     });
@@ -599,13 +597,13 @@ describe("$hydratedAuthorFeeds", () => {
   const feedURI = `${did}-posts`;
 
   it("should return null when author feed does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedAuthorFeeds.get(feedURI), null);
   });
 
   it("should hydrate and return an author feed", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const post1 = { uri: "post1", likeCount: 1 };
     const post2 = { uri: "post2", likeCount: 2 };
@@ -623,7 +621,7 @@ describe("$hydratedAuthorFeeds", () => {
   });
 
   it("should filter to replies-only for replies feed type", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const repliesFeedURI = `${did}-replies`;
     const post1 = { uri: "post1" };
@@ -647,7 +645,7 @@ describe("$hydratedAuthorFeeds", () => {
   });
 
   it("should pass through tombstone reply roots and parents unchanged", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const repliesFeedURI = `${did}-replies`;
     const notFoundRoot = {
@@ -677,7 +675,7 @@ describe("$hydratedAuthorFeeds", () => {
   });
 
   it("should hydrate postView reply roots and parents from the post store", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const repliesFeedURI = `${did}-replies`;
     const rootPost = { uri: "root", likeCount: 3 };
@@ -701,7 +699,7 @@ describe("$hydratedAuthorFeeds", () => {
   });
 
   it("should apply author feed patches", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const pinnedPost = { uri: "pinned", likeCount: 0 };
     const otherPost = { uri: "other", likeCount: 0 };
@@ -724,13 +722,13 @@ describe("$actorFeeds", () => {
   const did = "did:plc:author";
 
   it("should return null when actor feeds do not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$actorFeeds.get(did), null);
   });
 
   it("should return the stored actor feeds", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const actorFeeds = {
       feeds: [
@@ -804,7 +802,7 @@ describe("feed generator and list moderation", () => {
   ];
 
   function setup() {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       labelerDefs: makeLabelerDefs(),
     });
@@ -880,13 +878,13 @@ describe("$profileChatStatus", () => {
   const did = "did:plc:user";
 
   it("should return null when chat status does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$profileChatStatus.get(did), null);
   });
 
   it("should return the stored chat status", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const status = { canChat: true, convo: null };
     dataStore.$profileChatStatus.set(did, status);
@@ -898,13 +896,13 @@ describe("$labelerInfo", () => {
   const did = "did:plc:labeler";
 
   it("should return null when labeler info does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$labelerInfo.get(did), null);
   });
 
   it("should return the stored labeler info", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const info = { policies: { labelValues: ["spam"] } };
     dataStore.$labelerInfo.set(did, info);
@@ -914,7 +912,7 @@ describe("$labelerInfo", () => {
 
 describe("$labelerSettings", () => {
   it("should return labeler settings from preferences", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const labelerDid = "did:plc:labeler";
     const result = derived.$labelerSettings.get(labelerDid);
@@ -925,13 +923,13 @@ describe("$labelerSettings", () => {
 
 describe("$hydratedBookmarks", () => {
   it("should return null when bookmarks do not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedBookmarks.get(), null);
   });
 
   it("should hydrate and return bookmarks", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const post1 = { uri: "post1", likeCount: 5 };
     const post2 = { uri: "post2", likeCount: 10 };
@@ -949,7 +947,7 @@ describe("$hydratedBookmarks", () => {
   });
 
   it("should attach parentAuthor when bookmarked post is a reply", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const parentAuthor = { did: "did:parent", handle: "parent.test" };
     dataStore.$posts.set("post-parent", {
@@ -977,13 +975,13 @@ describe("$hydratedBookmarks", () => {
 
 describe("$hydratedPinnedItems", () => {
   it("should return null when pinned items are not set", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedPinnedItems.get(), null);
   });
 
   it("should hydrate pinned feed generators from the store", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const creator = { did: "did:plc:creator", handle: "creator.test" };
     const fg1 = { uri: "feed-1", displayName: "Feed One", creator };
@@ -1004,7 +1002,7 @@ describe("$hydratedPinnedItems", () => {
   });
 
   it("should hydrate list and timeline entries", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const list = {
       uri: "list-1",
@@ -1028,13 +1026,13 @@ describe("$hydratedPosts (post hydration)", () => {
   const postURI = "at://did:test/app.bsky.feed.post/x";
 
   it("should return null when the post does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedPosts.get(postURI), null);
   });
 
   it("should mark the post when it contains a muted word", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({ postHasMutedWord: () => true }),
     });
@@ -1044,7 +1042,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should not mark the post when there is no muted word match", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1054,7 +1052,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should mark the post hidden when preferences say so", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({ isPostHidden: () => true }),
     });
@@ -1064,7 +1062,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should attach badge, content, and media labels from preferences", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getBadgeLabelsForPost: () => ["badge"],
@@ -1080,7 +1078,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should leave the post untouched when no labels apply", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1092,7 +1090,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should compose muted/hidden/label marks on a single post", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         postHasMutedWord: () => true,
@@ -1108,7 +1106,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should synthesize a #blockedPost when the viewer blocks the author", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1133,7 +1131,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should not re-synthesize a post that is already a #blockedPost", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1166,7 +1164,7 @@ describe("$hydratedPosts (post hydration)", () => {
   }
 
   it("should keep a viewer-blocked quote as blocked when the quoted post is not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1182,7 +1180,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should mark a viewer-blocked quote as deleted when the post is confirmed unavailable", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1203,7 +1201,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should mark a blocked-by quote as deleted when the post is confirmed unavailable", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1221,7 +1219,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should keep a viewer-blocked quote blocked even when the quoted post is loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1244,7 +1242,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should resolve a third-party-blocked quote when the quoted post is loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1265,7 +1263,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should keep the quote blocked when the quoted author blocks the viewer", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1285,7 +1283,7 @@ describe("$hydratedPosts (post hydration)", () => {
   });
 
   it("should return the post unchanged when there is no blocked quote to resolve", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1303,7 +1301,7 @@ describe("$convoForProfile", () => {
   const members = [{ did: "did:plc:me" }, { did: profileDid }];
 
   it("should return the direct convo containing the profile", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$convos.set("direct1", {
       id: "direct1",
       members,
@@ -1315,7 +1313,7 @@ describe("$convoForProfile", () => {
   });
 
   it("should ignore group convos even with two members", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$convos.set("group1", {
       id: "group1",
       members,
@@ -1338,7 +1336,7 @@ describe("$hydratedConvoMessages", () => {
   const convoId = "convo-1";
 
   it("should return null when the convo has no messages", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedConvoMessages.get(convoId), null);
   });
@@ -1354,7 +1352,7 @@ describe("$hydratedConvoMessages", () => {
   }
 
   it("should pass through raw messages and cursor", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     seedMessages(
       dataStore,
       [
@@ -1372,7 +1370,7 @@ describe("$hydratedConvoMessages", () => {
   });
 
   it("should preserve replyTo when present on a message", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const replyTo = {
       $type: "chat.bsky.convo.defs#messageView",
       id: "m1",
@@ -1405,7 +1403,7 @@ describe("$hydratedConvoMessages", () => {
   });
 
   it("should drop reactions from senders the viewer is blocking or blocked by", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     seedConvoMembers(dataStore, [
       {
         did: "did:plc:blocked",
@@ -1433,7 +1431,7 @@ describe("$hydratedConvoMessages", () => {
   });
 
   it("should keep reactions from senders who are not convo members", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     seedConvoMembers(dataStore, [{ did: "did:plc:alice", viewer: {} }]);
     seedMessages(dataStore, [
       {
@@ -1449,7 +1447,7 @@ describe("$hydratedConvoMessages", () => {
   });
 
   it("should leave messages without reactions untouched", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     seedMessages(dataStore, [
       { id: "m1", sender: { did: "did:plc:alice" }, text: "hello" },
     ]);
@@ -1459,7 +1457,7 @@ describe("$hydratedConvoMessages", () => {
   });
 
   it("should not recompute when the convo changes but members stay the same", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const members = [{ did: "did:plc:alice", viewer: {} }];
     dataStore.$convos.set(convoId, { id: convoId, members, unreadCount: 3 });
     seedMessages(dataStore, [
@@ -1511,7 +1509,7 @@ describe("$hydratedDrafts", () => {
 
   // `localMedia` seeds the store's $media: path -> { url } | null
   function hydrateDraftPosts(draftViews, { localMedia = {} } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const draftMediaStore = new DraftMediaStore("test-media");
     draftMediaStore.$media.set(localMedia);
     const { derived } = makeDerived(dataStore, { draftMediaStore });
@@ -1520,7 +1518,7 @@ describe("$hydratedDrafts", () => {
   }
 
   it("is null before loading and carries the view fields and cursor through", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedDrafts.get(), null);
     dataStore.$drafts.set({ drafts: [makeDraftView()], cursor: "next" });
@@ -1677,13 +1675,13 @@ describe("$groupConvoMemberList", () => {
   const convoId = "convo1";
 
   it("should return null when nothing is loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$groupConvoMemberList.get(convoId), null);
   });
 
   it("should pass through the stored members and cursor", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$convoMemberLists.set(convoId, {
       members: [{ did: "did:plc:alice" }, { did: "did:plc:bob" }],
       cursor: "2",
@@ -1719,7 +1717,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   }
 
   it("should mark a quoted post that contains a muted word", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         quotedPostHasMutedWord: (quotedPost) => quotedPost.uri === quotedUri,
@@ -1732,7 +1730,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   });
 
   it("should mark a quoted post that is hidden", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         isPostHidden: (uri) => uri === quotedUri,
@@ -1745,7 +1743,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   });
 
   it("should attach a blur label to the post author", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getProfileBlurLabel: (author) =>
@@ -1762,7 +1760,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   });
 
   it("should replace a quoted post's author with the stored profile", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1779,7 +1777,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   });
 
   it("should apply profile patches to a quoted post's author", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1793,7 +1791,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   });
 
   it("should keep the embed author when no stored profile exists", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1803,7 +1801,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   });
 
   it("should not replace the author of a blocked quote", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1829,7 +1827,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   });
 
   it("should keep a third-party-blocked quote blocked when the quoted post is not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -1869,7 +1867,7 @@ describe("$hydratedPosts (join link previews)", () => {
   }
 
   it("should attach a loaded join link preview to an invite link embed", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const preview = {
       $type: "chat.bsky.group.defs#joinLinkPreviewView",
@@ -1884,7 +1882,7 @@ describe("$hydratedPosts (join link previews)", () => {
   });
 
   it("should leave the embed unchanged when no preview is loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$posts.set(postURI, makeInviteLinkPost());
     const result = derived.$hydratedPosts.get(postURI);
@@ -1896,7 +1894,7 @@ describe("$hydratedFeeds (reason, replies, following feed)", () => {
   const feedURI = "at://did:test/app.bsky.feed.generator/test";
 
   it("should preserve the feed item reason", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const reason = {
       $type: "app.bsky.feed.defs#reasonRepost",
@@ -1912,7 +1910,7 @@ describe("$hydratedFeeds (reason, replies, following feed)", () => {
   });
 
   it("should hydrate reply root and parent post views and pass through other reply nodes", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const rootPost = { uri: "root1", record: { text: "r" }, likeCount: 7 };
     const parentPost = { uri: "parent1", record: { text: "p" }, likeCount: 3 };
@@ -1945,7 +1943,7 @@ describe("$hydratedFeeds (reason, replies, following feed)", () => {
   });
 
   it("should run the following feed through the following filter pipeline", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const post = createPost({
       uri: "at://did:plc:author/app.bsky.feed.post/1",
@@ -1964,7 +1962,7 @@ describe("$hydratedFeeds (reason, replies, following feed)", () => {
   });
 
   it("should filter following feed replies by the session DID before the current user loads", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       currentUserDid: "did:plc:me",
     });
@@ -2024,13 +2022,13 @@ describe("$notifications", () => {
   }
 
   it("should return null when notifications are not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$notifications.get(), null);
   });
 
   it("should attach the liked post as subject when it is loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$posts.set("post1", { uri: "post1", record: { text: "hi" } });
     seedNotifications(dataStore, [
@@ -2042,7 +2040,7 @@ describe("$notifications", () => {
   });
 
   it("should attach an unavailable subject when the liked post is missing", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedNotifications(dataStore, [
       createNotification({ reason: "repost", author, reasonSubject: "gone" }),
@@ -2052,7 +2050,7 @@ describe("$notifications", () => {
   });
 
   it("should resolve via-repost notifications from the record subject", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$posts.set("post1", { uri: "post1", record: { text: "hi" } });
     seedNotifications(dataStore, [
@@ -2067,7 +2065,7 @@ describe("$notifications", () => {
   });
 
   it("should attach post and parent for reply notifications", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$posts.set("reply1", { uri: "reply1", record: { text: "r" } });
     dataStore.$posts.set("parent1", { uri: "parent1", record: { text: "p" } });
@@ -2085,7 +2083,7 @@ describe("$notifications", () => {
   });
 
   it("should leave parentPost null for mentions without a reply parent", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$posts.set("m1", { uri: "m1", record: { text: "m" } });
     seedNotifications(dataStore, [
@@ -2097,7 +2095,7 @@ describe("$notifications", () => {
   });
 
   it("should attach the post for subscribed-post notifications", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$posts.set("s1", { uri: "s1", record: { text: "s" } });
     seedNotifications(dataStore, [
@@ -2108,7 +2106,7 @@ describe("$notifications", () => {
   });
 
   it("should filter out subscribed-post notifications whose post has a muted word", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         postHasMutedWord: (post) => post.uri === "muted",
@@ -2128,7 +2126,7 @@ describe("$notifications", () => {
   });
 
   it("should pass through notifications with other reasons unchanged", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const notification = createNotification({ reason: "follow", author });
     seedNotifications(dataStore, [notification]);
@@ -2137,7 +2135,7 @@ describe("$notifications", () => {
   });
 
   it("should hydrate the author from the profile store", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getBadgeLabelsForProfile: () => ["verified"],
@@ -2153,7 +2151,7 @@ describe("$notifications", () => {
   });
 
   it("should override isRead using the captured seenAt", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedNotifications(dataStore, [
       createNotification({
@@ -2178,7 +2176,7 @@ describe("$notifications", () => {
   });
 
   it("should treat a notification indexed exactly at seenAt as read", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedNotifications(dataStore, [
       createNotification({
@@ -2193,7 +2191,7 @@ describe("$notifications", () => {
   });
 
   it("should trust the server isRead when seenAt is null", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedNotifications(dataStore, [
       createNotification({ reason: "follow", author, uri: "r", isRead: true }),
@@ -2205,7 +2203,7 @@ describe("$notifications", () => {
   });
 
   it("should filter out notifications from authors the viewer is blocking", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const blocked = createProfile({
       did: "did:plc:blocked",
@@ -2222,7 +2220,7 @@ describe("$notifications", () => {
   });
 
   it("should filter out notifications from muted authors the viewer does not follow", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const muted = createProfile({
       did: "did:plc:muted",
@@ -2239,7 +2237,7 @@ describe("$notifications", () => {
   });
 
   it("should keep notifications from muted authors when the viewer follows them", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const mutedFollow = createProfile({
       did: "did:plc:mutedfollow",
@@ -2258,7 +2256,7 @@ describe("$notifications", () => {
   });
 
   it("should recompute isRead when seenAt is captured later", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedNotifications(dataStore, [
       createNotification({
@@ -2319,7 +2317,7 @@ describe("$notifications", () => {
     }
 
     it("should hide notifications from authors with a hide account label", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -2332,7 +2330,7 @@ describe("$notifications", () => {
     });
 
     it("should keep notifications from authors with a warn account label", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -2344,7 +2342,7 @@ describe("$notifications", () => {
     });
 
     it("should ignore hide labels on the author's profile record", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -2358,7 +2356,7 @@ describe("$notifications", () => {
     });
 
     it("should keep notifications from followed authors with a hide account label", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -2372,7 +2370,7 @@ describe("$notifications", () => {
     });
 
     it("should hide notifications from followed authors with !hide or !takedown", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -2397,7 +2395,7 @@ describe("$notifications", () => {
     });
 
     it("should hide notifications carrying a hide label themselves", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -2414,7 +2412,7 @@ describe("$notifications", () => {
 
     for (const reason of ["reply", "mention", "quote"]) {
       it(`should hide ${reason} notifications whose post has a hide label, even from followed authors`, () => {
-        const dataStore = new DataStore(createSessionState(null));
+        const dataStore = makeTestDataStore();
         const { derived } = makeDerived(dataStore, {
           labelerDefs: makeLabelerDefs(),
         });
@@ -2457,13 +2455,13 @@ describe("$notifications", () => {
 
 describe("$mentionNotifications", () => {
   it("should return null when mention notifications are not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$mentionNotifications.get(), null);
   });
 
   it("should hydrate mention notifications", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const author = createProfile({ did: "did:plc:a", handle: "a.test" });
     dataStore.setProfiles([author]);
@@ -2485,7 +2483,7 @@ describe("$mentionNotifications", () => {
   });
 
   it("should override isRead using the shared seenAt from the main feed", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const author = createProfile({ did: "did:plc:a", handle: "a.test" });
     dataStore.setProfiles([author]);
@@ -2509,7 +2507,7 @@ describe("$hydratedPostThreads", () => {
   const threadUri = "post1";
 
   it("should return null when the thread or its hidden replies are not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedPostThreads.get(threadUri), null);
     dataStore.setPostThread(threadUri, {
@@ -2521,7 +2519,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should pass through an empty (not found) thread", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const notFound = {
       $type: "app.bsky.feed.defs#notFoundPost",
@@ -2533,7 +2531,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should return null when the thread root post is not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.setPostThread(threadUri, {
       $type: "app.bsky.feed.defs#threadViewPost",
@@ -2544,7 +2542,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should hydrate replies, marking hidden ones and passing through non-post replies", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const blockedReply = {
       $type: "app.bsky.feed.defs#blockedPost",
@@ -2621,7 +2619,7 @@ describe("$hydratedPostThreads", () => {
   }
 
   it("should mark replies in the root threadgate's hiddenReplies as hidden by the threadgate", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedThreadWithReply(dataStore, {
       hiddenReplies: ["reply1"],
@@ -2633,7 +2631,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should not attribute a server-only hide to the threadgate", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedThreadWithReply(dataStore, { hiddenReplies: [], serverHidden: true });
     const reply = derived.$hydratedPostThreads.get(threadUri).replies[0];
@@ -2642,7 +2640,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should mark unhidden replies as not hidden by the threadgate", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedThreadWithReply(dataStore, { hiddenReplies: [], serverHidden: false });
     const reply = derived.$hydratedPostThreads.get(threadUri).replies[0];
@@ -2651,7 +2649,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should hide a reply from a pending threadgate patch before the appview catches up", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     seedThreadWithReply(dataStore, { hiddenReplies: [], serverHidden: false });
     assert.deepEqual(
@@ -2669,7 +2667,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should show a reply the root threadgate no longer hides despite a stale server verdict", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     seedThreadWithReply(dataStore, {
       hiddenReplies: [],
@@ -2682,7 +2680,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should keep a reply hidden for other reasons after its threadgate hide is removed", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     seedThreadWithReply(dataStore, {
       hiddenReplies: ["reply1"],
@@ -2699,7 +2697,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should fall back to the appview's threadgate verdict when the root post isn't loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const rootUri = "missing-root";
     const anchor = {
@@ -2749,7 +2747,7 @@ describe("$hydratedPostThreads", () => {
   }
 
   it("should hydrate a parent chain recursively", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const grandparent = { $type: "app.bsky.feed.defs#notFoundPost", uri: "gp" };
     dataStore.$posts.set("pp", { uri: "pp", record: { text: "parent" } });
@@ -2765,7 +2763,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should replace a confirmed-unavailable parent with an unavailable post", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$unavailablePosts.set("pp", createUnavailablePost("pp"));
     seedThreadWithParent(dataStore, {
@@ -2779,7 +2777,7 @@ describe("$hydratedPostThreads", () => {
   });
 
   it("should keep a blocked parent as-is when the parent author blocks the viewer", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const blockedParent = {
       $type: "app.bsky.feed.defs#blockedPost",
@@ -2814,7 +2812,7 @@ describe("$hydratedPostThreads post numbering", () => {
   }
 
   it("stamps numbering on the anchor, its parents, and OP replies", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const root = opPost("p1", { replyCount: 1 });
     const second = opPost("p2", { parent: root, root, replyCount: 2 });
@@ -2850,7 +2848,7 @@ describe("$hydratedPostThreads post numbering", () => {
   });
 
   it("leaves numbering null on a thread with no OP run", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const root = opPost("p1", { replyCount: 1 });
     dataStore.setPosts([root]);
@@ -2872,7 +2870,7 @@ describe("actor search results", () => {
   }
 
   it("$profileSearchResults should be null before a search and hydrate after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$profileSearchResults.get(), null);
     assert.deepEqual(derived.$profileSearchCursor.get(), null);
@@ -2888,7 +2886,7 @@ describe("actor search results", () => {
   });
 
   it("$chatRecipientSearchResults should be null before a search and hydrate after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$chatRecipientSearchResults.get(), null);
     seedProfile(dataStore);
@@ -2898,7 +2896,7 @@ describe("actor search results", () => {
   });
 
   it("$searchTypeaheadResults should be null before a search and hydrate after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$searchTypeaheadResults.get(), null);
     seedProfile(dataStore);
@@ -2973,7 +2971,7 @@ describe("actor search results", () => {
     }
 
     it("should hide blocked, blocking, and hide-labeled accounts but keep muted ones", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -2991,7 +2989,7 @@ describe("actor search results", () => {
     });
 
     it("should apply the same filtering to the sidebar typeahead", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -3008,7 +3006,7 @@ describe("actor search results", () => {
     });
 
     it("should keep an exact handle match even when blocked or hide-labeled", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -3033,7 +3031,7 @@ describe("actor search results", () => {
     });
 
     it("should apply the same filtering to the mention typeahead", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -3050,7 +3048,7 @@ describe("actor search results", () => {
     });
 
     it("should hide an exact handle match with !hide or !takedown", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -3069,7 +3067,7 @@ describe("actor search results", () => {
     });
 
     it("should never hide the current user", () => {
-      const dataStore = new DataStore(createSessionState(null));
+      const dataStore = makeTestDataStore();
       const { derived } = makeDerived(dataStore, {
         labelerDefs: makeLabelerDefs(),
       });
@@ -3089,7 +3087,7 @@ describe("actor search results", () => {
 
 describe("$feedSearchResults", () => {
   it("should be null before a search and pass feeds through after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$feedSearchResults.get(), null);
     assert.deepEqual(derived.$feedSearchCursor.get(), null);
@@ -3108,7 +3106,7 @@ describe("$feedSearchResults", () => {
 
 describe("post search results", () => {
   it("should be null before a search and hydrate loaded posts after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$postSearchResultsTop.get(), null);
     assert.deepEqual(derived.$postSearchResultsLatest.get(), null);
@@ -3133,7 +3131,7 @@ describe("post search results", () => {
   });
 
   it("should filter out muted, hidden, and hide-labeled posts", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         isPostHidden: (uri) => uri === "hidden",
@@ -3172,13 +3170,13 @@ describe("$hydratedPostQuotes", () => {
   const postUri = "post1";
 
   it("should return null when quotes are not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedPostQuotes.get(postUri), null);
   });
 
   it("should hydrate loaded quote posts and skip missing ones", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$posts.set("quote1", { uri: "quote1", record: { text: "q" } });
     dataStore.$postQuotes.set(postUri, {
@@ -3192,7 +3190,7 @@ describe("$hydratedPostQuotes", () => {
   });
 
   it("should omit quotes whose quoted post was detached", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const detachedEmbed = {
       $type: "app.bsky.embed.record#view",
@@ -3240,13 +3238,13 @@ describe("$listMembers", () => {
   const listUri = "at://did:plc:owner/app.bsky.graph.list/1";
 
   it("should return null when list members are not loaded", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$listMembers.get(listUri), null);
   });
 
   it("should hydrate member profiles and carry the cursor", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const did = "did:plc:member";
     dataStore.setProfiles([createProfile({ did, handle: "member.test" })]);
@@ -3262,7 +3260,7 @@ describe("$listMembers", () => {
   });
 
   it("should list the dids of members who opted out", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.setProfiles([
       createProfile({ did: "did:plc:in", handle: "in.test" }),
@@ -3287,7 +3285,7 @@ describe("$lists / $starterPacks reference list opt-out", () => {
   const localUri = "at://did:plc:me/app.bsky.graph.referencelistoptout/local";
 
   function setup() {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.$lists.set(listUri, {
       uri: listUri,
@@ -3335,7 +3333,7 @@ describe("$lists / $starterPacks reference list opt-out", () => {
   });
 
   it("leaves starter packs without a list untouched", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const starterPack = {
       uri: starterPackUri,
@@ -3350,7 +3348,7 @@ describe("$hydratedProfiles (labels)", () => {
   const did = "did:plc:user";
 
   it("should attach a blur label from preferences", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({ getProfileBlurLabel: () => "adult" }),
     });
@@ -3360,7 +3358,7 @@ describe("$hydratedProfiles (labels)", () => {
   });
 
   it("should attach badge labels from preferences", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getBadgeLabelsForProfile: () => ["verified"],
@@ -3372,7 +3370,7 @@ describe("$hydratedProfiles (labels)", () => {
   });
 
   it("should drop links whose labels would blur or hide them", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getLinkBlurLabel: (linkView) =>
@@ -3409,7 +3407,7 @@ describe("$hydratedProfiles (labels)", () => {
   });
 
   it("should return the profile unchanged when no labels apply", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -3430,7 +3428,7 @@ describe("$mutedProfiles and $blockedProfiles", () => {
   }
 
   it("should attach badge labels to muted profiles", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getBadgeLabelsForProfile: () => ["verified"],
@@ -3443,7 +3441,7 @@ describe("$mutedProfiles and $blockedProfiles", () => {
   });
 
   it("should attach badge labels to blocked profiles", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getBadgeLabelsForProfile: () => ["verified"],
@@ -3457,7 +3455,7 @@ describe("$mutedProfiles and $blockedProfiles", () => {
   });
 
   it("should return the lists unchanged when no labels apply", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -3468,7 +3466,7 @@ describe("$mutedProfiles and $blockedProfiles", () => {
   });
 
   it("should reflect profile patches in the list", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -3483,13 +3481,13 @@ describe("$hydratedDetailedProfiles", () => {
   const did = "did:plc:user";
 
   it("should return null when the detailed profile does not exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$hydratedDetailedProfiles.get(did), null);
   });
 
   it("should return the profile unchanged when no labels apply", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -3504,7 +3502,7 @@ describe("$hydratedDetailedProfiles", () => {
   });
 
   it("should attach blur and badge labels from preferences", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
         getProfileBlurLabel: () => "adult",
@@ -3546,14 +3544,14 @@ describe("$convoList and $convoRequestList", () => {
   }
 
   it("$convoList should be null before loading", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$convoList.get(), null);
     assert.deepEqual(derived.$convoListCursor.get(), null);
   });
 
   it("$convoList should sort convos by last interaction, newest first", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const older = makeConvoWithMessage("older", "2026-01-01T00:00:00.000Z");
     const newer = makeConvoWithMessage("newer", "2026-01-05T00:00:00.000Z");
     seedConvos(dataStore, [older, newer]);
@@ -3571,14 +3569,14 @@ describe("$convoList and $convoRequestList", () => {
   });
 
   it("$convoRequestList should be null before loading", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$convoRequestList.get(), null);
     assert.deepEqual(derived.$convoRequestListCursor.get(), null);
   });
 
   it("$convoRequestList should drop unknown convos and sort the rest", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const older = makeConvoWithMessage(
       "older",
       "2026-01-01T00:00:00.000Z",
@@ -3613,7 +3611,7 @@ describe("$convoProfiles (labels)", () => {
   }
 
   it("should attach badge labels to convo members", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     seedConvo(dataStore);
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
@@ -3625,7 +3623,7 @@ describe("$convoProfiles (labels)", () => {
   });
 
   it("should attach a blur label to convo members", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     seedConvo(dataStore);
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({ getProfileBlurLabel: () => "adult" }),
@@ -3635,7 +3633,7 @@ describe("$convoProfiles (labels)", () => {
   });
 
   it("should return members unchanged when no labels apply", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     seedConvo(dataStore);
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences(),
@@ -3656,7 +3654,7 @@ describe("interaction and graph list hydration", () => {
   }
 
   it("$postLikes should be null before loading and hydrate actors after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$postLikes.get("post1"), null);
     seedActor(dataStore);
@@ -3671,7 +3669,7 @@ describe("interaction and graph list hydration", () => {
   });
 
   it("$postReposts should be null before loading and hydrate actors after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$postReposts.get("post1"), null);
     seedActor(dataStore);
@@ -3685,7 +3683,7 @@ describe("interaction and graph list hydration", () => {
   });
 
   it("$profileFollows should be null before loading and hydrate actors after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$profileFollows.get("did:plc:subject"), null);
     seedActor(dataStore);
@@ -3699,7 +3697,7 @@ describe("interaction and graph list hydration", () => {
   });
 
   it("$profileFollowers should be null before loading and hydrate actors after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$profileFollowers.get("did:plc:subject"), null);
     seedActor(dataStore);
@@ -3713,7 +3711,7 @@ describe("interaction and graph list hydration", () => {
   });
 
   it("$knownFollowers should be null before loading and hydrate actors after", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$knownFollowers.get("did:plc:subject"), null);
     seedActor(dataStore);
@@ -3731,13 +3729,13 @@ describe("$isFollowPending / $isBlockPending / $isMutePending", () => {
   const did = "did:test:pending";
 
   it("$isFollowPending is false when no follow/unfollow patch is pending", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$isFollowPending.get(did), false);
   });
 
   it("$isFollowPending flips true while a followProfile patch is pending", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const patchId = patchStore.addProfilePatch(did, { type: "followProfile" });
     assert.deepEqual(derived.$isFollowPending.get(did), true);
@@ -3746,14 +3744,14 @@ describe("$isFollowPending / $isBlockPending / $isMutePending", () => {
   });
 
   it("$isFollowPending flips true while an unfollowProfile patch is pending", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     patchStore.addProfilePatch(did, { type: "unfollowProfile" });
     assert.deepEqual(derived.$isFollowPending.get(did), true);
   });
 
   it("$isFollowPending ignores unrelated profile patches", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     patchStore.addProfilePatch(did, { type: "muteProfile" });
     patchStore.addProfilePatch(did, { type: "blockProfile" });
@@ -3761,7 +3759,7 @@ describe("$isFollowPending / $isBlockPending / $isMutePending", () => {
   });
 
   it("$isBlockPending covers blockProfile and unblockProfile", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const blockId = patchStore.addProfilePatch(did, { type: "blockProfile" });
     assert.deepEqual(derived.$isBlockPending.get(did), true);
@@ -3771,7 +3769,7 @@ describe("$isFollowPending / $isBlockPending / $isMutePending", () => {
   });
 
   it("$isMutePending covers muteProfile and unmuteProfile", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const muteId = patchStore.addProfilePatch(did, { type: "muteProfile" });
     assert.deepEqual(derived.$isMutePending.get(did), true);
@@ -3781,7 +3779,7 @@ describe("$isFollowPending / $isBlockPending / $isMutePending", () => {
   });
 
   it("$isMutePending covers reposts-only mute patches", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const muteId = patchStore.addProfilePatch(did, {
       type: "muteProfileReposts",
@@ -3793,7 +3791,7 @@ describe("$isFollowPending / $isBlockPending / $isMutePending", () => {
   });
 
   it("pending signals are keyed per profile", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     patchStore.addProfilePatch(did, { type: "followProfile" });
     assert.deepEqual(derived.$isFollowPending.get(did), true);
@@ -3803,7 +3801,7 @@ describe("$isFollowPending / $isBlockPending / $isMutePending", () => {
 
 describe("patched overlays ($patchedPosts / $patchedProfiles / $patchedConvos / $patchedMessages)", () => {
   it("$patchedPosts overlays post + author profile patches without mutating the store", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const postURI = "at://did:plc:author/app.bsky.feed.post/1";
     dataStore.setPosts([
@@ -3839,7 +3837,7 @@ describe("patched overlays ($patchedPosts / $patchedProfiles / $patchedConvos / 
   });
 
   it("patched overlays return the store object by reference when no patches exist", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const postURI = "at://did:plc:author/app.bsky.feed.post/1";
     const post = { uri: postURI, likeCount: 3, viewer: { like: null } };
@@ -3855,13 +3853,13 @@ describe("patched overlays ($patchedPosts / $patchedProfiles / $patchedConvos / 
   });
 
   it("$patchedPosts returns null when the underlying post is absent", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$patchedPosts.get("missing"), null);
   });
 
   it("$patchedProfiles overlays profile patches on $profiles reads", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const did = "did:plc:x";
     dataStore.$profiles.set(did, {
@@ -3877,7 +3875,7 @@ describe("patched overlays ($patchedPosts / $patchedProfiles / $patchedConvos / 
   });
 
   it("$patchedDetailedProfiles overlays profile patches on $detailedProfiles reads", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const did = "did:plc:x";
     dataStore.$detailedProfiles.set(did, {
@@ -3893,14 +3891,14 @@ describe("patched overlays ($patchedPosts / $patchedProfiles / $patchedConvos / 
   });
 
   it("patched profile overlays return null when the underlying profile is absent", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     assert.deepEqual(derived.$patchedProfiles.get("missing"), null);
     assert.deepEqual(derived.$patchedDetailedProfiles.get("missing"), null);
   });
 
   it("$patchedConvos overlays the patch and isolates convos", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     dataStore.$convos.set("convo-1", {
       id: "convo-1",
@@ -3920,7 +3918,7 @@ describe("patched overlays ($patchedPosts / $patchedProfiles / $patchedConvos / 
   });
 
   it("$patchedMessages overlays reaction patches without mutating the store", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore);
     const messageId = "msg-1";
     dataStore.$messages.set(messageId, { id: messageId, reactions: [] });
@@ -3967,7 +3965,7 @@ describe("thread mute hydration", () => {
   });
 
   function setup(posts) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived, patchStore } = makeDerived(dataStore, {
       preferences: fakePreferences(),
     });
@@ -4073,7 +4071,7 @@ describe("thread mute hydration", () => {
 
 describe("$threadView", () => {
   it("is null until preferences load, then reflects the thread view preference", () => {
-    const { derived } = makeDerived(new DataStore(createSessionState(null)));
+    const { derived } = makeDerived(makeTestDataStore());
     derived.preferencesProvider.$preferences.set(null);
     assert.equal(derived.$threadView.get(), null);
 
@@ -4089,7 +4087,7 @@ describe("$threadView", () => {
 
 describe("$verificationBadgesHidden", () => {
   it("is null until preferences load, then reflects the verification preference", () => {
-    const { derived } = makeDerived(new DataStore(createSessionState(null)));
+    const { derived } = makeDerived(makeTestDataStore());
     derived.preferencesProvider.$preferences.set(null);
     assert.equal(derived.$verificationBadgesHidden.get(), null);
 
@@ -4112,7 +4110,7 @@ describe("creator hydration", () => {
   const storedCreator = { ...embeddedCreator, displayName: "Stored" };
 
   function setup() {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     dataStore.setProfiles([storedCreator]);
     return { dataStore, derived };
@@ -4209,7 +4207,7 @@ describe("creator hydration", () => {
   });
 
   it("should keep the embedded creator when no profile is stored", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const list = { uri: "list-1", creator: embeddedCreator };
     dataStore.$lists.set("list-1", list);
@@ -4226,7 +4224,7 @@ describe("reposter hydration", () => {
   };
 
   it("should swap in the stored reposter on feed items", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore);
     const post = createPost({
       uri: "at://did:plc:author/app.bsky.feed.post/1",

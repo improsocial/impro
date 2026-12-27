@@ -1,5 +1,7 @@
 import { afterEach, mock } from "node:test";
 import { DataLayer } from "/js/dataLayer/dataLayer.js";
+import { DataStore } from "/js/dataLayer/dataStore.js";
+import { createSessionState } from "/js/dataLayer/sessionState.js";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
 import { LabelerDefsProvider } from "/js/dataLayer/labelerDefsProvider.js";
 import { createCachedState } from "/js/dataLayer/cachedState.js";
@@ -23,6 +25,11 @@ afterEach(() => {
 export function trackDisposable(disposable) {
   disposables.add(disposable);
   return disposable;
+}
+
+// A DataStore over logged-out session and cached state.
+export function makeTestDataStore() {
+  return new DataStore(createSessionState(null), createCachedState(null));
 }
 
 export function makeTestDataLayer({

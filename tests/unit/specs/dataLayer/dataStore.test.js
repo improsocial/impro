@@ -2,10 +2,41 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DataStore } from "/js/dataLayer/dataStore.js";
 import { createSessionState } from "/js/dataLayer/sessionState.js";
+import { createCachedState } from "/js/dataLayer/cachedState.js";
+import { makeTestDataStore } from "../../testHelpers.js";
+
+describe("cached state", () => {
+  const currentUser = { did: "did:plc:testuser", handle: "test.user" };
+  const pinnedItems = [
+    { type: "timeline", data: { uri: "following", displayName: "Following" } },
+  ];
+
+  it("should start from the cached current user and pinned items", () => {
+    const cachedState = createCachedState(null);
+    cachedState.$currentUser.set(currentUser);
+    cachedState.$pinnedItems.set(pinnedItems);
+
+    const dataStore = new DataStore(createSessionState(null), cachedState);
+
+    assert.deepEqual(dataStore.$currentUser.get(), currentUser);
+    assert.deepEqual(dataStore.$pinnedItems.get(), pinnedItems);
+  });
+
+  it("should cache the current user and pinned items when they are set", () => {
+    const cachedState = createCachedState(null);
+    const dataStore = new DataStore(createSessionState(null), cachedState);
+
+    dataStore.setCurrentUser(currentUser);
+    dataStore.setPinnedItems(pinnedItems);
+
+    assert.deepEqual(cachedState.$currentUser.get(), currentUser);
+    assert.deepEqual(cachedState.$pinnedItems.get(), pinnedItems);
+  });
+});
 
 describe("setPosts", () => {
   it("should insert multiple posts", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const posts = [
       { uri: "at://did:test/app.bsky.feed.post/1", record: { text: "one" } },
       { uri: "at://did:test/app.bsky.feed.post/2", record: { text: "two" } },
@@ -18,8 +49,8 @@ describe("setPosts", () => {
   });
 
   it("should match $posts.set behavior when given a single post", () => {
-    const dataStoreA = new DataStore(createSessionState(null));
-    const dataStoreB = new DataStore(createSessionState(null));
+    const dataStoreA = makeTestDataStore();
+    const dataStoreB = makeTestDataStore();
     const post = {
       uri: "at://did:test/app.bsky.feed.post/solo",
       record: { text: "solo" },
@@ -33,7 +64,7 @@ describe("setPosts", () => {
   });
 
   it("should store nested quoted posts as embedded previews", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const nestedQuotedPost = {
       $type: "app.bsky.embed.record#viewRecord",
       uri: "at://did:test/app.bsky.feed.post/nested",
@@ -98,7 +129,7 @@ describe("setPosts", () => {
   });
 
   it("should replace an embedded preview with a full post", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const quotedUri = "at://did:test/app.bsky.feed.post/quoted";
     const quotedPost = {
       $type: "app.bsky.embed.record#viewRecord",
@@ -134,7 +165,7 @@ describe("setPosts", () => {
   });
 
   it("should normalize post authors into $profiles", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const author = {
       did: "did:test:author",
       handle: "author.test",
@@ -152,7 +183,7 @@ describe("setPosts", () => {
   });
 
   it("should normalize quoted post authors into $profiles", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const quotedAuthor = { did: "did:test:quoted", handle: "quoted.test" };
     dataStore.setPosts([
       {
@@ -178,7 +209,7 @@ describe("setPosts", () => {
 
 describe("mergeProfile", () => {
   it("should keep fields the new fragment does not carry", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.mergeProfile({
       did: "did:test:a",
       handle: "a.test",
@@ -201,7 +232,7 @@ describe("mergeProfile", () => {
   });
 
   it("should not merge tombstone authors without a handle", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.mergeProfile({
       did: "did:test:blocked",
       viewer: { blockedBy: true },
@@ -210,7 +241,7 @@ describe("mergeProfile", () => {
   });
 
   it("should not dirty the entry when nothing changed", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const profile = {
       did: "did:test:a",
       handle: "a.test",
@@ -227,7 +258,7 @@ describe("setFeedGenerators / setLists / setStarterPacks", () => {
   const creator = { did: "did:plc:creator", handle: "creator.test" };
 
   it("should store feed generators by uri and merge their creators", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const feedGenerator = { uri: "at://did:plc:creator/feed/1", creator };
 
     dataStore.setFeedGenerators([feedGenerator]);
@@ -240,7 +271,7 @@ describe("setFeedGenerators / setLists / setStarterPacks", () => {
   });
 
   it("should store lists by uri and merge their creators", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const list = { uri: "at://did:plc:creator/list/1", creator };
 
     dataStore.setLists([list]);
@@ -250,7 +281,7 @@ describe("setFeedGenerators / setLists / setStarterPacks", () => {
   });
 
   it("should store starter packs by uri and merge their creators", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const starterPack = { uri: "at://did:plc:creator/pack/1", creator };
 
     dataStore.setStarterPacks([starterPack]);
@@ -262,7 +293,7 @@ describe("setFeedGenerators / setLists / setStarterPacks", () => {
 
 describe("setPostNumberingForFeed", () => {
   it("should save the numbering carried by feed items", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
 
     dataStore.setPostNumberingForFeed({
       feed: [
@@ -311,7 +342,7 @@ describe("setPostThread", () => {
   });
 
   it("should save the thread and the numbering of its OP run", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const postThread = threadViewPost(root, {
       replies: [threadViewPost(second, { replies: [] })],
     });
@@ -330,7 +361,7 @@ describe("setPostThread", () => {
   });
 
   it("should leave existing numbering alone when the thread has no OP run", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$postNumbering.set(root.uri, { index: 1, count: 5 });
 
     dataStore.setPostThread(root.uri, threadViewPost(root, { replies: [] }));
@@ -344,7 +375,7 @@ describe("setPostThread", () => {
 
 describe("setConvo", () => {
   it("should save the convo and prepend it to the loaded convo list", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$convoList.set({ convos: [{ id: "c1" }], cursor: "page2" });
     const convo = { id: "c2", status: "accepted" };
 
@@ -359,7 +390,7 @@ describe("setConvo", () => {
   });
 
   it("should replace an existing list entry instead of duplicating it", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$convoList.set({
       convos: [{ id: "c1", unreadCount: 0 }],
       cursor: null,
@@ -377,7 +408,7 @@ describe("setConvo", () => {
   });
 
   it("should leave unloaded lists null", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
 
     dataStore.setConvo({ id: "c1", status: "accepted" });
 
@@ -387,7 +418,7 @@ describe("setConvo", () => {
   });
 
   it("should route request convos to the request list", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$convoList.set({ convos: [], cursor: null });
     dataStore.$convoRequestList.set({ convos: [], cursor: null });
 
@@ -401,7 +432,7 @@ describe("setConvo", () => {
   });
 
   it("should move an accepted convo out of the request list", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$convoList.set({ convos: [], cursor: null });
     dataStore.$convoRequestList.set({
       convos: [{ id: "c1", status: "request" }],
@@ -429,13 +460,13 @@ describe("setPinnedItems", () => {
   };
 
   it("should save the pinned items", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.setPinnedItems([followingItem, feedItem]);
     assert.deepEqual(dataStore.$pinnedItems.get(), [followingItem, feedItem]);
   });
 
   it("should keep a selected feed that is still pinned", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.sessionState.$selectedFeedUri.set(feedItem.data.uri);
     dataStore.setPinnedItems([followingItem, feedItem]);
     assert.deepEqual(
@@ -445,7 +476,7 @@ describe("setPinnedItems", () => {
   });
 
   it("should reset a no-longer-pinned selected feed to the first pinned item", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.sessionState.$selectedFeedUri.set(feedItem.data.uri);
     dataStore.setPinnedItems([followingItem]);
     assert.deepEqual(
@@ -455,13 +486,13 @@ describe("setPinnedItems", () => {
   });
 
   it("should leave a null selected feed alone", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.setPinnedItems([followingItem]);
     assert.deepEqual(dataStore.sessionState.$selectedFeedUri.get(), null);
   });
 
   it("should clear the selected feed when nothing is pinned", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.sessionState.$selectedFeedUri.set(feedItem.data.uri);
     dataStore.setPinnedItems([]);
     assert.deepEqual(dataStore.sessionState.$selectedFeedUri.get(), null);

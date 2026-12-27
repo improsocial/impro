@@ -8,11 +8,13 @@ import {
 
 // The store saves canonical data from the server. Patches are layered on top of this.
 export class DataStore extends ReactiveStore {
-  constructor(sessionState) {
+  constructor(sessionState, cachedState) {
     super("dataStore");
     this.sessionState = sessionState;
+    // Signals restored from the previous session
+    this.$currentUser = cachedState.$currentUser;
+    this.$pinnedItems = cachedState.$pinnedItems;
     // Single-value signals
-    this.$currentUser = new Signal.State(null);
     this.$profileSearchResults = new Signal.State(null);
     this.$chatRecipientSearchResults = new Signal.State(null);
     this.$searchTypeaheadResults = new Signal.State(null);
@@ -23,7 +25,6 @@ export class DataStore extends ReactiveStore {
     this.$notifications = new Signal.State(null);
     this.$mentionNotifications = new Signal.State(null);
     this.$notificationsLastSeenAt = new Signal.State(null);
-    this.$pinnedItems = new Signal.State(null);
     this.$bookmarks = new Signal.State(null);
     this.$drafts = new Signal.State(null);
     this.$convoList = new Signal.State(null);

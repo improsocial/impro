@@ -1,12 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { setUpIdentityPrecaching } from "/js/identityPrecaching.js";
-import { DataStore } from "/js/dataLayer/dataStore.js";
-import { createSessionState } from "/js/dataLayer/sessionState.js";
 import { Signal } from "/js/signals.js";
+import { makeTestDataStore } from "../testHelpers.js";
 
 function setup() {
-  const dataStore = new DataStore(createSessionState(null));
+  const dataStore = makeTestDataStore();
   const dataLayer = {
     dataStore,
     labelerDefsProvider: { $labelerDefs: new Signal.State(null) },

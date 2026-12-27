@@ -26,9 +26,7 @@ export class DataLayer extends EventEmitter {
     this.sessionState = createSessionState(
       api.isAuthenticated ? api.session : null,
     );
-    this.dataStore = new DataStore(this.sessionState);
-    cachedState.$currentUser = this.dataStore.$currentUser;
-    cachedState.$pinnedItems = this.dataStore.$pinnedItems;
+    this.dataStore = new DataStore(this.sessionState, cachedState);
     this.patchStore = new PatchStore();
     this.preferencesProvider = preferencesProvider;
     this.labelerDefsProvider = labelerDefsProvider;

@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
-import { MockFetch, mockWindowLocation } from "../testHelpers.js";
+import { MockFetch, mockWindowLocation, waitFor } from "../testHelpers.js";
 import {
   Auth,
   BasicAuthProvider,
@@ -137,10 +137,9 @@ describe("Auth.handleForceLogoutParam", () => {
     mockWindowLocation("?force-logout=1");
     const provider = makeMockProvider();
     const manager = new Auth(provider);
-    // Don't await — the returned promise never resolves; flush microtasks instead
+    // Don't await — the returned promise never resolves; wait for the logout instead
     manager.handleForceLogoutParam();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => provider.logout.mock.callCount() > 0);
     assert.deepEqual(provider.logout.mock.callCount(), 1);
   });
 
@@ -148,8 +147,7 @@ describe("Auth.handleForceLogoutParam", () => {
     const capturedHrefs = mockWindowLocation("?force-logout=1");
     const manager = new Auth(makeMockProvider());
     manager.handleForceLogoutParam();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert(capturedHrefs.length > 0, "expected a redirect");
     assert(capturedHrefs[0].includes("/login"));
   });
@@ -162,9 +160,7 @@ describe("Auth.handleForceLogoutParam", () => {
       }),
     );
     manager.handleForceLogoutParam();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert(
       capturedHrefs.length > 0,
       "expected a redirect despite logout error",
@@ -217,8 +213,7 @@ describe("Auth.handleForceLogoutParam", () => {
     });
     const manager = new Auth(makeMockProvider());
     manager.handleForceLogoutParam();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert(capturedHrefs.length > 0, "expected a redirect");
     assert(capturedHrefs[0].includes("/login"), "should redirect to login");
     const decoded = decodeURIComponent(capturedHrefs[0]);
@@ -442,8 +437,7 @@ describe("Auth.requireAuth", () => {
   it("redirects to login and never resolves when no session exists", async () => {
     const capturedHrefs = mockWindowLocation("");
     manager.requireAuth(); // don't await — never resolves
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert(capturedHrefs.length > 0, "expected a redirect to login");
     assert(capturedHrefs[0].includes("/login"));
   });
@@ -471,8 +465,7 @@ describe("Auth.requireNoAuth", () => {
     manager = new Auth(new BasicAuthProvider());
     const capturedHrefs = mockWindowLocation("");
     manager.requireNoAuth(); // don't await — never resolves
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert(capturedHrefs.length > 0, "expected a redirect");
     assert.deepEqual(capturedHrefs[0], "/");
   });
@@ -482,8 +475,7 @@ describe("Auth.requireNoAuth", () => {
     manager = new Auth(new BasicAuthProvider());
     const capturedHrefs = mockWindowLocation("?returnTo=%2Ffeed");
     manager.requireNoAuth();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert.deepEqual(capturedHrefs[0], "/feed");
   });
 
@@ -505,8 +497,7 @@ describe("Auth.requireNoAuth", () => {
       "?returnTo=https%3A%2F%2Fevil.com",
     );
     manager.requireNoAuth();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert.deepEqual(capturedHrefs[0], "/");
   });
 });
@@ -1032,9 +1023,7 @@ describe("Auth.ensureCurrentScopes", () => {
     );
     const manager = new Auth(provider);
     manager.ensureCurrentScopes();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert.deepEqual(provider.logout.mock.callCount(), 1);
     assert(capturedHrefs.length > 0, "expected a redirect");
     assert(capturedHrefs[0].includes("/login"));
@@ -1051,9 +1040,7 @@ describe("Auth.ensureCurrentScopes", () => {
     );
     const manager = new Auth(provider);
     manager.ensureCurrentScopes();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => capturedHrefs.length > 0);
     assert(
       capturedHrefs.length > 0,
       "expected a redirect despite logout error",

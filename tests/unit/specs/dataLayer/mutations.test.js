@@ -9,8 +9,6 @@ import {
   PostEditUnconfirmedError,
   buildEditedPostRecord,
 } from "/js/dataLayer/mutations.js";
-import { DataStore } from "/js/dataLayer/dataStore.js";
-import { createSessionState } from "/js/dataLayer/sessionState.js";
 import { DraftMediaStore } from "/js/drafts.js";
 import { PatchStore } from "/js/dataLayer/patchStore.js";
 import { Derived } from "/js/dataLayer/derived.js";
@@ -22,6 +20,7 @@ import { ApiError } from "/js/api.js";
 import {
   makeTestPreferencesProvider,
   trackDisposable,
+  makeTestDataStore,
 } from "../../testHelpers.js";
 import { isBlockedPost, MAX_HIDDEN_REPLIES } from "/js/dataHelpers.js";
 import {
@@ -169,7 +168,7 @@ describe("addLike", () => {
     const mockApi = {
       createLikeRecord: async () => ({ uri: "like-uri" }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -193,7 +192,7 @@ describe("addLike", () => {
     const mockApi = {
       createLikeRecord: async () => mockLike,
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -222,7 +221,7 @@ describe("addLike", () => {
           setTimeout(() => resolve({ uri: "like-uri" }), 50),
         ),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -246,7 +245,7 @@ describe("addLike", () => {
   });
 
   it("should not double-count when a refresh lands while the like is in flight", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockApi = {
       createLikeRecord: async () => {
@@ -284,7 +283,7 @@ describe("addLike", () => {
     let mockPreferencesProvider;
 
     beforeEach(() => {
-      dataStore = new DataStore(createSessionState(null));
+      dataStore = makeTestDataStore();
       patchStore = new PatchStore();
       mockPreferencesProvider = {
         requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -381,7 +380,7 @@ describe("removeLike", () => {
           setTimeout(resolve, 100);
         }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -404,7 +403,7 @@ describe("removeLike", () => {
     const mockApi = {
       deleteLikeRecord: async () => {},
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -443,7 +442,7 @@ describe("followProfile", () => {
           setTimeout(() => resolve({ uri: "follow-uri" }), 100);
         }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -467,7 +466,7 @@ describe("followProfile", () => {
     const mockApi = {
       createFollowRecord: async () => mockFollow,
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$detailedProfiles.set(testProfile.did, testProfile);
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
@@ -497,7 +496,7 @@ describe("followProfile", () => {
     const mockApi = {
       createFollowRecord: async () => ({ uri: "follow-123" }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -549,7 +548,7 @@ describe("reference list opt-out", () => {
   });
 
   function setup({ listReads = [], createRecord, deleteRecord } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const calls = { create: [], delete: [], getList: 0 };
     const api = {
       session: { did: "did:plc:me" },
@@ -708,7 +707,7 @@ describe("followAllStarterPackMembers", () => {
   }
 
   function setup({ listItems, applyWrites }) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const applyWritesCalls = [];
     const api = {
@@ -840,7 +839,7 @@ describe("unfollowProfile", () => {
           setTimeout(resolve, 100);
         }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -863,7 +862,7 @@ describe("unfollowProfile", () => {
     const mockApi = {
       deleteFollowRecord: async () => {},
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$detailedProfiles.set(testProfile.did, testProfile);
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
@@ -905,7 +904,7 @@ describe("subscribeLabeler", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
       labelerDefsProvider,
@@ -991,7 +990,7 @@ describe("unsubscribeLabeler", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
       labelerDefsProvider,
@@ -1067,7 +1066,7 @@ describe("updateLabelerSetting", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
     );
@@ -1148,7 +1147,7 @@ describe("Error Handling and Edge Cases", () => {
       deleteLikeRecord: async () =>
         new Promise((resolve) => setTimeout(resolve, 75)),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -1181,7 +1180,7 @@ describe("Error Handling and Edge Cases", () => {
     const mockApi = {
       deleteLikeRecord: async () => undefined,
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -1205,7 +1204,7 @@ describe("addMutedWord", () => {
     const { provider, server } = await makeTestPreferencesProvider();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       new PatchStore(),
       provider,
     );
@@ -1270,7 +1269,7 @@ describe("removeMutedWord", () => {
     });
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       new PatchStore(),
       provider,
     );
@@ -1294,7 +1293,7 @@ describe("updateProfile", () => {
   };
 
   function createMutationsWithMockApi(mockApi) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -1888,7 +1887,7 @@ describe("pinPost", () => {
   };
 
   function setup(mockApi, { pinnedPost = null, authorFeed = null } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2062,7 +2061,7 @@ describe("unpinPost", () => {
   };
 
   function setup(mockApi, { pinnedPost, authorFeed = null } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2143,7 +2142,7 @@ describe("muteProfile", () => {
   };
 
   function setup(mockApi = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2204,7 +2203,7 @@ describe("unmuteProfile", () => {
   };
 
   function setup(mockApi = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2255,7 +2254,7 @@ describe("muteProfileReposts / unmuteProfileReposts", () => {
   const did = "did:plc:target";
 
   function setup(mockApi = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2339,7 +2338,7 @@ describe("blockProfile", () => {
   const blockUri = "at://did:plc:me/app.bsky.graph.block/123";
 
   function setup(mockApi = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2425,7 +2424,7 @@ describe("unblockProfile", () => {
   };
 
   function setup(mockApi = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2505,7 +2504,7 @@ describe("addBookmark", () => {
   };
 
   function setup(mockApi = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2569,7 +2568,7 @@ describe("removeBookmark", () => {
   };
 
   function setup(mockApi = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2636,7 +2635,7 @@ describe("createRepost", () => {
   };
 
   function setup(mockApi = {}, { authorFeed } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2742,7 +2741,7 @@ describe("deleteRepost", () => {
   };
 
   function setup(mockApi = {}, { authorFeed } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -2812,7 +2811,7 @@ describe("pinFeed", () => {
     const { provider, server, api } = await makeTestPreferencesProvider({
       preferences: preferencesObj,
     });
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mutations = makeMutations({}, dataStore, patchStore, provider);
     return { mutations, dataStore, patchStore, server, api };
@@ -2942,7 +2941,7 @@ describe("setThreadView", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
     );
@@ -2987,7 +2986,7 @@ describe("setVerificationBadgesHidden", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
     );
@@ -3047,7 +3046,7 @@ describe("unpinFeed", () => {
         },
       ],
     });
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mutations = makeMutations({}, dataStore, patchStore, provider);
     return { mutations, dataStore, patchStore, server, api };
@@ -3126,7 +3125,7 @@ describe("setPinnedItems", () => {
       ],
     });
     const resolveUpdate = holdPreferenceWrites(api);
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     if (preloadPinnedItems) {
       dataStore.$pinnedItems.set([
         { type: "timeline", data: { uri: "following" } },
@@ -3185,7 +3184,7 @@ describe("setPinnedItems", () => {
     api.updatePreferences = async () => {
       throw error;
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$pinnedItems.set([
       { type: "feed", data: { uri: feedA } },
       { type: "list", data: { uri: listA } },
@@ -3215,7 +3214,7 @@ describe("hidePost", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
     );
@@ -3267,7 +3266,7 @@ describe("updateMutedWord", () => {
     });
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       new PatchStore(),
       provider,
     );
@@ -3294,7 +3293,7 @@ describe("updatePostNotificationSubscription", () => {
 
   it("should set viewer.activitySubscription on the profile", async () => {
     const subscription = { post: true, reply: false };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -3322,7 +3321,7 @@ describe("updatePostNotificationSubscription", () => {
   });
 
   it("should remove the patch on failure and rethrow", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -3374,7 +3373,7 @@ describe("updatePostgateEmbeddingRules", () => {
   }
 
   function setup(mockApi, { post = basePost } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -3578,7 +3577,7 @@ describe("toggleQuoteDetachment", () => {
   }
 
   function setup(mockApi, quotingPost) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -3848,7 +3847,7 @@ describe("updateThreadgateAllow", () => {
   }
 
   function setup(mockApi, { post = basePost } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4035,7 +4034,7 @@ describe("createThread", () => {
     replyAuthorFeed,
     extraPosts = [],
   } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4313,7 +4312,7 @@ describe("deletePost", () => {
       record: { text: "hi" },
     };
     let apiCalledWith = null;
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4350,7 +4349,7 @@ describe("deletePost", () => {
         root: { uri: parent.uri, cid: parent.cid },
       },
     });
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$posts.set(parent.uri, parent);
     dataStore.$posts.set(reply.uri, reply);
     const mutations = makeMutations(
@@ -4375,7 +4374,7 @@ describe("createMessage", () => {
   };
 
   function setup({ convoMessages, convo } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4442,7 +4441,7 @@ describe("createMessage", () => {
 
   it("should pass replyTo to the api", async () => {
     let apiCalledWith = null;
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4467,7 +4466,7 @@ describe("createMessage", () => {
 
   it("should pass embed to the api", async () => {
     let apiCalledWith = null;
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4492,7 +4491,7 @@ describe("createMessage", () => {
   });
 
   it("should propagate the raw error on send failure", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4521,7 +4520,7 @@ describe("acceptConvo", () => {
   const convo = { id: "convo-1", status: "request" };
 
   function setup({ convoList, convoRequestList } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4605,7 +4604,7 @@ describe("acceptConvo", () => {
 
 describe("createGroupChat", () => {
   function setup({ convoList, apiFailure } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4681,7 +4680,7 @@ describe("rejectConvo", () => {
   it("should clear the convo, call api.leaveConvo, and remove it from the request list only", async () => {
     const otherAccepted = { id: "convo-2", status: "accepted" };
     const otherRequest = { id: "convo-3", status: "request" };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4729,7 +4728,7 @@ describe("leaveConvo", () => {
   it("should clear the convo, call api.leaveConvo, and remove it from the accepted list only", async () => {
     const otherAccepted = { id: "convo-2", status: "accepted" };
     const otherRequest = { id: "convo-3", status: "request" };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4772,7 +4771,7 @@ describe("leaveConvo", () => {
 
   it("should leave the store unchanged when api.leaveConvo throws", async () => {
     const otherAccepted = { id: "convo-2", status: "accepted" };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4806,7 +4805,7 @@ describe("setConvoMuted", () => {
   const convo = { id: "convo-1", muted: false };
 
   it("should optimistically patch, then write to dataStore and clear the patch on success", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4841,7 +4840,7 @@ describe("setConvoMuted", () => {
 
   it("should call api.unmuteConvo when muted=false", async () => {
     const mutedConvo = { id: "convo-1", muted: true };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4866,7 +4865,7 @@ describe("setConvoMuted", () => {
   });
 
   it("should revert the optimistic patch and leave the dataStore unchanged when the api throws", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4894,7 +4893,7 @@ describe("setConvoMuted", () => {
   });
 
   it("should not write to dataStore if the underlying convo was cleared during the api call", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4921,7 +4920,7 @@ describe("setConvoMuted", () => {
 describe("markConvoAsRead", () => {
   it("should call api.markConvoAsRead and zero the unread count", async () => {
     const convoId = "convo-1";
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4946,7 +4945,7 @@ describe("markConvoAsRead", () => {
   });
 
   it("should not throw when the convo is not cached", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4964,7 +4963,7 @@ describe("markConvoAsRead", () => {
 
   it("should call the api even when the cached convo has no unread messages", async () => {
     const convoId = "convo-read";
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -4999,7 +4998,7 @@ describe("addMessageReaction", () => {
   };
 
   function setup({ convo } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5057,7 +5056,7 @@ describe("removeMessageReaction", () => {
   const updatedMessage = { id: messageId, reactions: [] };
 
   function setup({ convo } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5111,7 +5110,7 @@ describe("sendShowLessInteraction", () => {
   const feedProxyUrl = "https://feed.example/xrpc";
 
   it("should append the interaction to the dataStore (empty list branch)", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5146,7 +5145,7 @@ describe("sendShowLessInteraction", () => {
   });
 
   it("should append to an existing list (non-empty branch)", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5174,7 +5173,7 @@ describe("sendShowLessInteraction", () => {
   });
 
   it("should key stored interactions by feed", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5199,7 +5198,7 @@ describe("sendShowLessInteraction", () => {
   });
 
   it("should omit feedContext when null but keep an empty string", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5235,7 +5234,7 @@ describe("sendShowLessInteraction", () => {
   });
 
   it("should store but not send when there is no feed proxy url", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5266,7 +5265,7 @@ describe("sendShowMoreInteraction", () => {
   const feedProxyUrl = "https://feed.example/xrpc";
 
   it("should append the interaction to the dataStore (empty list branch)", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5300,7 +5299,7 @@ describe("sendShowMoreInteraction", () => {
   });
 
   it("should append to an existing list (non-empty branch)", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5337,7 +5336,7 @@ describe("pinList", () => {
         { $type: "app.bsky.actor.defs#savedFeedsPrefV2", items: [] },
       ],
     });
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mutations = makeMutations({}, dataStore, patchStore, provider);
     return { mutations, dataStore, patchStore, server, api };
@@ -5422,7 +5421,7 @@ describe("pinFeed entryType", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
     );
@@ -5450,7 +5449,7 @@ describe("unpinList", () => {
     const patchStore = new PatchStore();
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       patchStore,
       provider,
     );
@@ -5495,7 +5494,7 @@ describe("addProfileToList", () => {
     const mockApi = {
       createListItemRecord: async () => ({ uri: "listitem-real-uri" }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5530,7 +5529,7 @@ describe("addProfileToList", () => {
     const mockApi = {
       createListItemRecord: async () => ({ uri: "listitem-real-uri" }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5554,7 +5553,7 @@ describe("addProfileToList", () => {
     const mockApi = {
       createListItemRecord: async () => ({ uri: "listitem-real-uri" }),
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$listMembers.set(testList.uri, {
       items: [
         {
@@ -5589,7 +5588,7 @@ describe("addProfileToList", () => {
         throw new Error("nope");
       },
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5630,7 +5629,7 @@ describe("removeProfileFromList", () => {
     const mockApi = {
       deleteListItemRecord: async () => {},
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$listsWithMembershipByActor.set(testProfile.did, {
       listsWithMembership: [
         {
@@ -5661,7 +5660,7 @@ describe("removeProfileFromList", () => {
     const mockApi = {
       deleteListItemRecord: async () => {},
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5685,7 +5684,7 @@ describe("removeProfileFromList", () => {
     const mockApi = {
       deleteListItemRecord: async () => {},
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$listsWithMembershipByActor.set(testProfile.did, {
       listsWithMembership: [
         {
@@ -5732,7 +5731,7 @@ describe("removeProfileFromList", () => {
         throw new Error("boom");
       },
     };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const initialListItem = { uri: membershipUri, subject: testProfile.did };
     dataStore.$listsWithMembershipByActor.set(testProfile.did, {
       listsWithMembership: [{ list: testList, listItem: initialListItem }],
@@ -5789,7 +5788,7 @@ describe("starter pack membership", () => {
   let mutations;
 
   beforeEach(() => {
-    dataStore = new DataStore(createSessionState(null));
+    dataStore = makeTestDataStore();
     api = {
       createListItemRecord: mock.fn(async () => ({ uri: membershipUri })),
       deleteListItemRecord: mock.fn(async () => {}),
@@ -5925,7 +5924,7 @@ describe("$detailedProfiles mirroring", () => {
   };
 
   function setup(mockApi, { seedDetailed = true } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const preferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -5991,7 +5990,7 @@ describe("$detailedProfiles mirroring", () => {
   it("unfollowProfile mirrors viewer.following=null and decremented count", async () => {
     const seedFollowed = { ...detailedSeed, viewer: { following: "at://x" } };
     const mockApi = { deleteFollowRecord: async () => {} };
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const preferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -6027,7 +6026,7 @@ describe("$detailedProfiles mirroring", () => {
   });
 
   it("unmuteProfile mirrors viewer.muted=false into $detailedProfiles", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const preferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -6068,7 +6067,7 @@ describe("$detailedProfiles mirroring", () => {
   });
 
   it("unblockProfile mirrors viewer.blocking=null into $detailedProfiles", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const preferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -6123,7 +6122,7 @@ describe("createList", () => {
   const listUri = "at://did:plc:test123/app.bsky.graph.list/newlist";
 
   function setup() {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$currentUser.set(currentUser);
     const createdRecords = [];
     const api = {
@@ -6200,7 +6199,7 @@ describe("updateList", () => {
   };
 
   function setup(overrides = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const preferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -6521,7 +6520,7 @@ describe("starter pack mutations", () => {
   }
 
   function setup({ listItems = [], overrides = {} } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     dataStore.$currentUser.set(currentUser);
     const applyWritesCalls = [];
@@ -6916,7 +6915,7 @@ describe("deleteList", () => {
   };
 
   async function setup({ listItems = [], overrides = {} } = {}) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const { provider: preferencesProvider } =
       await makeTestPreferencesProvider();
@@ -7100,7 +7099,7 @@ describe("deleteList", () => {
   });
 
   it("unpins the list if it was pinned", async () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const { provider: preferencesProvider, server } =
       await makeTestPreferencesProvider({
@@ -7132,7 +7131,7 @@ describe("deleteList", () => {
 
 describe("setSelectedFeedUri", () => {
   it("should set the selection", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const mutations = makeMutations({}, dataStore, new PatchStore(), {});
     mutations.setSelectedFeedUri("following");
     assert.deepEqual(
@@ -7146,7 +7145,7 @@ describe("setSelectedFeedUri", () => {
 
 describe("updatePostLanguageHistory", () => {
   it("moves the published language combination to the front", () => {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const mutations = makeMutations({}, dataStore, new PatchStore(), {});
     dataStore.sessionState.$postLanguageHistory.set([["en"], ["ja"], ["pt"]]);
     mutations.updatePostLanguageHistory(["ja"]);
@@ -7172,7 +7171,7 @@ describe("updatePostInteractionSettings", () => {
     });
     const mutations = makeMutations(
       {},
-      new DataStore(createSessionState(null)),
+      makeTestDataStore(),
       new PatchStore(),
       provider,
     );
@@ -7249,7 +7248,7 @@ describe("setThreadMuted", () => {
   }
 
   function setup(mockApi) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),
@@ -7353,7 +7352,7 @@ describe("updateThreadgateHiddenReply", () => {
   }
 
   function setup(mockApi) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     dataStore.$currentUser.set({ did: userDid, handle: "me.test" });
     dataStore.$posts.set(rootUri, rootPost);
     const patchStore = new PatchStore();
@@ -7549,7 +7548,7 @@ describe("likeLabeler / unlikeLabeler", () => {
   }
 
   function setup(api) {
-    const dataStore = new DataStore(createSessionState(null));
+    const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mutations = makeMutations(api, dataStore, patchStore, {
       requirePreferences: () => Preferences.createLoggedOutPreferences(),

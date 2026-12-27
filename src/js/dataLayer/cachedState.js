@@ -20,6 +20,8 @@ export function createCachedState(session) {
   }
   cachedState.$preferences = new Signal.State(null);
   cachedState.$labelerDefs = new Signal.State(null);
+  cachedState.$currentUser = new Signal.State(null);
+  cachedState.$pinnedItems = new Signal.State(null);
   return cachedState;
 }
 
