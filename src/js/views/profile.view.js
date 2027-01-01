@@ -11,7 +11,10 @@ import { profileCardTemplate } from "/js/templates/profileCard.template.js";
 import { floatingComposeButtonTemplate } from "/js/templates/floatingComposeButton.template.js";
 import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import { labelerSettingsTemplate } from "/js/templates/labelerSettings.template.js";
-import { ApiError } from "/js/api.js";
+import {
+  isProfileNotFoundError,
+  profileNotFoundTemplate,
+} from "/js/templates/profileNotFound.template.js";
 import {
   bindToPage,
   pageEffect,
@@ -230,31 +233,9 @@ export default async function profileView({
     });
   }
 
-  function isNotFoundError(error) {
-    return error instanceof ApiError && error.status === 400;
-  }
-
-  function getNotFoundMessage(notFoundError) {
-    if (
-      notFoundError.data.message ===
-      "Error: actor must be a valid did or a handle"
-    )
-      return "Invalid handle";
-    if (notFoundError.data.error === "AccountTakedown")
-      return "Account has been suspended";
-    if (notFoundError.data.error === "AccountDeactivated")
-      return "Account is deactivated";
-    return "Profile not found";
-  }
-
   function profileErrorTemplate({ error }) {
-    if (isNotFoundError(error)) {
-      const message = getNotFoundMessage(error);
-      return html`<div class="error-state" data-testid="profile-not-found">
-        <h3>Not Found</h3>
-        <div>${message}</div>
-        ${tryAgainButtonTemplate()}
-      </div>`;
+    if (isProfileNotFoundError(error)) {
+      return profileNotFoundTemplate({ error });
     }
     console.error(error);
     return html`<div class="error-state" data-testid="profile-error">

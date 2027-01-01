@@ -44,6 +44,10 @@ import "/js/components/pull-to-refresh.js";
 import { linkToPostFromUri } from "/js/navigation.js";
 import { Signal, ReactiveStore, SignalSet } from "/js/signals.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
+import {
+  isProfileNotFoundError,
+  profileNotFoundTemplate,
+} from "/js/templates/profileNotFound.template.js";
 import { showToast } from "/js/toasts.js";
 
 const THREAD_TREE_MAX_DEPTH_MOBILE = 4;
@@ -934,7 +938,7 @@ export default async function postThreadView({
             ${(() => {
               if (loadError) {
                 return threadLoadErrorTemplate({
-                  onRetry: retryLoadPostThread,
+                  onRetry: loadPostThread,
                 });
               }
               if (hiddenUnauthenticated) {
@@ -974,6 +978,8 @@ export default async function postThreadView({
   const state = new ReactiveStore("postThreadView");
 
   state.$hasFollowedInView = new Signal.State(false);
+
+  state.$isCheckingAuthor = new Signal.State(false);
 
   state.$collapsedUris = new SignalSet();
 
@@ -1079,11 +1085,19 @@ export default async function postThreadView({
   bindToPage(root, window, "wheel", markUserScrolled);
   bindToPage(root, window, "keydown", markUserScrolled);
 
+  const $authorProfileError = new Signal.Computed(() =>
+    dataLayer.requests.statusStore.$errors.get(
+      "loadDetailedProfile-" + authorDid,
+    ),
+  );
+
   pageEffect(root, () => {
     const postThread = state.$postThread.get();
     const currentUser = dataLayer.derived.$currentUser.get();
     const postThreadRequestStatus =
       dataLayer.requests.statusStore.$statuses.get("loadPostThread-" + postUri);
+    const authorProfileError = $authorProfileError.get();
+    const isCheckingAuthor = state.$isCheckingAuthor.get();
     const hasFollowedInView = state.$hasFollowedInView.get();
     const threadView = dataLayer.derived.$threadView.get();
     const collapsedUris = new Set(state.$collapsedUris);
@@ -1101,12 +1115,20 @@ export default async function postThreadView({
             : null,
         })}
         <main>
-          <pull-to-refresh
-            .onRefresh=${() => dataLayer.requests.loadPostThread(postUri)}
-          >
+          <pull-to-refresh .onRefresh=${() => loadPostThread()}>
             ${(() => {
               const loadError = postThreadRequestStatus.error;
-              if (loadError && (!postThread || isNotFoundError(loadError))) {
+              if (isNotFoundError(loadError) && isCheckingAuthor) {
+                return threadSkeletonTemplate();
+              } else if (
+                isNotFoundError(loadError) &&
+                isProfileNotFoundError(authorProfileError)
+              ) {
+                return profileNotFoundTemplate({ error: authorProfileError });
+              } else if (
+                loadError &&
+                (!postThread || isNotFoundError(loadError))
+              ) {
                 return postThreadErrorTemplate({ error: loadError });
               } else if (postThread) {
                 return threadTemplate({
@@ -1186,11 +1208,24 @@ export default async function postThreadView({
       }
     }
     // Revalidate
-    await dataLayer.requests.loadPostThread(postUri);
+    await loadPostThread();
   });
 
-  async function retryLoadPostThread() {
+  async function loadPostThread() {
     await dataLayer.requests.loadPostThread(postUri);
+    const loadError = dataLayer.requests.statusStore.getError(
+      "loadPostThread-" + postUri,
+    );
+    if (!isNotFoundError(loadError)) {
+      return;
+    }
+    // If post doesn't load, check author status so we can show a helpful error message
+    state.$isCheckingAuthor.set(true);
+    try {
+      await dataLayer.requests.loadDetailedProfile(authorDid);
+    } finally {
+      state.$isCheckingAuthor.set(false);
+    }
   }
 
   onPageHide(root, () => {

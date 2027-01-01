@@ -919,6 +919,42 @@ test.describe("Post thread view", () => {
     });
   });
 
+  test("should display the profile error when the author's account is deactivated", async ({
+    page,
+  }) => {
+    const mockServer = new MockServer();
+    mockServer.addPosts([mainPost]);
+    await mockServer.setup(page);
+
+    await page.route("**/xrpc/app.bsky.feed.getPostThread*", (route) =>
+      route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "NotFound", message: "Post not found" }),
+      }),
+    );
+    await page.route("**/xrpc/app.bsky.actor.getProfile*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.get("actor") === mainPost.author.did) {
+        return route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "AccountDeactivated" }),
+        });
+      }
+      return route.fallback();
+    });
+
+    await login(page);
+    await page.goto(`/profile/${mainPost.author.did}/post/abc123`);
+
+    const view = page.locator("#post-detail-view");
+    await expect(view.locator('[data-testid="profile-not-found"]')).toBeVisible(
+      { timeout: 10000 },
+    );
+    await expect(view.locator('[data-testid="post-not-found"]')).toHaveCount(0);
+  });
+
   test("should display 'Error loading thread' for server errors", async ({
     page,
   }) => {
