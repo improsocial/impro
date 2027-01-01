@@ -845,7 +845,7 @@ export class Api {
     return res.data;
   }
 
-  async sendInteractions(interactions, feedProxyUrl) {
+  async sendInteractions(interactions, feedProxyUrl, { keepalive }) {
     // Interactions are only useful to the feed generator that served the
     // posts, so callers must route to one.
     if (!feedProxyUrl) {
@@ -857,6 +857,7 @@ export class Api {
       headers: {
         "atproto-proxy": feedProxyUrl,
       },
+      keepalive,
       parseJson: false, // third-party feed might not return JSON
     });
   }

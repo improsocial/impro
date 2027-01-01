@@ -783,3 +783,51 @@ describe("smallPostTemplate - plugin context menu items", () => {
     });
   });
 });
+
+describe("smallPostTemplate - feed feedback attribution", () => {
+  const feedGenerator = {
+    uri: "at://did:plc:feedgen/app.bsky.feed.generator/cool",
+    did: "did:web:feed.example",
+  };
+
+  function clickLike(props) {
+    const handleLike = mock.fn();
+    const container = document.createElement("div");
+    render(
+      smallPostTemplate({
+        post,
+        ...baseProps,
+        postInteractionHandler: { ...postInteractionHandler, handleLike },
+        feedGenerator,
+        feedContext: "ctx",
+        reqId: "req-1",
+        ...props,
+      }),
+      container,
+    );
+    container.querySelector("animated-button[testid='like-button']").click();
+    return handleLike.mock.calls[0].arguments;
+  }
+
+  it("passes the feed attribution to the like handler when feed feedback is enabled", () => {
+    assert.deepEqual(clickLike({ enableFeedFeedback: true }), [
+      post,
+      true,
+      {
+        feedAttribution: {
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+          feedContext: "ctx",
+          reqId: "req-1",
+        },
+      },
+    ]);
+  });
+
+  it("passes no attribution when feed feedback is disabled", () => {
+    assert.deepEqual(clickLike({ enableFeedFeedback: false }), [
+      post,
+      true,
+      { feedAttribution: null },
+    ]);
+  });
+});

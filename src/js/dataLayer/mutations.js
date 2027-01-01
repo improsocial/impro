@@ -33,7 +33,6 @@ import {
   areSelfLabelsAdditive,
   buildSelfLabels,
   getSelfLabelValues,
-  buildFeedInteraction,
 } from "/js/dataHelpers.js";
 import { POST_LANGUAGE_CODES } from "/js/languages.js";
 import {
@@ -653,56 +652,11 @@ export class Mutations {
     }
   }
 
-  async sendShowLessInteraction(
-    postURI,
-    feedUri,
-    { feedContext, reqId, feedProxyUrl },
-  ) {
-    const showLessInteraction = buildFeedInteraction(
-      postURI,
-      "app.bsky.feed.defs#requestLess",
-      { feedContext, reqId },
-    );
+  recordShowLess(postURI, feedUri) {
     this.dataStore.$showLessInteractions.set(feedUri, [
       ...(this.dataStore.$showLessInteractions.get(feedUri) ?? []),
-      showLessInteraction,
+      { item: postURI },
     ]);
-    if (feedProxyUrl == null) {
-      return;
-    }
-    try {
-      await this.api.sendInteractions([showLessInteraction], feedProxyUrl);
-    } catch (error) {
-      console.error(error);
-      throw error;
-    }
-  }
-
-  async sendShowMoreInteraction(
-    postURI,
-    feedUri,
-    { feedContext, reqId, feedProxyUrl },
-  ) {
-    const showMoreInteraction = buildFeedInteraction(
-      postURI,
-      "app.bsky.feed.defs#requestMore",
-      { feedContext, reqId },
-    );
-    // Note, we don't really need to store this interaction because we don't use it in the UI (yet).
-    // But, let's do it anyway for consistency.
-    this.dataStore.$showMoreInteractions.set(feedUri, [
-      ...(this.dataStore.$showMoreInteractions.get(feedUri) ?? []),
-      showMoreInteraction,
-    ]);
-    if (feedProxyUrl == null) {
-      return;
-    }
-    try {
-      await this.api.sendInteractions([showMoreInteraction], feedProxyUrl);
-    } catch (error) {
-      console.error(error);
-      throw error;
-    }
   }
 
   async pinFeed(feedUri) {

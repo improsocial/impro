@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { PostSeenObserver } from "/js/postSeenObserver.js";
+import { FeedFeedbackService } from "/js/feedFeedbackService.js";
 import { createPost } from "../../shared/factories.js";
 
 const originalSetTimeout = globalThis.setTimeout;
@@ -14,7 +15,10 @@ async function flushTimers() {
 
 function createObserver() {
   const api = { sendInteractions: async () => {} };
-  const observer = new PostSeenObserver(api, "did:web:example.com#bsky_fg");
+  const observer = new PostSeenObserver(
+    new FeedFeedbackService(api),
+    "did:web:example.com#bsky_fg",
+  );
   let scrollHandlerCalls = 0;
   observer.handleScroll = () => {
     scrollHandlerCalls++;
@@ -91,7 +95,7 @@ describe("PostSeenObserver - seen tracking", () => {
     warnMock = mock.method(console, "warn", () => {});
     sendInteractions = mock.fn(async () => {});
     observer = new PostSeenObserver(
-      { sendInteractions },
+      new FeedFeedbackService({ sendInteractions }),
       "did:web:example.com#bsky_fg",
     );
   });
@@ -120,6 +124,7 @@ describe("PostSeenObserver - seen tracking", () => {
         },
       ],
       "did:web:example.com#bsky_fg",
+      { keepalive: false },
     ]);
     assert(observer.seenPosts.has(postUriA));
   });
@@ -199,24 +204,6 @@ describe("PostSeenObserver - seen tracking", () => {
     assert(observer.seenPosts.has(postUriB));
   });
 
-  it("processes interactions queued while a batch is in flight as a second batch", async () => {
-    let releaseFirstBatch;
-    sendInteractions.mock.mockImplementationOnce(
-      () => new Promise((resolve) => (releaseFirstBatch = resolve)),
-    );
-    const dispatch = observer.interactionsDispatch;
-    const firstPromise = dispatch.sendInteraction({ item: postUriA });
-    await flushTimers();
-    assert.deepEqual(sendInteractions.mock.callCount(), 1);
-    const secondPromise = dispatch.sendInteraction({ item: postUriC });
-    releaseFirstBatch();
-    await Promise.all([firstPromise, secondPromise]);
-    assert.deepEqual(sendInteractions.mock.callCount(), 2);
-    assert.deepEqual(sendInteractions.mock.calls[1].arguments[0], [
-      { item: postUriC },
-    ]);
-  });
-
   it("replaces a previous registration for the same post uri", async () => {
     const stale = createTrackedElement({ top: 2000, bottom: 2100 });
     const fresh = createTrackedElement({ top: 2000, bottom: 2100 });
@@ -247,7 +234,7 @@ describe("PostSeenObserver - seen tracking", () => {
   it("logs verbose debug output when enabled", async () => {
     const debugMock = mock.method(console, "debug", () => {});
     const verboseObserver = new PostSeenObserver(
-      { sendInteractions },
+      new FeedFeedbackService({ sendInteractions }),
       "did:web:example.com#bsky_fg",
       { verbose: true },
     );

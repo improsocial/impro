@@ -6,6 +6,7 @@ import {
   getDisplayName,
   doHideAuthorOnUnauthenticated,
   isThreadRootAuthor,
+  getFeedGeneratorProxyUrl,
 } from "/js/dataHelpers.js";
 import { noop } from "/js/utils.js";
 import { linkToPost, linkToProfile } from "/js/navigation.js";
@@ -131,6 +132,12 @@ export function smallPostTemplate({
     !!post.isHiddenByThreadgate &&
     !!currentUser &&
     isThreadRootAuthor(post, currentUser.did);
+  const feedProxyUrl = enableFeedFeedback
+    ? getFeedGeneratorProxyUrl(feedGenerator)
+    : null;
+  const feedAttribution = feedProxyUrl
+    ? { feedProxyUrl, feedContext, reqId }
+    : null;
   const postText = post.record.text || "";
   const content = html`
     <container-link
@@ -312,13 +319,18 @@ export function smallPostTemplate({
             isAuthenticated,
             currentUser,
             feedGenerator,
-            onClickReply: (post) => postInteractionHandler.handleReply(post),
+            onClickReply: (post) =>
+              postInteractionHandler.handleReply(post, { feedAttribution }),
             onClickLike: (post, doLike) =>
-              postInteractionHandler.handleLike(post, doLike),
+              postInteractionHandler.handleLike(post, doLike, {
+                feedAttribution,
+              }),
             onClickRepost: (post, doRepost) =>
-              postInteractionHandler.handleRepost(post, doRepost),
+              postInteractionHandler.handleRepost(post, doRepost, {
+                feedAttribution,
+              }),
             onClickQuotePost: (post) =>
-              postInteractionHandler.handleQuotePost(post),
+              postInteractionHandler.handleQuotePost(post, { feedAttribution }),
             onClickBookmark: (post, doBookmark) =>
               postInteractionHandler.handleBookmark(post, doBookmark),
             onClickDownloadVideo: (post) =>

@@ -12,7 +12,7 @@ import {
   MAX_DETACHED_EMBEDDING_URIS,
   MAX_HIDDEN_REPLIES,
 } from "/js/dataHelpers.js";
-import { isIOS, readFileAsDataUrl } from "/js/utils.js";
+import { isIOS, noop, readFileAsDataUrl } from "/js/utils.js";
 import { fetchPostVideoFile, saveFileToDevice } from "/js/videoUtils.js";
 import { VideoDownloadModal } from "/js/modals/videoDownload.modal.js";
 import {
@@ -28,11 +28,13 @@ export class PostInteractionHandler {
     postComposerService,
     reportService,
     pluginService = null,
+    feedFeedbackService,
   ) {
     this.dataLayer = dataLayer;
     this.postComposerService = postComposerService;
     this.reportService = reportService;
     this.pluginService = pluginService;
+    this.feedFeedbackService = feedFeedbackService;
     this._interactionSettingsDialog = null;
     this._videoDownloadsInFlight = new Set();
   }
@@ -99,11 +101,16 @@ export class PostInteractionHandler {
     dialog.open();
   }
 
-  async handleLike(post, doLike) {
+  async handleLike(post, doLike, { feedAttribution = null } = {}) {
     haptics.impactLight();
     if (doLike) {
       try {
         await this.dataLayer.mutations.addLike(post);
+        if (feedAttribution) {
+          this.feedFeedbackService
+            .sendLike(feedAttribution, post.uri)
+            .catch(noop);
+        }
       } catch (error) {
         console.error(error);
         showToast("Failed to like post", { style: "error" });
@@ -118,11 +125,16 @@ export class PostInteractionHandler {
     }
   }
 
-  async handleRepost(post, doRepost) {
+  async handleRepost(post, doRepost, { feedAttribution = null } = {}) {
     if (doRepost) {
       try {
         haptics.impactMedium();
         await this.dataLayer.mutations.createRepost(post);
+        if (feedAttribution) {
+          this.feedFeedbackService
+            .sendRepost(feedAttribution, post.uri)
+            .catch(noop);
+        }
       } catch (error) {
         console.error(error);
         showToast("Failed to repost post", { style: "error" });
@@ -436,7 +448,7 @@ export class PostInteractionHandler {
     }
   }
 
-  async handleReply(post) {
+  async handleReply(post, { feedAttribution = null } = {}) {
     haptics.impactLight();
     const currentUser = this.dataLayer.derived.$currentUser.get();
     if (!currentUser) {
@@ -448,12 +460,17 @@ export class PostInteractionHandler {
         currentUser,
         replyTo: post,
       });
+      if (feedAttribution) {
+        this.feedFeedbackService
+          .sendReply(feedAttribution, post.uri)
+          .catch(noop);
+      }
     } catch (error) {
       console.error(error);
     }
   }
 
-  async handleQuotePost(post) {
+  async handleQuotePost(post, { feedAttribution = null } = {}) {
     haptics.impactMedium();
     const currentUser = this.dataLayer.derived.$currentUser.get();
     if (!currentUser) {
@@ -461,10 +478,18 @@ export class PostInteractionHandler {
       return;
     }
     try {
-      await this.postComposerService.composePost({
+      const { posts } = await this.postComposerService.composePost({
         currentUser,
         quotedPost: post,
       });
+      const keptQuote = posts.some(
+        (sentPost) => sentPost.quotedRecord?.uri === post.uri,
+      );
+      if (feedAttribution && keptQuote) {
+        this.feedFeedbackService
+          .sendQuote(feedAttribution, post.uri)
+          .catch(noop);
+      }
     } catch (error) {
       console.error(error);
     }

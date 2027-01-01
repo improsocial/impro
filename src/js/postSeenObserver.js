@@ -1,65 +1,4 @@
 import { wait, throttle } from "/js/utils.js";
-import { buildFeedInteraction } from "/js/dataHelpers.js";
-
-const BATCH_TIMEOUT = 2000;
-
-function shallowEqual(a, b) {
-  return (
-    Object.keys(a).every((key) => a[key] === b[key]) &&
-    Object.keys(b).every((key) => a[key] === b[key])
-  );
-}
-
-class InteractionsDispatch {
-  constructor(api, feedProxyUrl) {
-    this.feedProxyUrl = feedProxyUrl;
-    this.queue = [];
-    this.api = api;
-    this.inFlight = false;
-    this.sentInteractions = [];
-  }
-
-  async sendInteraction(interaction) {
-    if (
-      this.sentInteractions.some((sentInteraction) =>
-        shallowEqual(sentInteraction, interaction),
-      )
-    ) {
-      console.warn("interaction already sent", interaction);
-      return;
-    }
-    return new Promise((resolve, reject) => {
-      this.queue.push({ interaction, resolve, reject });
-      this.process();
-    });
-  }
-
-  async process() {
-    if (this.inFlight) return;
-    if (this.queue.length === 0) return;
-    this.inFlight = true;
-    await wait(BATCH_TIMEOUT);
-    const batch = this.queue;
-    this.queue = [];
-    try {
-      const interactions = batch.map((item) => item.interaction);
-      await this.api.sendInteractions(interactions, this.feedProxyUrl);
-      this.sentInteractions.push(...interactions);
-      batch.forEach((item) => item.resolve());
-    } catch (error) {
-      console.warn(
-        "Failed to send interactions to feed proxy url",
-        this.feedProxyUrl,
-      );
-      batch.forEach((item) => item.reject(error));
-    }
-    this.inFlight = false;
-    // process next batch if there are any remaining interactions
-    if (this.queue.length > 0) {
-      this.process();
-    }
-  }
-}
 
 function isVisible(element) {
   return (
@@ -69,12 +8,12 @@ function isVisible(element) {
 }
 
 export class PostSeenObserver {
-  constructor(api, feedProxyUrl, { verbose = false } = {}) {
+  constructor(feedFeedbackService, feedProxyUrl, { verbose = false } = {}) {
     this.verbose = verbose;
+    this.feedFeedbackService = feedFeedbackService;
     this.feedProxyUrl = feedProxyUrl;
     this.observedElements = []; // { postUri, el, attribution }
     this.seenPosts = new Set();
-    this.interactionsDispatch = new InteractionsDispatch(api, feedProxyUrl);
     this.throttledHandleScroll = throttle(() => {
       this.handleScroll();
     }, 100);
@@ -113,12 +52,9 @@ export class PostSeenObserver {
         console.debug("sending interaction seen", postUri, attribution);
       }
       try {
-        await this.interactionsDispatch.sendInteraction(
-          buildFeedInteraction(
-            postUri,
-            "app.bsky.feed.defs#interactionSeen",
-            attribution,
-          ),
+        await this.feedFeedbackService.sendSeen(
+          { feedProxyUrl: this.feedProxyUrl, ...attribution },
+          postUri,
         );
         this.seenPosts.add(postUri);
       } catch (error) {

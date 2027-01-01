@@ -1290,6 +1290,7 @@ describe("sendInteractions", () => {
     await api.sendInteractions(
       interactions,
       "did:web:feed.example.com#feed_proxy",
+      { keepalive: false },
     );
 
     const { url, options } = session.getLastFetchOptions();
@@ -1299,6 +1300,20 @@ describe("sendInteractions", () => {
       options.headers["atproto-proxy"],
       "did:web:feed.example.com#feed_proxy",
     );
+    assert.deepEqual(options.keepalive, false);
+  });
+
+  it("should pass keepalive through to the fetch", async () => {
+    const session = createMockSession({});
+    const api = new Api(session);
+
+    await api.sendInteractions(
+      [{ uri: "post1", event: "view" }],
+      "did:web:feed.example.com#feed_proxy",
+      { keepalive: true },
+    );
+
+    assert.deepEqual(session.getLastFetchOptions().options.keepalive, true);
   });
 
   it("should reject when no feed proxy url is given", async () => {
@@ -1306,7 +1321,9 @@ describe("sendInteractions", () => {
     const api = new Api(session);
 
     await assert.rejects(
-      api.sendInteractions([{ uri: "post1", event: "view" }], null),
+      api.sendInteractions([{ uri: "post1", event: "view" }], null, {
+        keepalive: false,
+      }),
       /requires a feedProxyUrl/,
     );
     assert.deepEqual(session.getLastFetchOptions(), null);

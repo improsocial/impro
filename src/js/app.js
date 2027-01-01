@@ -53,6 +53,7 @@ import { Api } from "/js/api.js";
 import { createAuth } from "/js/auth.js";
 import { NotificationServiceManager } from "/js/notificationServiceManager.js";
 import { PostComposerService } from "/js/postComposerService.js";
+import { FeedFeedbackService } from "/js/feedFeedbackService.js";
 import { NewChatService } from "/js/newChatService.js";
 import { AccountSwitcherService } from "/js/accountSwitcherService.js";
 import { ReportService } from "/js/reportService.js";
@@ -167,6 +168,8 @@ export async function main() {
     cachedState,
   );
   const router = new Router();
+  const feedFeedbackService = session ? new FeedFeedbackService(api) : null;
+  feedFeedbackService?.flushOnPageHide();
   const pluginService = new PluginService(
     preferencesProvider,
     session,
@@ -175,6 +178,7 @@ export async function main() {
     router,
     constellation,
     identityResolver,
+    feedFeedbackService,
   );
   const notificationServiceManager = new NotificationServiceManager({
     session,
@@ -205,6 +209,7 @@ export async function main() {
     postComposerService,
     reportService,
     pluginService,
+    feedFeedbackService,
   });
   const profileHoverCardService = new ProfileHoverCardService(
     dataLayer,
@@ -261,6 +266,7 @@ export async function main() {
     newChatService,
     accountSwitcherService,
     reportService,
+    feedFeedbackService,
     groupChatLinkService,
     liveStatusService,
     pluginService,

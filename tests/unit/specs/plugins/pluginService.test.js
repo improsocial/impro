@@ -39,6 +39,7 @@ async function makeServiceWithRealBridge({
   hiddenFeedItemsStore,
   router = null,
   constellation,
+  feedFeedbackService = null,
 } = {}) {
   return new PluginService(
     provider ?? (await makeTestPluginPreferencesProvider()).provider,
@@ -47,6 +48,8 @@ async function makeServiceWithRealBridge({
     hiddenFeedItemsStore ?? new HiddenFeedItemsStore(),
     router,
     constellation ?? new Constellation(),
+    undefined,
+    feedFeedbackService,
   );
 }
 
@@ -2182,7 +2185,8 @@ describe("action host methods", () => {
     });
     const calls = {
       showLess: [],
-      showMore: [],
+      sentLess: [],
+      sentMore: [],
       mute: [],
       unmute: [],
       block: [],
@@ -2204,8 +2208,7 @@ describe("action host methods", () => {
         $hydratedProfiles: { get: (did) => hydratedProfiles[did] ?? null },
       },
       mutations: {
-        sendShowLessInteraction: async (...args) => calls.showLess.push(args),
-        sendShowMoreInteraction: async (...args) => calls.showMore.push(args),
+        recordShowLess: (...args) => calls.showLess.push(args),
         muteProfile: async (profile) => calls.mute.push(profile),
         unmuteProfile: async (profile) => calls.unmute.push(profile),
         blockProfile: async (profile) => calls.block.push(profile),
@@ -2216,10 +2219,15 @@ describe("action host methods", () => {
       },
     });
     const session = { did: "did:plc:me", handle: "me.test" };
+    const feedFeedbackService = {
+      sendRequestLess: async (...args) => calls.sentLess.push(args),
+      sendRequestMore: async (...args) => calls.sentMore.push(args),
+    };
     const service = await makeServiceWithRealBridge({
       provider,
       session,
       dataLayer,
+      feedFeedbackService,
     });
     return { service, calls };
   }
@@ -2237,15 +2245,15 @@ describe("action host methods", () => {
       postUri,
       feedUri,
     });
-    assert.deepEqual(calls.showLess, [
+    assert.deepEqual(calls.showLess, [[postUri, feedUri]]);
+    assert.deepEqual(calls.sentLess, [
       [
-        postUri,
-        feedUri,
         {
           feedContext: "ctx",
           reqId: "req-1",
           feedProxyUrl: "did:web:feed.example#bsky_fg",
         },
+        postUri,
       ],
     ]);
   });
@@ -2261,7 +2269,8 @@ describe("action host methods", () => {
       /requires a feedUri/,
     );
     assert.deepEqual(calls.showLess, []);
-    assert.deepEqual(calls.showMore, []);
+    assert.deepEqual(calls.sentLess, []);
+    assert.deepEqual(calls.sentMore, []);
   });
 
   it("both methods reject when postUri is missing", async () => {
@@ -2275,7 +2284,8 @@ describe("action host methods", () => {
       /requires a postUri/,
     );
     assert.deepEqual(calls.showLess, []);
-    assert.deepEqual(calls.showMore, []);
+    assert.deepEqual(calls.sentLess, []);
+    assert.deepEqual(calls.sentMore, []);
   });
 
   it("muteActor and blockActor reject when did is missing", async () => {
@@ -2298,17 +2308,26 @@ describe("action host methods", () => {
       postUri,
       feedUri,
     });
-    assert.deepEqual(calls.showLess, [
+    assert.deepEqual(calls.sentLess, [
       [
-        postUri,
-        feedUri,
         {
           feedContext: null,
           reqId: null,
           feedProxyUrl: "did:web:feed.example#bsky_fg",
         },
+        postUri,
       ],
     ]);
+  });
+
+  it("showLessLikeThis records but does not send without a feed proxy", async () => {
+    const { service, calls } = await makeService();
+    await getHandler(service, "showLessLikeThis")(feedbackPlugin, {
+      postUri,
+      feedUri,
+    });
+    assert.deepEqual(calls.showLess, [[postUri, feedUri]]);
+    assert.deepEqual(calls.sentLess, []);
   });
 
   it("showMoreLikeThis resolves attribution the same way", async () => {
@@ -2320,15 +2339,14 @@ describe("action host methods", () => {
       postUri,
       feedUri,
     });
-    assert.deepEqual(calls.showMore, [
+    assert.deepEqual(calls.sentMore, [
       [
-        postUri,
-        feedUri,
         {
           feedContext: "ctx",
           reqId: null,
           feedProxyUrl: "did:web:feed.example#bsky_fg",
         },
+        postUri,
       ],
     ]);
   });
@@ -2344,7 +2362,8 @@ describe("action host methods", () => {
       );
     }
     assert.deepEqual(calls.showLess, []);
-    assert.deepEqual(calls.showMore, []);
+    assert.deepEqual(calls.sentLess, []);
+    assert.deepEqual(calls.sentMore, []);
   });
 
   it("muteActor routes the mute flag to muteProfile and unmuteProfile", async () => {

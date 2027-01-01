@@ -22,6 +22,7 @@ export class InteractionHandlers {
     postComposerService,
     reportService,
     pluginService = null,
+    feedFeedbackService,
   }) {
     this.postInteractionHandler = session
       ? new PostInteractionHandler(
@@ -29,6 +30,7 @@ export class InteractionHandlers {
           postComposerService,
           reportService,
           pluginService,
+          feedFeedbackService,
         )
       : loggedOutHandler("postInteractionHandler");
     this.profileInteractionHandler = session

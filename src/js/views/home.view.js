@@ -28,7 +28,7 @@ import {
   getFeedGeneratorProxyUrl,
   getFeedTypeFromUri,
 } from "/js/dataHelpers.js";
-import { TabScrollMemory, StickyFixer } from "/js/utils.js";
+import { TabScrollMemory, StickyFixer, noop } from "/js/utils.js";
 import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 
@@ -44,7 +44,7 @@ export default async function homeView({
   layout,
   context: {
     dataLayer,
-    api,
+    feedFeedbackService,
     postComposerService,
     isAuthenticated,
     pluginService,
@@ -83,7 +83,10 @@ export default async function homeView({
     }
     for (const [feedUri, proxyUrl] of proxyUrls) {
       if (!postSeenObservers.has(feedUri)) {
-        postSeenObservers.set(feedUri, new PostSeenObserver(api, proxyUrl));
+        postSeenObservers.set(
+          feedUri,
+          new PostSeenObserver(feedFeedbackService, proxyUrl),
+        );
       }
     }
   }
@@ -105,11 +108,13 @@ export default async function homeView({
   const { postInteractionHandler } = interactionHandlers;
 
   async function handleShowLess(post, { feedContext, reqId }, feedGenerator) {
-    dataLayer.mutations.sendShowLessInteraction(post.uri, feedGenerator.uri, {
-      feedContext,
-      reqId,
-      feedProxyUrl: getFeedGeneratorProxyUrl(feedGenerator),
-    });
+    dataLayer.mutations.recordShowLess(post.uri, feedGenerator.uri);
+    const feedProxyUrl = getFeedGeneratorProxyUrl(feedGenerator);
+    if (feedProxyUrl) {
+      feedFeedbackService
+        .sendRequestLess({ feedProxyUrl, feedContext, reqId }, post.uri)
+        .catch(noop);
+    }
     // Scroll to keep the feedback message in view (it might be hidden by the header, but that's okay)
     const feedFeedbackMessageElement = root.querySelector(
       `.feed-item[data-feed-generator-uri="${feedGenerator.uri}"] .feed-feedback-message[data-post-uri="${post.uri}"]`,
@@ -120,11 +125,12 @@ export default async function homeView({
   }
 
   async function handleShowMore(post, { feedContext, reqId }, feedGenerator) {
-    dataLayer.mutations.sendShowMoreInteraction(post.uri, feedGenerator.uri, {
-      feedContext,
-      reqId,
-      feedProxyUrl: getFeedGeneratorProxyUrl(feedGenerator),
-    });
+    const feedProxyUrl = getFeedGeneratorProxyUrl(feedGenerator);
+    if (feedProxyUrl) {
+      feedFeedbackService
+        .sendRequestMore({ feedProxyUrl, feedContext, reqId }, post.uri)
+        .catch(noop);
+    }
     showToast("Feedback sent to feed operator");
   }
 

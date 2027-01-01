@@ -138,8 +138,10 @@ export class PluginService extends ReactiveStore {
     router,
     constellation,
     identityResolver,
+    feedFeedbackService,
   ) {
     super("pluginService");
+    this.feedFeedbackService = feedFeedbackService;
     this.renderContext = null;
     this.router = router;
     this.slingshot = new Slingshot();
@@ -650,11 +652,11 @@ export class PluginService extends ReactiveStore {
         this.permissionsManager.requireActionPermission(plugin, "feedFeedback");
         requireArg("showLessLikeThis", "postUri", postUri);
         requireArg("showLessLikeThis", "feedUri", feedUri);
-        await this._dataLayer.mutations.sendShowLessInteraction(
-          postUri,
-          feedUri,
-          this._resolveFeedAttribution(postUri, feedUri),
-        );
+        this._dataLayer.mutations.recordShowLess(postUri, feedUri);
+        const attribution = this._resolveFeedAttribution(postUri, feedUri);
+        if (attribution.feedProxyUrl) {
+          await this.feedFeedbackService.sendRequestLess(attribution, postUri);
+        }
       },
     );
 
@@ -665,11 +667,10 @@ export class PluginService extends ReactiveStore {
         this.permissionsManager.requireActionPermission(plugin, "feedFeedback");
         requireArg("showMoreLikeThis", "postUri", postUri);
         requireArg("showMoreLikeThis", "feedUri", feedUri);
-        await this._dataLayer.mutations.sendShowMoreInteraction(
-          postUri,
-          feedUri,
-          this._resolveFeedAttribution(postUri, feedUri),
-        );
+        const attribution = this._resolveFeedAttribution(postUri, feedUri);
+        if (attribution.feedProxyUrl) {
+          await this.feedFeedbackService.sendRequestMore(attribution, postUri);
+        }
       },
     );
 

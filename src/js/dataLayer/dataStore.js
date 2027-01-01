@@ -50,7 +50,6 @@ export class DataStore extends ReactiveStore {
     this.$latestGifRequestTime = new Signal.State(null);
     // Keyed signals
     this.$showLessInteractions = new SignalMap();
-    this.$showMoreInteractions = new SignalMap();
     this.$feeds = new SignalMap();
     this.$homeFeeds = new SignalMap();
     this.$posts = new SignalMap();

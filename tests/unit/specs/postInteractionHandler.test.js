@@ -169,7 +169,7 @@ describe("PostInteractionHandler haptics", () => {
       },
       derived: { $currentUser: { get: () => ({ did: "did:plc:me" }) } },
     };
-    composePost = mock.fn(async () => {});
+    composePost = mock.fn(async () => ({ uris: [], posts: [] }));
     handler = new PostInteractionHandler(dataLayer, { composePost }, null);
   });
 
@@ -203,5 +203,121 @@ describe("PostInteractionHandler haptics", () => {
     await handler.handleQuotePost(post);
     assert.equal(haptics.impactMedium.mock.callCount(), 1);
     assert.equal(haptics.impactLight.mock.callCount(), 0);
+  });
+});
+
+describe("PostInteractionHandler - feed feedback", () => {
+  const post = createPost({
+    uri: "at://did:plc:alice/app.bsky.feed.post/3kfeedback",
+    text: "hello",
+    authorHandle: "alice.test",
+  });
+  const feedAttribution = {
+    feedProxyUrl: "did:web:feed.example#bsky_fg",
+    feedContext: "ctx",
+    reqId: "req-1",
+  };
+
+  let handler;
+  let mutations;
+  let composePost;
+  let feedFeedbackService;
+
+  beforeEach((t) => {
+    t.mock.method(haptics, "impactLight", () => Promise.resolve());
+    t.mock.method(haptics, "impactMedium", () => Promise.resolve());
+    t.mock.method(console, "error", () => {});
+    mutations = {
+      addLike: mock.fn(async () => {}),
+      removeLike: mock.fn(async () => {}),
+      createRepost: mock.fn(async () => {}),
+      deleteRepost: mock.fn(async () => {}),
+    };
+    const dataLayer = {
+      mutations,
+      derived: { $currentUser: { get: () => ({ did: "did:plc:me" }) } },
+    };
+    composePost = mock.fn(async () => ({ uris: [], posts: [] }));
+    feedFeedbackService = {
+      sendLike: mock.fn(async () => {}),
+      sendRepost: mock.fn(async () => {}),
+      sendReply: mock.fn(async () => {}),
+      sendQuote: mock.fn(async () => {}),
+    };
+    handler = new PostInteractionHandler(
+      dataLayer,
+      { composePost },
+      null,
+      null,
+      feedFeedbackService,
+    );
+  });
+
+  function sentEvents() {
+    return Object.entries(feedFeedbackService).flatMap(([method, fn]) =>
+      fn.mock.calls.map((call) => [method, ...call.arguments]),
+    );
+  }
+
+  it("sends a like with the attribution after liking", async () => {
+    await handler.handleLike(post, true, { feedAttribution });
+    assert.deepEqual(sentEvents(), [["sendLike", feedAttribution, post.uri]]);
+  });
+
+  it("sends a repost with the attribution after reposting", async () => {
+    await handler.handleRepost(post, true, { feedAttribution });
+    assert.deepEqual(sentEvents(), [["sendRepost", feedAttribution, post.uri]]);
+  });
+
+  it("sends nothing when unliking or deleting a repost", async () => {
+    await handler.handleLike(post, false, { feedAttribution });
+    await handler.handleRepost(post, false, { feedAttribution });
+    assert.deepEqual(sentEvents(), []);
+  });
+
+  it("sends nothing without a feed attribution", async () => {
+    await handler.handleLike(post, true);
+    await handler.handleRepost(post, true);
+    await handler.handleReply(post);
+    await handler.handleQuotePost(post);
+    assert.deepEqual(sentEvents(), []);
+  });
+
+  it("sends nothing when the like fails", async () => {
+    mutations.addLike.mock.mockImplementation(async () => {
+      throw new Error("failed");
+    });
+    await handler.handleLike(post, true, { feedAttribution });
+    assert.deepEqual(sentEvents(), []);
+  });
+
+  it("sends a reply once the reply is posted", async () => {
+    await handler.handleReply(post, { feedAttribution });
+    assert.deepEqual(sentEvents(), [["sendReply", feedAttribution, post.uri]]);
+  });
+
+  it("sends nothing while the reply composer is still open", async () => {
+    composePost.mock.mockImplementation(() => new Promise(() => {}));
+    handler.handleReply(post, { feedAttribution });
+    await flushMicrotasks();
+    assert.deepEqual(sentEvents(), []);
+  });
+
+  it("sends a quote when the sent post quotes the post", async () => {
+    composePost.mock.mockImplementation(async () => ({
+      uris: [],
+      posts: [{ quotedRecord: { uri: post.uri } }],
+    }));
+    await handler.handleQuotePost(post, { feedAttribution });
+    assert.deepEqual(sentEvents(), [["sendQuote", feedAttribution, post.uri]]);
+  });
+
+  it("sends nothing when the quote was removed before posting", async () => {
+    composePost.mock.mockImplementation(async () => ({
+      uris: [],
+      posts: [{ quotedRecord: null }],
+    }));
+    await handler.handleQuotePost(post, { feedAttribution });
+    assert.deepEqual(sentEvents(), []);
   });
 });
