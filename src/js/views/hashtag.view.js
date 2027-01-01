@@ -3,10 +3,67 @@ import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import { headerTemplate } from "/js/templates/header.template.js";
 import "/js/components/tab-bar.js";
 import "/js/components/pull-to-refresh.js";
+import "/js/components/context-menu.js";
+import "/js/components/context-menu-item.js";
+import "/js/components/context-menu-item-group.js";
 import { HASHTAG_FEED_PAGE_SIZE } from "/js/config.js";
 import { pageEffect, bindPageTitle, onPageShow } from "/js/router.js";
 import { Signal, ReactiveStore } from "/js/signals.js";
-import { TabScrollMemory, StickyFixer } from "/js/utils.js";
+import {
+  TabScrollMemory,
+  StickyFixer,
+  canShareUrl,
+  shareUrl,
+} from "/js/utils.js";
+import { getPermalinkForHashtag } from "/js/navigation.js";
+import { showToast } from "/js/toasts.js";
+
+function hashtagMenuTemplate({ hashtagLink }) {
+  return html`<button
+      class="context-menu-button"
+      data-testid="hashtag-menu-button"
+      @click=${function (event) {
+        const contextMenu = this.nextElementSibling;
+        contextMenu.open(event.clientX, event.clientY);
+      }}
+    >
+      <span>...</span>
+    </button>
+    <context-menu>
+      <context-menu-item-group>
+        <context-menu-item
+          data-testid="menu-action-hashtag-open-in-bsky"
+          icon="open-line"
+          @click=${() => {
+            window.open(hashtagLink, "_blank");
+          }}
+        >
+          Open in bsky.app
+        </context-menu-item>
+        ${canShareUrl()
+          ? html`
+              <context-menu-item
+                data-testid="menu-action-hashtag-share-via"
+                icon="share-up-line"
+                @click=${() => shareUrl(hashtagLink)}
+              >
+                Share via...
+              </context-menu-item>
+            `
+          : null}
+        <context-menu-item
+          data-testid="menu-action-hashtag-copy-link"
+          icon="link-line"
+          @click=${() => {
+            navigator.clipboard.writeText(hashtagLink);
+            showToast("Link copied to clipboard", { style: "success" });
+          }}
+        >
+          Copy link to hashtag
+        </context-menu-item>
+      </context-menu-item-group>
+    </context-menu>`;
+}
 
 export default async function hashtagView({
   root,
@@ -71,6 +128,10 @@ export default async function hashtagView({
         <main>
           ${headerTemplate({
             title: `#${hashtag}`,
+            rightItemTemplate: () =>
+              hashtagMenuTemplate({
+                hashtagLink: getPermalinkForHashtag(hashtag),
+              }),
             bottomItemTemplate: () => html`
               <tab-bar
                 .tabs=${sortOptions}

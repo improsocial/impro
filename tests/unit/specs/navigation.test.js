@@ -25,6 +25,7 @@ import {
   getPermalinkForProfile,
   getPermalinkForFeed,
   getPermalinkForFeedUri,
+  getPermalinkForHashtag,
   getPermalinkForList,
   getPermalinkForCommunityPlugin,
   validateReturnToParam,
@@ -489,6 +490,22 @@ describe("getPermalinkForFeedUri", () => {
         "at://did:plc:alice/app.bsky.feed.generator/trending",
       ),
       "https://bsky.app/profile/did:plc:alice/feed/trending",
+    );
+  });
+});
+
+describe("getPermalinkForHashtag", () => {
+  it("should return the bsky.app hashtag URL", () => {
+    assert.deepEqual(
+      getPermalinkForHashtag("javascript"),
+      "https://bsky.app/hashtag/javascript",
+    );
+  });
+
+  it("should encode special characters", () => {
+    assert.deepEqual(
+      getPermalinkForHashtag("c#/dev"),
+      "https://bsky.app/hashtag/c%23%2Fdev",
     );
   });
 });

@@ -121,6 +121,10 @@ export function getPermalinkForProfile(profile) {
   return getPermalinkOrigin() + linkToProfile(profile);
 }
 
+export function getPermalinkForHashtag(hashtag) {
+  return getPermalinkOrigin() + linkToHashtag(hashtag);
+}
+
 export function getPermalinkForFeed(feedGenerator) {
   return getPermalinkOrigin() + linkToFeed(feedGenerator);
 }

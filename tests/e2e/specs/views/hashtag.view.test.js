@@ -1,5 +1,12 @@
 import { test, expect } from "../../base.js";
-import { login, enableStandaloneMode, pullToRefresh } from "../../helpers.js";
+import {
+  login,
+  enableStandaloneMode,
+  pullToRefresh,
+  stubShareSheet,
+  disableShareSheet,
+  getSharedData,
+} from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
 import { createPost } from "../../../shared/factories.js";
 
@@ -206,5 +213,98 @@ test.describe("Hashtag view", () => {
     await pullToRefresh(view);
 
     await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(2);
+  });
+
+  test.describe("Context menu", () => {
+    test("should open bsky.app link when 'Open in bsky.app' is clicked", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/hashtag/javascript");
+
+      const view = page.locator("#hashtag-view");
+      await expect(
+        view.locator('[data-testid="hashtag-menu-button"]'),
+      ).toBeVisible({ timeout: 10000 });
+
+      const popupPromise = page.waitForEvent("popup");
+      await view.locator('[data-testid="hashtag-menu-button"]').click();
+      await view
+        .locator('[data-testid="menu-action-hashtag-open-in-bsky"]')
+        .click();
+
+      const popup = await popupPromise;
+      expect(popup.url()).toBe("https://bsky.app/hashtag/javascript");
+    });
+
+    test("should copy hashtag link when 'Copy link' is clicked", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/hashtag/javascript");
+
+      const view = page.locator("#hashtag-view");
+      await expect(
+        view.locator('[data-testid="hashtag-menu-button"]'),
+      ).toBeVisible({ timeout: 10000 });
+
+      await view.locator('[data-testid="hashtag-menu-button"]').click();
+      await view
+        .locator('[data-testid="menu-action-hashtag-copy-link"]')
+        .click();
+
+      await expect(page.locator('[data-testid="toast"]')).toBeVisible();
+    });
+
+    test("should share the link via the share sheet", async ({ page }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+      await stubShareSheet(page);
+      await login(page);
+      await page.goto("/hashtag/javascript");
+
+      const view = page.locator("#hashtag-view");
+      await expect(
+        view.locator('[data-testid="hashtag-menu-button"]'),
+      ).toBeVisible({ timeout: 10000 });
+
+      await view.locator('[data-testid="hashtag-menu-button"]').click();
+      await view
+        .locator('[data-testid="menu-action-hashtag-share-via"]')
+        .click();
+
+      await expect
+        .poll(() => getSharedData(page))
+        .toEqual([{ url: "https://bsky.app/hashtag/javascript" }]);
+    });
+
+    test("should hide 'Share via...' when the share sheet is unavailable", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      await mockServer.setup(page);
+      await disableShareSheet(page);
+      await login(page);
+      await page.goto("/hashtag/javascript");
+
+      const view = page.locator("#hashtag-view");
+      await expect(
+        view.locator('[data-testid="hashtag-menu-button"]'),
+      ).toBeVisible({ timeout: 10000 });
+
+      await view.locator('[data-testid="hashtag-menu-button"]').click();
+      await expect(
+        view.locator('[data-testid="menu-action-hashtag-copy-link"]'),
+      ).toBeVisible();
+      await expect(
+        view.locator('[data-testid="menu-action-hashtag-share-via"]'),
+      ).toHaveCount(0);
+    });
   });
 });
