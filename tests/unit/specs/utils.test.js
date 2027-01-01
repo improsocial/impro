@@ -46,6 +46,8 @@ import {
   truncateGraphemes,
   isValidDid,
   isValidNsid,
+  handleTypeaheadKeydown,
+  computeAnchoredPosition,
 } from "/js/utils.js";
 import { flushMicrotasks, installFakeIndexedDB } from "../testHelpers.js";
 
@@ -2400,5 +2402,135 @@ describe("isValidNsid", () => {
     assert.deepEqual(isValidNsid("app.bsky.my-post"), false);
     assert.deepEqual(isValidNsid("app.bsky.2post"), false);
     assert.deepEqual(isValidNsid(`app.${"a".repeat(64)}.post`), false);
+  });
+});
+
+describe("handleTypeaheadKeydown", () => {
+  function press(key, { count = 3, activeIndex = 0 } = {}) {
+    const event = new window.KeyboardEvent("keydown", {
+      key,
+      cancelable: true,
+    });
+    const onHighlight = mock.fn();
+    const onSelect = mock.fn();
+    const onClose = mock.fn();
+    handleTypeaheadKeydown(event, {
+      count,
+      activeIndex,
+      onHighlight,
+      onSelect,
+      onClose,
+    });
+    return { event, onHighlight, onSelect, onClose };
+  }
+
+  it("moves the highlight with the arrow keys", () => {
+    assert.deepEqual(
+      press("ArrowDown", { activeIndex: 0 }).onHighlight.mock.calls[0]
+        .arguments,
+      [1],
+    );
+    assert.deepEqual(
+      press("ArrowUp", { activeIndex: 2 }).onHighlight.mock.calls[0].arguments,
+      [1],
+    );
+  });
+
+  it("stops the highlight at the first and last items", () => {
+    assert.deepEqual(
+      press("ArrowDown", { activeIndex: 2 }).onHighlight.mock.calls[0]
+        .arguments,
+      [2],
+    );
+    assert.deepEqual(
+      press("ArrowUp", { activeIndex: 0 }).onHighlight.mock.calls[0].arguments,
+      [0],
+    );
+  });
+
+  it("selects the highlighted item with Enter or Tab", () => {
+    for (const key of ["Enter", "Tab"]) {
+      const { event, onSelect } = press(key, { activeIndex: 1 });
+      assert(event.defaultPrevented);
+      assert.deepEqual(onSelect.mock.calls[0].arguments, [1]);
+    }
+  });
+
+  it("clamps a stale highlight to the last item", () => {
+    const { onSelect } = press("Enter", { count: 2, activeIndex: 5 });
+    assert.deepEqual(onSelect.mock.calls[0].arguments, [1]);
+  });
+
+  it("closes on Escape even with no items", () => {
+    const { event, onClose } = press("Escape", { count: 0 });
+    assert(event.defaultPrevented);
+    assert.deepEqual(onClose.mock.calls.length, 1);
+  });
+
+  it("leaves other keys and empty lists alone", () => {
+    const other = press("a");
+    assert(!other.event.defaultPrevented);
+    const empty = press("Enter", { count: 0 });
+    assert(!empty.event.defaultPrevented);
+    assert.deepEqual(empty.onSelect.mock.calls.length, 0);
+  });
+});
+
+describe("computeAnchoredPosition", () => {
+  const viewport = { top: 0, left: 0, width: 1000, height: 800 };
+  const options = { offset: 4, padding: 10 };
+
+  it("places the element on the preferred side when it fits", () => {
+    const anchor = { top: 400, bottom: 420, left: 100 };
+    const size = { width: 200, height: 100 };
+
+    assert.deepEqual(
+      computeAnchoredPosition(anchor, size, viewport, options).placement,
+      "bottom",
+    );
+    const above = computeAnchoredPosition(anchor, size, viewport, {
+      ...options,
+      prefer: "top",
+    });
+    assert.deepEqual(above.placement, "top");
+    assert.deepEqual(above.y, 400 - 4 - 100);
+  });
+
+  it("flips when the preferred side is too small and the other has more room", () => {
+    const position = computeAnchoredPosition(
+      { top: 50, bottom: 70, left: 100 },
+      { width: 200, height: 100 },
+      viewport,
+      { ...options, prefer: "top" },
+    );
+
+    assert.deepEqual(position.placement, "bottom");
+    assert.deepEqual(position.y, 74);
+    assert.deepEqual(position.maxHeight, 800 - 70 - 4 - 10);
+  });
+
+  it("stays on the preferred side when it has more room even if nothing fits", () => {
+    const position = computeAnchoredPosition(
+      { top: 500, bottom: 520, left: 100 },
+      { width: 200, height: 2000 },
+      viewport,
+      { ...options, prefer: "top" },
+    );
+
+    assert.deepEqual(position.placement, "top");
+    assert.deepEqual(position.maxHeight, 500 - 4 - 10);
+    assert.deepEqual(position.y, 10);
+  });
+
+  it("measures space within an offset viewport", () => {
+    const position = computeAnchoredPosition(
+      { top: 250, bottom: 270, left: 100 },
+      { width: 200, height: 100 },
+      { top: 200, left: 0, width: 1000, height: 400 },
+      { ...options, prefer: "top" },
+    );
+
+    assert.deepEqual(position.placement, "bottom");
+    assert.deepEqual(position.maxHeight, 600 - 270 - 4 - 10);
   });
 });

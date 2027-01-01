@@ -817,6 +817,15 @@ export class Requests {
     });
   }
 
+  async loadAuthorFilterTypeahead(query, { limit = 6 } = {}) {
+    await this._loadProfileTypeahead(query, {
+      limit,
+      $results: this.dataStore.$authorFilterTypeaheadResults,
+      $latestRequestTime:
+        this.dataStore.$latestAuthorFilterTypeaheadRequestTime,
+    });
+  }
+
   async loadPostSearchTop(
     query,
     { limit = 25, cursor = "", filters = null } = {},

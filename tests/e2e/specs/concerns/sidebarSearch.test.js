@@ -34,10 +34,12 @@ test.describe("Sidebar search", () => {
     await expect(input).toBeVisible();
     await input.fill("ali");
 
-    const typeahead = page.locator('[data-testid="sidebar-search-typeahead"]');
+    const typeahead = page.locator(
+      'sidebar-search [data-testid="search-typeahead"]',
+    );
     await expect(typeahead).toBeVisible();
     await expect(
-      typeahead.locator('[data-testid="sidebar-search-typeahead-result"]'),
+      typeahead.locator('[data-testid="search-typeahead-result"]'),
     ).toHaveCount(1);
     await expect(typeahead).toContainText("@alice.bsky.social");
   });
@@ -65,7 +67,7 @@ test.describe("Sidebar search", () => {
 
     await page.locator('[data-testid="sidebar-search-input"]').fill("ali");
     await page
-      .locator('[data-testid="sidebar-search-typeahead-result"]')
+      .locator('sidebar-search [data-testid="search-typeahead-result"]')
       .first()
       .click();
 
@@ -74,7 +76,7 @@ test.describe("Sidebar search", () => {
       page.locator('[data-testid="sidebar-search-input"]'),
     ).toHaveValue("");
     await expect(
-      page.locator('[data-testid="sidebar-search-typeahead"]'),
+      page.locator('sidebar-search [data-testid="search-typeahead"]'),
     ).toHaveCount(0);
   });
 

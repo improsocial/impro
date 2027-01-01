@@ -1,10 +1,17 @@
 import { html, render } from "/js/lib/lit-html.js";
 import { Component } from "/js/components/component.js";
 import { getUnresolvedFacetsFromText } from "/js/facetHelpers.js";
-import { avatarTemplate } from "/js/templates/avatar.template.js";
-import { profileBadgesTemplate } from "/js/templates/profileBadges.template.js";
-import { getDisplayName } from "/js/dataHelpers.js";
-import { getIndexFromByteIndex, getByteLength } from "/js/utils.js";
+import { typeaheadProfileTemplate } from "/js/templates/profileTypeahead.template.js";
+import {
+  getIndexFromByteIndex,
+  getByteLength,
+  handleTypeaheadKeydown,
+  openTypeaheadPopover,
+  computeAnchoredPosition,
+  getVisibleViewport,
+} from "/js/utils.js";
+
+const MENTION_TYPEAHEAD_MAX_HEIGHT = 320;
 
 const FACET_TYPES = new Set([
   "app.bsky.richtext.facet#mention",
@@ -309,23 +316,7 @@ function mentionSuggestionsTemplate({
             data-testid="mention-suggestion"
             @click=${() => onSelect(actor)}
           >
-            ${avatarTemplate({
-              author: actor,
-              clickAction: "none",
-            })}
-            <div class="mention-suggestion-text">
-              <div class="mention-suggestion-name">
-                ${getDisplayName(actor)}${profileBadgesTemplate({
-                  profile: actor,
-                })}
-              </div>
-              <div
-                class="mention-suggestion-handle"
-                data-testid="mention-suggestion-handle"
-              >
-                @${actor.handle}
-              </div>
-            </div>
+            ${typeaheadProfileTemplate(actor)}
           </div>
         `,
       )}
@@ -351,7 +342,7 @@ export class RichTextInput extends Component {
     this.facets = [];
     this.text = "";
     this.mentionSuggestions = [];
-    this.selectedSuggestionIndex = null;
+    this.selectedSuggestionIndex = 0;
     this.currentMentionQuery = null;
     this.currentMentionStart = null;
     this.currentMentionEnd = null;
@@ -484,18 +475,13 @@ export class RichTextInput extends Component {
 
   openTypeahead() {
     if (this._typeaheadHost) return;
-    this._typeaheadHost = document.createElement("div");
-    this._typeaheadHost.className = "mention-typeahead-host";
-    this._typeaheadHost.popover = "manual";
-    const parent = this.closest("dialog") ?? document.body;
-    parent.appendChild(this._typeaheadHost);
-    this._repositionTypeahead = () => this.positionTypeahead();
-    window.addEventListener("resize", this._repositionTypeahead);
-    window.addEventListener("scroll", this._repositionTypeahead, true);
+    this._typeaheadPopover = openTypeaheadPopover({
+      anchor: this,
+      className: "mention-typeahead-host",
+      onReposition: () => this.positionTypeahead(),
+    });
+    this._typeaheadHost = this._typeaheadPopover.host;
     this.updateTypeahead();
-    if (typeof this._typeaheadHost.showPopover === "function") {
-      this._typeaheadHost.showPopover();
-    }
   }
 
   updateTypeahead() {
@@ -513,11 +499,9 @@ export class RichTextInput extends Component {
 
   closeTypeahead() {
     if (!this._typeaheadHost) return;
-    window.removeEventListener("resize", this._repositionTypeahead);
-    window.removeEventListener("scroll", this._repositionTypeahead, true);
-    this._typeaheadHost.remove();
+    this._typeaheadPopover.close();
+    this._typeaheadPopover = null;
     this._typeaheadHost = null;
-    this._repositionTypeahead = null;
   }
 
   positionTypeahead() {
@@ -532,15 +516,27 @@ export class RichTextInput extends Component {
     );
     if (!range) return;
 
-    const rect = range.getBoundingClientRect();
+    const caretRect = range.getBoundingClientRect();
     const inputRect = input.getBoundingClientRect();
-    if (this.typeaheadDirection === "up") {
-      typeahead.classList.add("mention-typeahead-above");
-      typeahead.style.bottom = `${window.innerHeight - rect.top}px`;
-    } else {
-      typeahead.style.top = `${rect.bottom}px`;
-    }
-    typeahead.style.left = `${inputRect.left}px`;
+    const contentHeight =
+      typeahead.scrollHeight + typeahead.offsetHeight - typeahead.clientHeight;
+    const { x, y, maxHeight, placement } = computeAnchoredPosition(
+      { top: caretRect.top, bottom: caretRect.bottom, left: inputRect.left },
+      {
+        width: typeahead.offsetWidth,
+        height: Math.min(contentHeight, MENTION_TYPEAHEAD_MAX_HEIGHT),
+      },
+      getVisibleViewport(),
+      {
+        prefer: this.typeaheadDirection === "up" ? "top" : "bottom",
+        offset: 8,
+        padding: 8,
+      },
+    );
+    typeahead.style.left = `${x}px`;
+    typeahead.style.top = `${y}px`;
+    typeahead.style.maxHeight = `${Math.min(maxHeight, MENTION_TYPEAHEAD_MAX_HEIGHT)}px`;
+    typeahead.dataset.placement = placement;
   }
 
   paintFacets() {
@@ -614,6 +610,7 @@ export class RichTextInput extends Component {
       // A newer input superseded this request while it was in flight
       if (this.currentMentionQuery !== pendingMention.query) return;
       this.mentionSuggestions = suggestions;
+      this.selectedSuggestionIndex = 0;
       if (this._typeaheadHost) {
         this.updateTypeahead();
       } else {
@@ -626,7 +623,7 @@ export class RichTextInput extends Component {
 
   resetMentionState() {
     this.mentionSuggestions = [];
-    this.selectedSuggestionIndex = null;
+    this.selectedSuggestionIndex = 0;
     this.currentMentionQuery = null;
     this.currentMentionStart = null;
     this.currentMentionEnd = null;
@@ -658,47 +655,17 @@ export class RichTextInput extends Component {
   }
 
   handleKeydown(e) {
-    if (this.mentionSuggestions.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (this.selectedSuggestionIndex === null) {
-          this.selectedSuggestionIndex = 0;
-        } else {
-          this.selectedSuggestionIndex = Math.min(
-            this.selectedSuggestionIndex + 1,
-            this.mentionSuggestions.length - 1,
-          );
-        }
+    if (this.mentionSuggestions.length === 0 && !this._typeaheadHost) return;
+    handleTypeaheadKeydown(e, {
+      count: this.mentionSuggestions.length,
+      activeIndex: this.selectedSuggestionIndex,
+      onHighlight: (index) => {
+        this.selectedSuggestionIndex = index;
         this.updateTypeahead();
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        if (this.selectedSuggestionIndex === null) {
-          this.selectedSuggestionIndex = 0;
-        } else {
-          this.selectedSuggestionIndex = Math.max(
-            this.selectedSuggestionIndex - 1,
-            0,
-          );
-        }
-        this.updateTypeahead();
-      } else if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        const index = this.selectedSuggestionIndex ?? 0;
-        const selectedActor = this.mentionSuggestions[index];
-        if (selectedActor) {
-          this.selectMention(selectedActor);
-        }
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        this.resetMentionState();
-      }
-    } else if (this._typeaheadHost && e.key === "Escape") {
-      // The typeahead can be open with no suggestions (empty state)
-      e.preventDefault();
-      e.stopPropagation();
-      this.resetMentionState();
-    }
+      },
+      onSelect: (index) => this.selectMention(this.mentionSuggestions[index]),
+      onClose: () => this.resetMentionState(),
+    });
   }
 
   handleInput(e) {

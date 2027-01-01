@@ -49,9 +49,11 @@ test.describe("Post Composer Edge Cases", () => {
       timeout: 10000,
     });
     await expect(page.locator(".mention-suggestion")).toHaveCount(1);
-    await expect(page.locator(".mention-suggestion-handle")).toContainText(
-      "@alice.bsky.social",
-    );
+    await expect(
+      page.locator(
+        '[data-testid="mention-typeahead"] [data-testid="typeahead-profile-handle"]',
+      ),
+    ).toContainText("@alice.bsky.social");
   });
 
   test("character limit enforcement — counter turns red and submit disabled past 300 chars", async ({
@@ -403,19 +405,27 @@ test.describe("Post Composer Edge Cases", () => {
     // Verify suggestions are shown
     await expect(page.locator(".mention-suggestion")).toHaveCount(2);
     await expect(
-      page.locator(".mention-suggestion-handle").first(),
+      page
+        .locator(
+          '[data-testid="mention-typeahead"] [data-testid="typeahead-profile-handle"]',
+        )
+        .first(),
     ).toContainText("@bob.bsky.social");
+
+    const suggestions = page.locator(".mention-suggestion");
+    await expect(suggestions.first()).toHaveClass(/selected/);
 
     // Navigate down with arrow key and select with Enter
     await page.keyboard.press("ArrowDown");
     await expect(page.locator(".mention-suggestion.selected")).toHaveCount(1);
+    await expect(suggestions.nth(1)).toHaveClass(/selected/);
     await page.keyboard.press("Enter");
 
     // Typeahead should close after selection
     await expect(typeahead).not.toBeVisible({ timeout: 5000 });
 
     // The mention should be inserted in the text
-    await expect(richTextInput).toContainText("@bob.bsky.social");
+    await expect(richTextInput).toContainText("@carol.bsky.social");
   });
 
   test("closing external link preview while preview image is loading does not throw", async ({

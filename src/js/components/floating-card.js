@@ -1,46 +1,5 @@
 import { Component } from "/js/components/component.js";
-
-// Position the card against an anchor rect: prefer below the anchor, flip
-// above when it doesn't fit, clamp horizontally into the viewport, and
-// return a max-height that keeps the card fully on-screen.
-function computeAnchoredPosition(
-  anchorRect,
-  cardSize,
-  viewportSize,
-  { offset = 4, padding = 16 } = {},
-) {
-  const { width: viewportWidth, height: viewportHeight } = viewportSize;
-  const { width: rawCardWidth, height: rawCardHeight } = cardSize;
-
-  const maxWidth = Math.max(0, viewportWidth - padding * 2);
-  const cardWidth = Math.min(rawCardWidth, maxWidth);
-
-  const spaceBelow = viewportHeight - anchorRect.bottom - offset - padding;
-  const spaceAbove = anchorRect.top - offset - padding;
-  let placement;
-  let maxHeight;
-  if (rawCardHeight <= spaceBelow || spaceBelow >= spaceAbove) {
-    placement = "bottom";
-    maxHeight = Math.max(0, spaceBelow);
-  } else {
-    placement = "top";
-    maxHeight = Math.max(0, spaceAbove);
-  }
-  const cardHeight = Math.min(rawCardHeight, maxHeight);
-
-  let x = anchorRect.left;
-  if (x + cardWidth > viewportWidth - padding) {
-    x = viewportWidth - padding - cardWidth;
-  }
-  if (x < padding) x = padding;
-
-  const y =
-    placement === "bottom"
-      ? anchorRect.bottom + offset
-      : anchorRect.top - offset - cardHeight;
-
-  return { x, y, maxWidth, maxHeight, placement };
-}
+import { computeAnchoredPosition, getVisibleViewport } from "/js/utils.js";
 
 export class FloatingCard extends Component {
   static tagName = "floating-card";
@@ -113,7 +72,7 @@ export class FloatingCard extends Component {
           width: rect.width || parseFloat(this.style.width) || 300,
           height: rect.height || 200,
         },
-        { width: window.innerWidth, height: window.innerHeight },
+        getVisibleViewport(),
       );
       this.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
       this.style.maxWidth = `${maxWidth}px`;

@@ -2,60 +2,9 @@ import { html, render } from "/js/lib/lit-html.js";
 import { Component } from "/js/components/component.js";
 import { Signal, effect } from "/js/signals.js";
 import "/js/components/app-icon.js";
-import { avatarTemplate } from "/js/templates/avatar.template.js";
-import { profileBadgesTemplate } from "/js/templates/profileBadges.template.js";
-import { getDisplayName } from "/js/dataHelpers.js";
-import { linkToProfile } from "/js/navigation.js";
-import "/js/components/container-link.js";
-import { handleTemplate } from "/js/templates/handle.template.js";
+import { profileSearchTypeaheadTemplate } from "/js/templates/profileTypeahead.template.js";
 
 const TYPEAHEAD_LIMIT = 8;
-
-function typeaheadTemplate({ query, profiles, onCommit, onSelectProfile }) {
-  return html`<div
-    class="search-typeahead sidebar-search-typeahead"
-    data-testid="sidebar-search-typeahead"
-    @mousedown=${(event) => event.preventDefault()}
-  >
-    <button
-      type="button"
-      class="search-typeahead-row sidebar-search-typeahead-row"
-      data-testid="sidebar-search-typeahead-search-row"
-      @click=${onCommit}
-    >
-      <div class="search-typeahead-icon">
-        <app-icon icon="search-line"></app-icon>
-      </div>
-      <div class="search-typeahead-text">${query}</div>
-    </button>
-    ${profiles === null
-      ? html`<div class="search-typeahead-loading">
-          <div class="loading-spinner"></div>
-        </div>`
-      : profiles.map(
-          (profile) => html`
-            <container-link
-              class="search-typeahead-row sidebar-search-typeahead-row clickable"
-              data-testid="sidebar-search-typeahead-result"
-              href=${linkToProfile(profile)}
-              @click=${() => onSelectProfile(profile.did)}
-            >
-              ${avatarTemplate({ author: profile, clickAction: "none" })}
-              <div class="search-typeahead-text">
-                <div class="search-typeahead-name">
-                  ${getDisplayName(profile)}${profileBadgesTemplate({
-                    profile,
-                  })}
-                </div>
-                <div class="search-typeahead-handle">
-                  ${handleTemplate(profile.handle)}
-                </div>
-              </div>
-            </container-link>
-          `,
-        )}
-  </div>`;
-}
 
 function sidebarSearchTemplate({
   inputValue,
@@ -107,9 +56,10 @@ function sidebarSearchTemplate({
         : ""}
     </div>
     ${showTypeahead
-      ? typeaheadTemplate({
+      ? profileSearchTypeaheadTemplate({
           query: inputValue.trim(),
           profiles,
+          isDropdown: true,
           onCommit,
           onSelectProfile,
         })

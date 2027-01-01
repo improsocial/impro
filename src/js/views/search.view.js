@@ -6,7 +6,7 @@ import { profileBadgesTemplate } from "/js/templates/profileBadges.template.js";
 import { classnames, TabScrollMemory, StickyFixer } from "/js/utils.js";
 import { getDisplayName, MISSING_HANDLE } from "/js/dataHelpers.js";
 import { Signal, ReactiveStore, SignalSet } from "/js/signals.js";
-import { linkToProfile, linkToProfileByDid } from "/js/navigation.js";
+import { linkToProfileByDid } from "/js/navigation.js";
 import { smallPostTemplate } from "/js/templates/smallPost.template.js";
 import {
   bindToPage,
@@ -30,7 +30,7 @@ import { profileListTemplate } from "/js/templates/profileList.template.js";
 import { starterPackListTemplate } from "/js/templates/starterPackList.template.js";
 import { feedGeneratorListTemplate } from "/js/templates/feedGeneratorList.template.js";
 import { paginatedListTemplate } from "/js/templates/paginatedList.template.js";
-import { handleTemplate } from "/js/templates/handle.template.js";
+import { profileSearchTypeaheadTemplate } from "/js/templates/profileTypeahead.template.js";
 
 export default async function searchView({
   root,
@@ -235,6 +235,7 @@ export default async function searchView({
   function openFiltersDialog() {
     if (!isAuthenticated) return;
     const dialog = document.createElement("advanced-search-dialog");
+    dialog.dataLayer = dataLayer;
     dialog.setInitialState({
       query: state.$inputValue.get(),
       filters: getFiltersWithStagedAuthor(),
@@ -444,47 +445,6 @@ export default async function searchView({
     feedInteractionHandler,
     profileInteractionHandler,
   } = interactionHandlers;
-
-  function typeaheadTemplate({ query, profiles, onCommit }) {
-    return html`<div class="search-typeahead">
-      <button
-        class="search-typeahead-row search-typeahead-search-row"
-        data-testid="search-typeahead-search-row"
-        @click=${() => onCommit()}
-      >
-        <div class="search-typeahead-icon">
-          <app-icon icon="search-line"></app-icon>
-        </div>
-        <div class="search-typeahead-text">${query}</div>
-      </button>
-      ${profiles === null
-        ? html`<div class="search-typeahead-loading">
-            <div class="loading-spinner"></div>
-          </div>`
-        : profiles.map(
-            (profile) => html`
-              <container-link
-                class="search-typeahead-row clickable"
-                data-testid="search-typeahead-result"
-                href=${linkToProfile(profile)}
-                @click=${() => handleRecentProfileRecord(profile.did)}
-              >
-                ${avatarTemplate({ author: profile, clickAction: "none" })}
-                <div class="search-typeahead-text">
-                  <div class="search-typeahead-name">
-                    ${getDisplayName(profile)}${profileBadgesTemplate({
-                      profile,
-                    })}
-                  </div>
-                  <div class="search-typeahead-handle">
-                    ${handleTemplate(profile.handle)}
-                  </div>
-                </div>
-              </container-link>
-            `,
-          )}
-    </div>`;
-  }
 
   function recentSearchRowTemplate(entry) {
     const q = entry.q;
@@ -832,10 +792,12 @@ export default async function searchView({
 
     let bodyTemplate;
     if (mode === "typeahead") {
-      bodyTemplate = typeaheadTemplate({
+      bodyTemplate = profileSearchTypeaheadTemplate({
         query: trimmedInput,
         profiles: dataLayer.derived.$searchTypeaheadResults.get(),
+        isDropdown: false,
         onCommit: commitSearch,
+        onSelectProfile: handleRecentProfileRecord,
       });
     } else if (mode === "results") {
       const shownTab = isAuthenticated ? activeTab : "profiles";

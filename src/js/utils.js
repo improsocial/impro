@@ -1400,3 +1400,92 @@ export async function shareUrl(url) {
     }
   }
 }
+
+export function handleTypeaheadKeydown(
+  event,
+  { count, activeIndex, onHighlight, onSelect, onClose },
+) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+    return;
+  }
+  if (count === 0) return;
+  const currentIndex = Math.min(activeIndex, count - 1);
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    onHighlight(Math.min(Math.max(currentIndex + step, 0), count - 1));
+  } else if (event.key === "Enter" || event.key === "Tab") {
+    event.preventDefault();
+    onSelect(currentIndex);
+  }
+}
+
+export function openTypeaheadPopover({ anchor, className, onReposition }) {
+  const host = document.createElement("div");
+  host.className = `typeahead-popover-host ${className}`;
+  host.popover = "manual";
+  (anchor.closest("dialog") ?? document.body).appendChild(host);
+  window.addEventListener("resize", onReposition);
+  window.addEventListener("scroll", onReposition, true);
+  if (typeof host.showPopover === "function") {
+    host.showPopover();
+  }
+  return {
+    host,
+    close() {
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
+      host.remove();
+    },
+  };
+}
+
+export function getVisibleViewport() {
+  const viewport = window.visualViewport;
+  return {
+    top: viewport?.offsetTop ?? 0,
+    left: viewport?.offsetLeft ?? 0,
+    width: viewport?.width ?? window.innerWidth,
+    height: viewport?.height ?? window.innerHeight,
+  };
+}
+
+// Position an element against an anchor rect: prefer the `prefer` side, flip
+// to the other side when it doesn't fit there and the other side has more
+// room, clamp horizontally into the viewport, and return a max-height that
+// keeps the element fully on-screen.
+export function computeAnchoredPosition(
+  anchorRect,
+  size,
+  viewport,
+  { prefer = "bottom", offset = 4, padding = 16 } = {},
+) {
+  const maxWidth = Math.max(0, viewport.width - padding * 2);
+  const width = Math.min(size.width, maxWidth);
+
+  const spaceAbove = anchorRect.top - viewport.top - offset - padding;
+  const spaceBelow =
+    viewport.top + viewport.height - anchorRect.bottom - offset - padding;
+  const other = prefer === "top" ? "bottom" : "top";
+  const preferredSpace = prefer === "top" ? spaceAbove : spaceBelow;
+  const otherSpace = prefer === "top" ? spaceBelow : spaceAbove;
+  const placement =
+    size.height <= preferredSpace || preferredSpace >= otherSpace
+      ? prefer
+      : other;
+  const maxHeight = Math.max(0, placement === "top" ? spaceAbove : spaceBelow);
+  const height = Math.min(size.height, maxHeight);
+
+  const minX = viewport.left + padding;
+  const maxX = viewport.left + viewport.width - padding - width;
+  const x = Math.max(minX, Math.min(anchorRect.left, maxX));
+  const y =
+    placement === "bottom"
+      ? anchorRect.bottom + offset
+      : anchorRect.top - offset - height;
+
+  return { x, y, maxWidth, maxHeight, placement };
+}

@@ -674,7 +674,9 @@ test.describe("Chat detail view", () => {
       page.locator('[data-testid="mention-suggestion"]'),
     ).toHaveCount(1);
     await expect(
-      page.locator('[data-testid="mention-suggestion-handle"]'),
+      page.locator(
+        '[data-testid="mention-typeahead"] [data-testid="typeahead-profile-handle"]',
+      ),
     ).toContainText("@bob.bsky.social");
 
     // The chat input is bottom-anchored, so the typeahead must open upward,
@@ -1679,9 +1681,7 @@ test.describe("Chat detail view", () => {
     });
 
     // Click outside the picker to close it via the dialog backdrop
-    await chatDetailView
-      .locator('[data-testid="header-title"]')
-      .click({ force: true });
+    await page.mouse.click(10, 10);
     await expect(page.locator("emoji-picker")).toHaveCount(0);
   });
 

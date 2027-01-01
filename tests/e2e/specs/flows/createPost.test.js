@@ -445,9 +445,11 @@ test.describe("Create post flow", () => {
     const typeahead = page.locator(".mention-typeahead");
     await expect(typeahead).toBeVisible({ timeout: 10000 });
     await expect(page.locator(".mention-suggestion")).toHaveCount(1);
-    await expect(page.locator(".mention-suggestion-handle")).toContainText(
-      "@alice.bsky.social",
-    );
+    await expect(
+      page.locator(
+        '[data-testid="mention-typeahead"] [data-testid="typeahead-profile-handle"]',
+      ),
+    ).toContainText("@alice.bsky.social");
 
     // Select the mention via keyboard
     await page.keyboard.press("Enter");

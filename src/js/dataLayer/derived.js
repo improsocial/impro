@@ -505,6 +505,11 @@ export class Derived extends ReactiveStore {
       if (!data) return null;
       return this.hydrateTypeaheadResults(data);
     });
+    this.$authorFilterTypeaheadResults = new Signal.Computed(() => {
+      const data = this.dataStore.$authorFilterTypeaheadResults.get();
+      if (!data) return null;
+      return this.hydrateTypeaheadResults(data);
+    });
     this.$recentSearchTerms = new Signal.Computed(() => {
       const preferences = this.$preferences.get();
       if (!preferences) return [];

@@ -1,6 +1,11 @@
 import { Component } from "/js/components/component.js";
 import { scrollLocks } from "/js/scrollLocks.js";
-import { isIOS, isSafari } from "/js/utils.js";
+import {
+  computeAnchoredPosition,
+  getVisibleViewport,
+  isIOS,
+  isSafari,
+} from "/js/utils.js";
 
 let loadPickerPromise = null;
 
@@ -158,36 +163,28 @@ class EmojiPickerDialog extends Component {
   }
 
   // Position the picker as a fixed-viewport overlay so it can't fall off
-  // small screens. Prefers placing it above the dialog (the previous default)
-  // and flips below when there isn't room.
+  // small screens. Prefers placing it above the anchor and flips below when
+  // there isn't room; when neither side fits, the picker shrinks to the
+  // larger side.
   _positionPicker() {
     const dialog = this._dialog;
     const picker = this._picker;
     if (!dialog || !picker) {
       return;
     }
-    const margin = 8;
+    picker.style.height = "";
     const anchor = (this._anchor ?? this).getBoundingClientRect();
     const dialogRect = dialog.getBoundingClientRect();
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-
-    let top = anchor.top - dialogRect.height - margin;
-    if (top < margin) {
-      const below = anchor.bottom + margin;
-      top =
-        below + dialogRect.height <= viewportHeight - margin
-          ? below
-          : Math.max(margin, viewportHeight - dialogRect.height - margin);
-    }
-
-    let left = anchor.left;
-    if (left + dialogRect.width > viewportWidth - margin) {
-      left = Math.max(margin, viewportWidth - dialogRect.width - margin);
-    }
-
-    dialog.style.top = `${top}px`;
-    dialog.style.left = `${left}px`;
+    const { x, y, maxHeight, placement } = computeAnchoredPosition(
+      anchor,
+      dialogRect,
+      getVisibleViewport(),
+      { prefer: "top", offset: 8, padding: 8 },
+    );
+    picker.style.height = dialogRect.height > maxHeight ? `${maxHeight}px` : "";
+    dialog.style.top = `${y}px`;
+    dialog.style.left = `${x}px`;
+    dialog.dataset.placement = placement;
     picker.style.visibility = "";
   }
 

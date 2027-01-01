@@ -28,6 +28,47 @@ describe("emoji-picker-dialog", () => {
     });
   });
 
+  describe("EmojiPickerDialog - placement", () => {
+    function openAt(anchorRect, pickerHeight) {
+      const element = document.createElement("emoji-picker-dialog");
+      connectElement(element);
+      const anchor = document.createElement("button");
+      anchor.getBoundingClientRect = () => ({ left: 20, ...anchorRect });
+      document.body.appendChild(anchor);
+      element.open(anchor);
+      const host = getHostDialog();
+      host.getBoundingClientRect = () => ({
+        width: 300,
+        height: pickerHeight,
+      });
+      window.dispatchEvent(new window.Event("resize"));
+      return host;
+    }
+
+    it("opens above the anchor when the picker fits", () => {
+      const host = openAt({ top: 500, bottom: 530 }, 400);
+
+      assert.deepEqual(host.dataset.placement, "top");
+      assert.deepEqual(host.style.top, `${500 - 8 - 400}px`);
+    });
+
+    it("opens below the anchor when there is more room below", () => {
+      const host = openAt({ top: 50, bottom: 80 }, 400);
+
+      assert.deepEqual(host.dataset.placement, "bottom");
+      assert.deepEqual(host.style.top, "88px");
+    });
+
+    it("shrinks the picker when it fits on neither side", () => {
+      const host = openAt({ top: 300, bottom: 330 }, 5000);
+
+      assert.deepEqual(
+        host.querySelector("emoji-picker").style.height,
+        `${window.innerHeight - 330 - 8 - 8}px`,
+      );
+    });
+  });
+
   describe("EmojiPickerDialog - open / close", () => {
     it("should append a top-level host dialog containing an emoji-picker on open()", () => {
       const element = document.createElement("emoji-picker-dialog");

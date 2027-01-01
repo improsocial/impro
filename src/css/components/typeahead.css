@@ -1,0 +1,62 @@
+.typeahead-profile-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.typeahead-profile-name {
+  overflow: hidden;
+  color: var(--text-color);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.typeahead-profile-handle {
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.typeahead-popover-host,
+.typeahead-popover-host:popover-open {
+  position: fixed;
+  inset: unset;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+.typeahead-dropdown {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--hair) solid var(--post-border-color);
+  border-radius: var(--typeahead-border-radius);
+  box-shadow: var(--shadow-color-light);
+  background: var(--background-color);
+}
+
+.typeahead-dropdown-below {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 2;
+}
+
+.typeahead-dropdown-row {
+  padding: 10px 8px 8px;
+  border-bottom: none;
+}
+
+.typeahead-dropdown-row.is-active {
+  background-color: color-mix(in srgb, var(--highlight-color) 6%, transparent);
+}

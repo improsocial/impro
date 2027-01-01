@@ -393,7 +393,7 @@ describe("rich-text-input", () => {
       element.handleKeydown(event);
 
       assert.deepEqual(element.mentionSuggestions.length, 0);
-      assert.deepEqual(element.selectedSuggestionIndex, null);
+      assert.deepEqual(element.selectedSuggestionIndex, 0);
     });
   });
 
@@ -489,7 +489,7 @@ describe("rich-text-input", () => {
       });
 
       assert.deepEqual(element.mentionSuggestions.length, 0);
-      assert.deepEqual(element.selectedSuggestionIndex, null);
+      assert.deepEqual(element.selectedSuggestionIndex, 0);
       assert.deepEqual(element.currentMentionStart, null);
       assert.deepEqual(element.currentMentionEnd, null);
       assert.deepEqual(element.currentMentionQuery, null);
@@ -746,9 +746,8 @@ describe("rich-text-input", () => {
       document.body.appendChild(element);
       const typeahead = openTypeaheadAt(element);
       assert(typeahead !== null);
-      assert(!typeahead.classList.contains("mention-typeahead-above"));
-      assert.deepEqual(typeahead.style.top, "120px");
-      assert.deepEqual(typeahead.style.bottom, "");
+      assert.deepEqual(typeahead.dataset.placement, "bottom");
+      assert.deepEqual(typeahead.style.top, "128px");
       element.closeTypeahead();
     });
 
@@ -758,9 +757,8 @@ describe("rich-text-input", () => {
       document.body.appendChild(element);
       const typeahead = openTypeaheadAt(element);
       assert(typeahead !== null);
-      assert(typeahead.classList.contains("mention-typeahead-above"));
-      assert.deepEqual(typeahead.style.bottom, `${window.innerHeight - 100}px`);
-      assert.deepEqual(typeahead.style.top, "");
+      assert.deepEqual(typeahead.dataset.placement, "top");
+      assert.deepEqual(typeahead.style.top, "92px");
       element.closeTypeahead();
     });
   });

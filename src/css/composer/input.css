@@ -54,35 +54,17 @@
   color: var(--text-color-muted);
 }
 
-.mention-typeahead-host,
-.mention-typeahead-host:popover-open {
-  position: fixed;
-  inset: unset;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  overflow: visible;
-}
-
 .mention-typeahead {
   position: fixed;
   z-index: var(--mention-typeahead-z-index);
   min-width: 240px;
   max-width: min(320px, calc(100vw - 24px));
-  max-height: 320px;
-  margin-top: 8px;
   overflow: hidden;
   overflow-y: auto;
   border: 1px solid var(--generic-border-color);
   border-radius: var(--typeahead-border-radius);
   box-shadow: var(--shadow-color-light);
   background: var(--context-menu-background-color);
-}
-
-.mention-typeahead.mention-typeahead-above {
-  margin-top: 0;
-  margin-bottom: 8px;
 }
 
 .mention-typeahead-empty {
@@ -117,29 +99,4 @@
 
 .mention-suggestion .avatar {
   flex-shrink: 0;
-}
-
-.mention-suggestion-text {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-
-.mention-suggestion-name {
-  overflow: hidden;
-  color: var(--text-color);
-  font-weight: 600;
-  font-size: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mention-suggestion-handle {
-  overflow: hidden;
-  color: var(--text-color-muted);
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

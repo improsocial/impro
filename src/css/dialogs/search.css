@@ -508,7 +508,7 @@
     grid-template-columns: 1fr 1fr 32px;
   }
 
-  .advanced-search-extra-input {
+  .advanced-search-extra-value {
     grid-column: 1 / -1;
   }
 
@@ -516,6 +516,16 @@
     grid-row: 1;
     grid-column: 3;
   }
+}
+
+.advanced-search-extra-value {
+  min-width: 0;
+}
+
+.advanced-search-typeahead-host .typeahead-dropdown {
+  box-sizing: border-box;
+  max-height: inherit;
+  overflow-y: auto;
 }
 
 .advanced-search-extra-remove {

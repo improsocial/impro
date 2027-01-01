@@ -1040,6 +1040,62 @@ test.describe("Search view", () => {
     });
   });
 
+  test.describe("Advanced search author typeahead", () => {
+    test("should pick an author from suggestions shown above the input", async ({
+      page,
+    }) => {
+      const mockServer = new MockServer();
+      mockServer.addTypeaheadProfiles([
+        createProfile({
+          did: "did:plc:profile1",
+          handle: "alice.bsky.social",
+          displayName: "Alice",
+        }),
+        createProfile({
+          did: "did:plc:profile2",
+          handle: "alicia.bsky.social",
+          displayName: "Alicia",
+        }),
+      ]);
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/search");
+
+      const view = page.locator("#search-view");
+      await view.locator('[data-testid="search-filters-button"]').click();
+      const dialog = page.locator("advanced-search-dialog dialog");
+      await dialog
+        .locator('[data-testid="advanced-search-add-filter"]')
+        .click();
+      const input = dialog.locator(
+        '[data-testid="advanced-search-extra-input"]',
+      );
+      await input.fill("ali");
+
+      const typeahead = dialog.locator(
+        '[data-testid="advanced-search-author-typeahead"]',
+      );
+      const results = typeahead.locator(
+        '[data-testid="advanced-search-author-typeahead-result"]',
+      );
+      await expect(results).toHaveCount(2, { timeout: 10000 });
+
+      const typeaheadBox = await typeahead.boundingBox();
+      const inputBox = await input.boundingBox();
+      expect(typeaheadBox.y + typeaheadBox.height).toBeLessThanOrEqual(
+        inputBox.y,
+      );
+
+      await results.nth(1).click();
+      await expect(input).toHaveValue("@alicia.bsky.social");
+      await expect(typeahead).toHaveCount(0);
+
+      await dialog.locator('[data-testid="advanced-search-submit"]').click();
+      await expect(page).toHaveURL(/author=alicia\.bsky\.social/);
+    });
+  });
+
   test.describe("Typeahead", () => {
     test("should show typeahead results while typing without searching", async ({
       page,

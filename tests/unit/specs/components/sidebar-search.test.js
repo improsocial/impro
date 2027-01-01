@@ -66,7 +66,7 @@ describe("sidebar-search", () => {
 
     assert(input(element) !== null);
     assert.deepEqual(
-      element.querySelector("[data-testid='sidebar-search-typeahead']"),
+      element.querySelector("[data-testid='search-typeahead']"),
       null,
     );
   });
@@ -77,18 +77,16 @@ describe("sidebar-search", () => {
     await type(element, "ali");
 
     assert.deepEqual(searchProfilesTypeahead.mock.calls[0].arguments[0], "ali");
-    const typeahead = element.querySelector(
-      "[data-testid='sidebar-search-typeahead']",
-    );
+    const typeahead = element.querySelector("[data-testid='search-typeahead']");
     assert(typeahead !== null);
     assert.deepEqual(
       typeahead
-        .querySelector("[data-testid='sidebar-search-typeahead-search-row']")
+        .querySelector("[data-testid='search-typeahead-search-row']")
         .textContent.trim(),
       "ali",
     );
     const results = typeahead.querySelectorAll(
-      "[data-testid='sidebar-search-typeahead-result']",
+      "[data-testid='search-typeahead-result']",
     );
     assert.deepEqual(results.length, 1);
     assert.deepEqual(results[0].getAttribute("href"), "/profile/alice.test");
@@ -121,7 +119,7 @@ describe("sidebar-search", () => {
     await type(element, "b");
 
     const results = element.querySelectorAll(
-      "[data-testid='sidebar-search-typeahead-result']",
+      "[data-testid='search-typeahead-result']",
     );
     assert.deepEqual(results.length, 2);
     for (const testid of ["verification-badge", "automated-account-badge"]) {
@@ -165,13 +163,13 @@ describe("sidebar-search", () => {
 
     await type(element, "cats");
     element
-      .querySelector("[data-testid='sidebar-search-typeahead-search-row']")
+      .querySelector("[data-testid='search-typeahead-search-row']")
       .click();
     await flush();
 
     assert.deepEqual(navigations, ["/search?q=cats"]);
     assert.deepEqual(
-      element.querySelector("[data-testid='sidebar-search-typeahead']"),
+      element.querySelector("[data-testid='search-typeahead']"),
       null,
     );
   });
@@ -197,15 +195,13 @@ describe("sidebar-search", () => {
 
     input(element).focus();
     await type(element, "ali");
-    element
-      .querySelector("[data-testid='sidebar-search-typeahead-result']")
-      .click();
+    element.querySelector("[data-testid='search-typeahead-result']").click();
     await flush();
 
     assert.deepEqual(input(element).value, "");
     assert(document.activeElement !== input(element));
     assert.deepEqual(
-      element.querySelector("[data-testid='sidebar-search-typeahead']"),
+      element.querySelector("[data-testid='search-typeahead']"),
       null,
     );
     assert.deepEqual(
@@ -222,7 +218,7 @@ describe("sidebar-search", () => {
 
     assert.deepEqual(navigations, []);
     assert.deepEqual(
-      element.querySelector("[data-testid='sidebar-search-typeahead']"),
+      element.querySelector("[data-testid='search-typeahead']"),
       null,
     );
   });
@@ -238,7 +234,7 @@ describe("sidebar-search", () => {
 
     assert.deepEqual(input(element).value, "");
     assert.deepEqual(
-      element.querySelector("[data-testid='sidebar-search-typeahead']"),
+      element.querySelector("[data-testid='search-typeahead']"),
       null,
     );
     assert.deepEqual(
@@ -256,7 +252,7 @@ describe("sidebar-search", () => {
 
     assert.deepEqual(input(element).value, "");
     assert.deepEqual(
-      element.querySelector("[data-testid='sidebar-search-typeahead']"),
+      element.querySelector("[data-testid='search-typeahead']"),
       null,
     );
   });
@@ -268,16 +264,13 @@ describe("sidebar-search", () => {
     input(element).dispatchEvent(new window.FocusEvent("blur"));
     await flush();
     assert.deepEqual(
-      element.querySelector("[data-testid='sidebar-search-typeahead']"),
+      element.querySelector("[data-testid='search-typeahead']"),
       null,
     );
 
     input(element).dispatchEvent(new window.FocusEvent("focus"));
     await flush();
-    assert(
-      element.querySelector("[data-testid='sidebar-search-typeahead']") !==
-        null,
-    );
+    assert(element.querySelector("[data-testid='search-typeahead']") !== null);
   });
 
   it("records a recent search when authenticated", async () => {

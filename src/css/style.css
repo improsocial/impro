@@ -23,6 +23,7 @@
 @import "./dialogs/live.css";
 @import "./views/profile.css";
 @import "./views/search.css";
+@import "./components/typeahead.css";
 @import "./views/feeds.css";
 
 @import "./components/bottom-sheet.css";
