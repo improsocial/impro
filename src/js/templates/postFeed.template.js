@@ -146,6 +146,7 @@ function feedItemTemplate({
   const post = feedItem.post;
   const reply = feedItem.reply;
   const feedContext = feedItem.feedContext;
+  const reqId = feedItem.reqId ?? null;
   const reason = feedItem.reason;
   const repostAuthor =
     reason && reason.$type === "app.bsky.feed.defs#reasonRepost"
@@ -190,6 +191,7 @@ function feedItemTemplate({
         isAuthenticated,
         isPinned,
         feedContext,
+        reqId,
         feedGenerator,
         hiddenPostUris,
         isUserPost: currentUser?.did === post.author?.did,

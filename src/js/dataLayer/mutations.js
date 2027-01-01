@@ -33,6 +33,7 @@ import {
   areSelfLabelsAdditive,
   buildSelfLabels,
   getSelfLabelValues,
+  buildFeedInteraction,
 } from "/js/dataHelpers.js";
 import { POST_LANGUAGE_CODES } from "/js/languages.js";
 import {
@@ -652,12 +653,16 @@ export class Mutations {
     }
   }
 
-  async sendShowLessInteraction(postURI, feedUri, feedContext, feedProxyUrl) {
-    const showLessInteraction = {
-      item: postURI,
-      event: "app.bsky.feed.defs#requestLess",
-      ...(feedContext != null ? { feedContext } : {}),
-    };
+  async sendShowLessInteraction(
+    postURI,
+    feedUri,
+    { feedContext, reqId, feedProxyUrl },
+  ) {
+    const showLessInteraction = buildFeedInteraction(
+      postURI,
+      "app.bsky.feed.defs#requestLess",
+      { feedContext, reqId },
+    );
     this.dataStore.$showLessInteractions.set(feedUri, [
       ...(this.dataStore.$showLessInteractions.get(feedUri) ?? []),
       showLessInteraction,
@@ -673,12 +678,16 @@ export class Mutations {
     }
   }
 
-  async sendShowMoreInteraction(postURI, feedUri, feedContext, feedProxyUrl) {
-    const showMoreInteraction = {
-      item: postURI,
-      event: "app.bsky.feed.defs#requestMore",
-      ...(feedContext != null ? { feedContext } : {}),
-    };
+  async sendShowMoreInteraction(
+    postURI,
+    feedUri,
+    { feedContext, reqId, feedProxyUrl },
+  ) {
+    const showMoreInteraction = buildFeedInteraction(
+      postURI,
+      "app.bsky.feed.defs#requestMore",
+      { feedContext, reqId },
+    );
     // Note, we don't really need to store this interaction because we don't use it in the UI (yet).
     // But, let's do it anyway for consistency.
     this.dataStore.$showMoreInteractions.set(feedUri, [

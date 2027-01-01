@@ -104,13 +104,12 @@ export default async function homeView({
 
   const { postInteractionHandler } = interactionHandlers;
 
-  async function handleShowLess(post, feedContext, feedGenerator) {
-    dataLayer.mutations.sendShowLessInteraction(
-      post.uri,
-      feedGenerator.uri,
+  async function handleShowLess(post, { feedContext, reqId }, feedGenerator) {
+    dataLayer.mutations.sendShowLessInteraction(post.uri, feedGenerator.uri, {
       feedContext,
-      getFeedGeneratorProxyUrl(feedGenerator),
-    );
+      reqId,
+      feedProxyUrl: getFeedGeneratorProxyUrl(feedGenerator),
+    });
     // Scroll to keep the feedback message in view (it might be hidden by the header, but that's okay)
     const feedFeedbackMessageElement = root.querySelector(
       `.feed-item[data-feed-generator-uri="${feedGenerator.uri}"] .feed-feedback-message[data-post-uri="${post.uri}"]`,
@@ -120,13 +119,12 @@ export default async function homeView({
     }
   }
 
-  async function handleShowMore(post, feedContext, feedGenerator) {
-    dataLayer.mutations.sendShowMoreInteraction(
-      post.uri,
-      feedGenerator.uri,
+  async function handleShowMore(post, { feedContext, reqId }, feedGenerator) {
+    dataLayer.mutations.sendShowMoreInteraction(post.uri, feedGenerator.uri, {
       feedContext,
-      getFeedGeneratorProxyUrl(feedGenerator),
-    );
+      reqId,
+      feedProxyUrl: getFeedGeneratorProxyUrl(feedGenerator),
+    });
     showToast("Feedback sent to feed operator");
   }
 
@@ -269,10 +267,10 @@ export default async function homeView({
       feedGenerator: item,
       hiddenPostUris,
       postInteractionHandler,
-      onClickShowLess: (post, feedContext) =>
-        handleShowLess(post, feedContext, item),
-      onClickShowMore: (post, feedContext) =>
-        handleShowMore(post, feedContext, item),
+      onClickShowLess: (post, attribution) =>
+        handleShowLess(post, attribution, item),
+      onClickShowMore: (post, attribution) =>
+        handleShowMore(post, attribution, item),
       enableFeedFeedback:
         item.acceptsInteractions || item.uri === LOGGED_OUT_FEED_URI,
       onLoadMore: () => loadCurrentFeed(),
@@ -281,15 +279,21 @@ export default async function homeView({
     });
   }
 
-  // Map of feed items -> feedContexts for postSeenObserver
-  const $feedContextsByFeedUri = new Signal.Computed(() => {
+  // Map of feed items -> feed attributions for postSeenObserver
+  const $feedAttributionsByFeedUri = new Signal.Computed(() => {
     const pinnedItems = dataLayer.derived.$hydratedPinnedItems.get() ?? [];
     return new Map(
       pinnedItems.map((item) => [
         item.uri,
         new Map(
           (dataLayer.derived.$hydratedHomeFeeds.get(item.uri)?.feed ?? []).map(
-            (feedItem) => [feedItem.post.uri, feedItem.feedContext ?? null],
+            (feedItem) => [
+              feedItem.post.uri,
+              {
+                feedContext: feedItem.feedContext ?? null,
+                reqId: feedItem.reqId ?? null,
+              },
+            ],
           ),
         ),
       ]),
@@ -384,15 +388,16 @@ export default async function homeView({
       syncPostSeenObservers(pinnedItems);
     }
     if (postSeenObservers.size > 0) {
-      const feedContextsByFeedUri = $feedContextsByFeedUri.get();
+      const feedAttributionsByFeedUri = $feedAttributionsByFeedUri.get();
       root.querySelectorAll(".feed-item").forEach((feedItem) => {
         const { feedGeneratorUri, postUri } = feedItem.dataset;
         if (feedGeneratorUri) {
           const postSeenObserver = postSeenObservers.get(feedGeneratorUri);
           if (postSeenObserver) {
-            const feedContext =
-              feedContextsByFeedUri.get(feedGeneratorUri)?.get(postUri) ?? null;
-            postSeenObserver.register(feedItem, postUri, feedContext);
+            const attribution = feedAttributionsByFeedUri
+              .get(feedGeneratorUri)
+              ?.get(postUri) ?? { feedContext: null, reqId: null };
+            postSeenObserver.register(feedItem, postUri, attribution);
           }
         }
       });

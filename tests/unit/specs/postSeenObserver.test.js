@@ -32,6 +32,8 @@ function createTrackedElement({ top = 0, bottom = 100 } = {}) {
   return { element, rect };
 }
 
+const noAttribution = { feedContext: null, reqId: null };
+
 const postUriA = createPost({
   uri: "at://did:plc:alice/app.bsky.feed.post/1",
 }).uri;
@@ -102,7 +104,10 @@ describe("PostSeenObserver - seen tracking", () => {
 
   it("marks a visible registered post as seen and sends the interaction", async () => {
     const { element } = createTrackedElement();
-    observer.register(element, postUriA, "feed-context-a");
+    observer.register(element, postUriA, {
+      feedContext: "feed-context-a",
+      reqId: "req-a",
+    });
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 1);
     assert.deepEqual(sendInteractions.mock.calls[0].arguments, [
@@ -111,6 +116,7 @@ describe("PostSeenObserver - seen tracking", () => {
           item: postUriA,
           event: "app.bsky.feed.defs#interactionSeen",
           feedContext: "feed-context-a",
+          reqId: "req-a",
         },
       ],
       "did:web:example.com#bsky_fg",
@@ -118,9 +124,9 @@ describe("PostSeenObserver - seen tracking", () => {
     assert(observer.seenPosts.has(postUriA));
   });
 
-  it("omits feedContext from the interaction when it is null", async () => {
+  it("omits feedContext and reqId from the interaction when they are null", async () => {
     const { element } = createTrackedElement();
-    observer.register(element, postUriA, null);
+    observer.register(element, postUriA, noAttribution);
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 1);
     assert.deepEqual(sendInteractions.mock.calls[0].arguments[0], [
@@ -130,7 +136,7 @@ describe("PostSeenObserver - seen tracking", () => {
 
   it("does not send an interaction for an off-screen post", async () => {
     const { element } = createTrackedElement({ top: 2000, bottom: 2100 });
-    observer.register(element, postUriA, null);
+    observer.register(element, postUriA, noAttribution);
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 0);
     assert(!observer.seenPosts.has(postUriA));
@@ -138,7 +144,7 @@ describe("PostSeenObserver - seen tracking", () => {
 
   it("does not send when the post scrolls away before the dwell recheck", async () => {
     const { element, rect } = createTrackedElement();
-    observer.register(element, postUriA, null);
+    observer.register(element, postUriA, noAttribution);
     rect.top = 2000;
     rect.bottom = 2100;
     await flushTimers();
@@ -148,7 +154,7 @@ describe("PostSeenObserver - seen tracking", () => {
 
   it("skips checks for posts already marked seen", async () => {
     const { element } = createTrackedElement();
-    observer.register(element, postUriA, null);
+    observer.register(element, postUriA, noAttribution);
     await flushTimers();
     observer.checkAllIntersections();
     await flushTimers();
@@ -157,7 +163,7 @@ describe("PostSeenObserver - seen tracking", () => {
 
   it("refuses to resend an interaction the dispatch already sent", async () => {
     const { element } = createTrackedElement();
-    observer.register(element, postUriA, null);
+    observer.register(element, postUriA, noAttribution);
     await flushTimers();
     observer.seenPosts.clear();
     observer.checkAllIntersections();
@@ -171,7 +177,7 @@ describe("PostSeenObserver - seen tracking", () => {
       throw new Error("network down");
     });
     const { element } = createTrackedElement();
-    observer.register(element, postUriA, null);
+    observer.register(element, postUriA, noAttribution);
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 1);
     assert(!observer.seenPosts.has(postUriA));
@@ -180,8 +186,8 @@ describe("PostSeenObserver - seen tracking", () => {
   it("batches interactions queued in the same burst into one api call", async () => {
     const first = createTrackedElement();
     const second = createTrackedElement();
-    observer.register(first.element, postUriA, null);
-    observer.register(second.element, postUriB, null);
+    observer.register(first.element, postUriA, noAttribution);
+    observer.register(second.element, postUriB, noAttribution);
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 1);
     const [interactions] = sendInteractions.mock.calls[0].arguments;
@@ -214,8 +220,8 @@ describe("PostSeenObserver - seen tracking", () => {
   it("replaces a previous registration for the same post uri", async () => {
     const stale = createTrackedElement({ top: 2000, bottom: 2100 });
     const fresh = createTrackedElement({ top: 2000, bottom: 2100 });
-    observer.register(stale.element, postUriA, null);
-    observer.register(fresh.element, postUriA, null);
+    observer.register(stale.element, postUriA, noAttribution);
+    observer.register(fresh.element, postUriA, noAttribution);
     assert.deepEqual(observer.observedElements.length, 1);
     assert.deepEqual(observer.observedElements[0].el, fresh.element);
     await flushTimers();
@@ -224,7 +230,10 @@ describe("PostSeenObserver - seen tracking", () => {
 
   it("checks registered posts again on scroll", async () => {
     const { element, rect } = createTrackedElement({ top: 2000, bottom: 2100 });
-    observer.register(element, postUriA, "scrolled-context");
+    observer.register(element, postUriA, {
+      feedContext: "scrolled-context",
+      reqId: null,
+    });
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 0);
     rect.top = 0;
@@ -243,7 +252,7 @@ describe("PostSeenObserver - seen tracking", () => {
       { verbose: true },
     );
     const { element } = createTrackedElement();
-    verboseObserver.register(element, postUriB, null);
+    verboseObserver.register(element, postUriB, noAttribution);
     await flushTimers();
     assert(debugMock.mock.calls.some((call) => call.arguments[1] === postUriB));
     verboseObserver.disconnect();

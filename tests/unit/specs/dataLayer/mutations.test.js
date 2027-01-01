@@ -5107,6 +5107,7 @@ describe("sendShowLessInteraction", () => {
   const postURI = "at://did:plc:author/app.bsky.feed.post/1";
   const feedUri = "at://did:plc:feedgen/app.bsky.feed.generator/cool";
   const feedContext = "ctx";
+  const reqId = "req-1";
   const feedProxyUrl = "https://feed.example/xrpc";
 
   it("should append the interaction to the dataStore (empty list branch)", async () => {
@@ -5127,20 +5128,25 @@ describe("sendShowLessInteraction", () => {
       mockPreferencesProvider,
     );
 
-    await mutations.sendShowLessInteraction(
-      postURI,
-      feedUri,
+    await mutations.sendShowLessInteraction(postURI, feedUri, {
       feedContext,
+      reqId,
       feedProxyUrl,
-    );
+    });
 
     const stored = dataStore.$showLessInteractions.get(feedUri);
     assert.deepEqual(stored.length, 1);
     assert.deepEqual(stored[0].item, postURI);
     assert.deepEqual(stored[0].event, "app.bsky.feed.defs#requestLess");
     assert.deepEqual(stored[0].feedContext, feedContext);
-    assert.deepEqual(sendArgs.interactions.length, 1);
-    assert.deepEqual(sendArgs.interactions[0].item, postURI);
+    assert.deepEqual(sendArgs.interactions, [
+      {
+        item: postURI,
+        event: "app.bsky.feed.defs#requestLess",
+        feedContext,
+        reqId,
+      },
+    ]);
     assert.deepEqual(sendArgs.proxy, feedProxyUrl);
   });
 
@@ -5160,12 +5166,11 @@ describe("sendShowLessInteraction", () => {
       mockPreferencesProvider,
     );
 
-    await mutations.sendShowLessInteraction(
-      postURI,
-      feedUri,
+    await mutations.sendShowLessInteraction(postURI, feedUri, {
       feedContext,
+      reqId,
       feedProxyUrl,
-    );
+    });
 
     const stored = dataStore.$showLessInteractions.get(feedUri);
     assert.deepEqual(stored.length, 2);
@@ -5186,18 +5191,17 @@ describe("sendShowLessInteraction", () => {
     );
     const otherFeedUri = "at://did:plc:feedgen/app.bsky.feed.generator/other";
 
-    await mutations.sendShowLessInteraction(
-      postURI,
-      feedUri,
+    await mutations.sendShowLessInteraction(postURI, feedUri, {
       feedContext,
+      reqId,
       feedProxyUrl,
-    );
+    });
 
     assert.deepEqual(dataStore.$showLessInteractions.get(feedUri).length, 1);
     assert.deepEqual(dataStore.$showLessInteractions.get(otherFeedUri), null);
   });
 
-  it("should omit feedContext when null but keep an empty string", async () => {
+  it("should omit feedContext and reqId when null but keep an empty string", async () => {
     const dataStore = makeTestDataStore();
     const patchStore = new PatchStore();
     const mockPreferencesProvider = {
@@ -5215,13 +5219,16 @@ describe("sendShowLessInteraction", () => {
       mockPreferencesProvider,
     );
 
-    await mutations.sendShowLessInteraction(
-      postURI,
-      feedUri,
-      null,
+    await mutations.sendShowLessInteraction(postURI, feedUri, {
+      feedContext: null,
+      reqId: null,
       feedProxyUrl,
-    );
-    await mutations.sendShowLessInteraction(postURI, feedUri, "", feedProxyUrl);
+    });
+    await mutations.sendShowLessInteraction(postURI, feedUri, {
+      feedContext: "",
+      reqId: null,
+      feedProxyUrl,
+    });
 
     assert.deepEqual(sentInteractions, [
       { item: postURI, event: "app.bsky.feed.defs#requestLess" },
@@ -5251,7 +5258,11 @@ describe("sendShowLessInteraction", () => {
       mockPreferencesProvider,
     );
 
-    await mutations.sendShowLessInteraction(postURI, feedUri, null, null);
+    await mutations.sendShowLessInteraction(postURI, feedUri, {
+      feedContext: null,
+      reqId: null,
+      feedProxyUrl: null,
+    });
 
     assert.deepEqual(sentInteractions, []);
     assert.deepEqual(dataStore.$showLessInteractions.get(feedUri).length, 1);
@@ -5262,6 +5273,7 @@ describe("sendShowMoreInteraction", () => {
   const postURI = "at://did:plc:author/app.bsky.feed.post/1";
   const feedUri = "at://did:plc:feedgen/app.bsky.feed.generator/cool";
   const feedContext = "ctx";
+  const reqId = "req-1";
   const feedProxyUrl = "https://feed.example/xrpc";
 
   it("should append the interaction to the dataStore (empty list branch)", async () => {
@@ -5282,19 +5294,25 @@ describe("sendShowMoreInteraction", () => {
       mockPreferencesProvider,
     );
 
-    await mutations.sendShowMoreInteraction(
-      postURI,
-      feedUri,
+    await mutations.sendShowMoreInteraction(postURI, feedUri, {
       feedContext,
+      reqId,
       feedProxyUrl,
-    );
+    });
 
     const stored = dataStore.$showMoreInteractions.get(feedUri);
     assert.deepEqual(stored.length, 1);
     assert.deepEqual(stored[0].item, postURI);
     assert.deepEqual(stored[0].event, "app.bsky.feed.defs#requestMore");
     assert.deepEqual(stored[0].feedContext, feedContext);
-    assert.deepEqual(sendArgs.interactions[0].item, postURI);
+    assert.deepEqual(sendArgs.interactions, [
+      {
+        item: postURI,
+        event: "app.bsky.feed.defs#requestMore",
+        feedContext,
+        reqId,
+      },
+    ]);
     assert.deepEqual(sendArgs.proxy, feedProxyUrl);
   });
 
@@ -5314,12 +5332,11 @@ describe("sendShowMoreInteraction", () => {
       mockPreferencesProvider,
     );
 
-    await mutations.sendShowMoreInteraction(
-      postURI,
-      feedUri,
+    await mutations.sendShowMoreInteraction(postURI, feedUri, {
       feedContext,
+      reqId,
       feedProxyUrl,
-    );
+    });
 
     const stored = dataStore.$showMoreInteractions.get(feedUri);
     assert.deepEqual(stored.length, 2);

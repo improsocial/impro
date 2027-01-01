@@ -1,4 +1,5 @@
 import { wait, throttle } from "/js/utils.js";
+import { buildFeedInteraction } from "/js/dataHelpers.js";
 
 const BATCH_TIMEOUT = 2000;
 
@@ -71,7 +72,7 @@ export class PostSeenObserver {
   constructor(api, feedProxyUrl, { verbose = false } = {}) {
     this.verbose = verbose;
     this.feedProxyUrl = feedProxyUrl;
-    this.observedElements = []; // { postUri, el, feedContext }
+    this.observedElements = []; // { postUri, el, attribution }
     this.seenPosts = new Set();
     this.interactionsDispatch = new InteractionsDispatch(api, feedProxyUrl);
     this.throttledHandleScroll = throttle(() => {
@@ -97,7 +98,7 @@ export class PostSeenObserver {
     this.connected = false;
   }
 
-  async checkIntersection(el, postUri, feedContext) {
+  async checkIntersection(el, postUri, attribution) {
     if (this.seenPosts.has(postUri)) {
       return;
     }
@@ -109,14 +110,16 @@ export class PostSeenObserver {
         return;
       }
       if (this.verbose) {
-        console.debug("sending interaction seen", postUri, feedContext);
+        console.debug("sending interaction seen", postUri, attribution);
       }
       try {
-        await this.interactionsDispatch.sendInteraction({
-          item: postUri,
-          event: "app.bsky.feed.defs#interactionSeen",
-          ...(feedContext != null ? { feedContext } : {}),
-        });
+        await this.interactionsDispatch.sendInteraction(
+          buildFeedInteraction(
+            postUri,
+            "app.bsky.feed.defs#interactionSeen",
+            attribution,
+          ),
+        );
         this.seenPosts.add(postUri);
       } catch (error) {
         // pass
@@ -125,8 +128,8 @@ export class PostSeenObserver {
   }
 
   checkAllIntersections() {
-    this.observedElements.forEach(({ postUri, el, feedContext }) => {
-      this.checkIntersection(el, postUri, feedContext);
+    this.observedElements.forEach(({ postUri, el, attribution }) => {
+      this.checkIntersection(el, postUri, attribution);
     });
   }
 
@@ -134,13 +137,13 @@ export class PostSeenObserver {
     this.checkAllIntersections();
   }
 
-  register(el, postUri, feedContext) {
+  register(el, postUri, attribution) {
     // don't double-register
     this.observedElements = this.observedElements.filter(
       (item) => item.postUri !== postUri,
     );
-    this.observedElements.push({ postUri, el, feedContext });
+    this.observedElements.push({ postUri, el, attribution });
     // check intersections immediately - this is similar to how the intersection observer works
-    this.checkIntersection(el, postUri, feedContext);
+    this.checkIntersection(el, postUri, attribution);
   }
 }

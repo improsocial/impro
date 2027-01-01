@@ -52,6 +52,7 @@ function postContextMenuTemplate({
   canHideReplyForEveryone,
   enableFeedFeedback,
   feedContext,
+  reqId,
   pluginItems,
   onClickShowMore,
   onClickShowLess,
@@ -157,14 +158,16 @@ function postContextMenuTemplate({
                   <context-menu-item
                     data-testid="menu-action-post-show-more"
                     icon="emoji-smile-line"
-                    @click=${() => onClickShowMore(post, feedContext)}
+                    @click=${() =>
+                      onClickShowMore(post, { feedContext, reqId })}
                   >
                     Show more like this
                   </context-menu-item>
                   <context-menu-item
                     data-testid="menu-action-post-show-less"
                     icon="emoji-sad-line"
-                    @click=${() => onClickShowLess(post, feedContext)}
+                    @click=${() =>
+                      onClickShowLess(post, { feedContext, reqId })}
                   >
                     Show less like this
                   </context-menu-item>
@@ -364,6 +367,7 @@ export function postContextMenuButtonTemplate({
   currentUser,
   isUserPost,
   feedContext = null,
+  reqId = null,
   feedGenerator = null,
   onClickShowLess = noop,
   onClickShowMore = noop,
@@ -409,6 +413,7 @@ export function postContextMenuButtonTemplate({
         canHideReplyForEveryone,
         enableFeedFeedback,
         feedContext,
+        reqId,
         feedGenerator,
         pluginService,
         onClickShowMore,

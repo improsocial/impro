@@ -184,6 +184,15 @@ export function getFeedGeneratorProxyUrl(feedGenerator) {
   return `${feedGenerator.did}#bsky_fg`;
 }
 
+export function buildFeedInteraction(item, event, { feedContext, reqId }) {
+  return {
+    item,
+    event,
+    ...(feedContext != null ? { feedContext } : {}),
+    ...(reqId != null ? { reqId } : {}),
+  };
+}
+
 export function getRKey(record) {
   return record.uri.split("/").pop();
 }

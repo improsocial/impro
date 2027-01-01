@@ -2228,9 +2228,9 @@ describe("action host methods", () => {
     return service.pluginBridge._hostCallHandlers.get(name);
   }
 
-  it("showLessLikeThis resolves feedContext and proxy from the feed", async () => {
+  it("showLessLikeThis resolves feedContext, reqId and proxy from the feed", async () => {
     const { service, calls } = await makeService({
-      feedItem: { post: { uri: postUri }, feedContext: "ctx" },
+      feedItem: { post: { uri: postUri }, feedContext: "ctx", reqId: "req-1" },
       feedGenerator: { uri: feedUri, did: "did:web:feed.example" },
     });
     await getHandler(service, "showLessLikeThis")(feedbackPlugin, {
@@ -2238,7 +2238,15 @@ describe("action host methods", () => {
       feedUri,
     });
     assert.deepEqual(calls.showLess, [
-      [postUri, feedUri, "ctx", "did:web:feed.example#bsky_fg"],
+      [
+        postUri,
+        feedUri,
+        {
+          feedContext: "ctx",
+          reqId: "req-1",
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+        },
+      ],
     ]);
   });
 
@@ -2291,7 +2299,15 @@ describe("action host methods", () => {
       feedUri,
     });
     assert.deepEqual(calls.showLess, [
-      [postUri, feedUri, null, "did:web:feed.example#bsky_fg"],
+      [
+        postUri,
+        feedUri,
+        {
+          feedContext: null,
+          reqId: null,
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+        },
+      ],
     ]);
   });
 
@@ -2305,7 +2321,15 @@ describe("action host methods", () => {
       feedUri,
     });
     assert.deepEqual(calls.showMore, [
-      [postUri, feedUri, "ctx", "did:web:feed.example#bsky_fg"],
+      [
+        postUri,
+        feedUri,
+        {
+          feedContext: "ctx",
+          reqId: null,
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+        },
+      ],
     ]);
   });
 

@@ -650,15 +650,10 @@ export class PluginService extends ReactiveStore {
         this.permissionsManager.requireActionPermission(plugin, "feedFeedback");
         requireArg("showLessLikeThis", "postUri", postUri);
         requireArg("showLessLikeThis", "feedUri", feedUri);
-        const { feedContext, feedProxyUrl } = this._resolveFeedAttribution(
-          postUri,
-          feedUri,
-        );
         await this._dataLayer.mutations.sendShowLessInteraction(
           postUri,
           feedUri,
-          feedContext,
-          feedProxyUrl,
+          this._resolveFeedAttribution(postUri, feedUri),
         );
       },
     );
@@ -670,15 +665,10 @@ export class PluginService extends ReactiveStore {
         this.permissionsManager.requireActionPermission(plugin, "feedFeedback");
         requireArg("showMoreLikeThis", "postUri", postUri);
         requireArg("showMoreLikeThis", "feedUri", feedUri);
-        const { feedContext, feedProxyUrl } = this._resolveFeedAttribution(
-          postUri,
-          feedUri,
-        );
         await this._dataLayer.mutations.sendShowMoreInteraction(
           postUri,
           feedUri,
-          feedContext,
-          feedProxyUrl,
+          this._resolveFeedAttribution(postUri, feedUri),
         );
       },
     );
@@ -736,6 +726,7 @@ export class PluginService extends ReactiveStore {
     const feedGenerator = this._dataLayer.derived.$feedGenerators.get(feedUri);
     return {
       feedContext: feedItem?.feedContext ?? null,
+      reqId: feedItem?.reqId ?? null,
       feedProxyUrl: getFeedGeneratorProxyUrl(feedGenerator),
     };
   }
