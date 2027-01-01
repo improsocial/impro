@@ -535,6 +535,7 @@ export function createPost({
 export function createFeedItem({
   post,
   feedContext = "test-context",
+  reqId,
   reply,
   reason,
   opThreadPostIndex,
@@ -545,6 +546,7 @@ export function createFeedItem({
     ...(reply ? { reply } : {}),
     ...(reason ? { reason } : {}),
     feedContext,
+    ...(reqId !== undefined ? { reqId } : {}),
     ...(opThreadPostIndex !== undefined ? { opThreadPostIndex } : {}),
     ...(opThreadPostCount !== undefined ? { opThreadPostCount } : {}),
   };

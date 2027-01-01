@@ -34,7 +34,11 @@ export class InteractionHandlers {
         )
       : loggedOutHandler("postInteractionHandler");
     this.profileInteractionHandler = session
-      ? new ProfileInteractionHandler(dataLayer, reportService)
+      ? new ProfileInteractionHandler(
+          dataLayer,
+          reportService,
+          feedFeedbackService,
+        )
       : loggedOutHandler("profileInteractionHandler");
     this.feedInteractionHandler = session
       ? new FeedInteractionHandler(dataLayer)

@@ -127,31 +127,6 @@ describe("postContextMenuButtonTemplate - plugin context menu items", () => {
     );
   });
 
-  it("should pass the feed attribution to the feed feedback handlers", async () => {
-    const onClickShowLess = mock.fn();
-    const onClickShowMore = mock.fn();
-    const menu = await renderAndOpenMenu({
-      post,
-      isAuthenticated: true,
-      enableFeedFeedback: true,
-      feedContext: "ctx",
-      reqId: "req-1",
-      onClickShowLess,
-      onClickShowMore,
-    });
-    menu.querySelector('[data-testid="menu-action-post-show-less"]').click();
-    menu.querySelector('[data-testid="menu-action-post-show-more"]').click();
-    const attribution = { feedContext: "ctx", reqId: "req-1" };
-    assert.deepEqual(onClickShowLess.mock.calls[0].arguments, [
-      post,
-      attribution,
-    ]);
-    assert.deepEqual(onClickShowMore.mock.calls[0].arguments, [
-      post,
-      attribution,
-    ]);
-  });
-
   it("should call onClickMuteThread with the toggled value", async () => {
     const onClickMuteThread = mock.fn();
     const mutedPost = {

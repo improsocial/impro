@@ -213,9 +213,11 @@ describe("PostInteractionHandler - feed feedback", () => {
     authorHandle: "alice.test",
   });
   const feedAttribution = {
+    feedUri: "at://did:plc:creator/app.bsky.feed.generator/feed",
     feedProxyUrl: "did:web:feed.example#bsky_fg",
     feedContext: "ctx",
     reqId: "req-1",
+    viewContext: "feed",
   };
 
   let handler;
@@ -232,6 +234,7 @@ describe("PostInteractionHandler - feed feedback", () => {
       removeLike: mock.fn(async () => {}),
       createRepost: mock.fn(async () => {}),
       deleteRepost: mock.fn(async () => {}),
+      recordShowLess: mock.fn(),
     };
     const dataLayer = {
       mutations,
@@ -243,6 +246,8 @@ describe("PostInteractionHandler - feed feedback", () => {
       sendRepost: mock.fn(async () => {}),
       sendReply: mock.fn(async () => {}),
       sendQuote: mock.fn(async () => {}),
+      sendRequestLess: mock.fn(async () => {}),
+      sendRequestMore: mock.fn(async () => {}),
     };
     handler = new PostInteractionHandler(
       dataLayer,
@@ -292,8 +297,17 @@ describe("PostInteractionHandler - feed feedback", () => {
   });
 
   it("sends a reply once the reply is posted", async () => {
+    composePost.mock.mockImplementation(async () => ({ replyToUri: post.uri }));
     await handler.handleReply(post, { feedAttribution });
     assert.deepEqual(sentEvents(), [["sendReply", feedAttribution, post.uri]]);
+  });
+
+  it("skips reply feedback when a restored draft changes or removes the target", async () => {
+    for (const replyToUri of [null, "at://did:plc:bob/app.bsky.feed.post/2"]) {
+      composePost.mock.mockImplementation(async () => ({ replyToUri }));
+      await handler.handleReply(post, { feedAttribution });
+    }
+    assert.deepEqual(sentEvents(), []);
   });
 
   it("sends nothing while the reply composer is still open", async () => {
@@ -319,5 +333,23 @@ describe("PostInteractionHandler - feed feedback", () => {
     }));
     await handler.handleQuotePost(post, { feedAttribution });
     assert.deepEqual(sentEvents(), []);
+  });
+
+  it("records show less for the attribution's feed and sends it", () => {
+    handler.handleShowLess(post, { feedAttribution });
+    assert.deepEqual(
+      mutations.recordShowLess.mock.calls.map((call) => call.arguments),
+      [[post.uri, feedAttribution.feedUri]],
+    );
+    assert.deepEqual(sentEvents(), [
+      ["sendRequestLess", feedAttribution, post.uri],
+    ]);
+  });
+
+  it("sends show more with the attribution", () => {
+    handler.handleShowMore(post, { feedAttribution });
+    assert.deepEqual(sentEvents(), [
+      ["sendRequestMore", feedAttribution, post.uri],
+    ]);
   });
 });

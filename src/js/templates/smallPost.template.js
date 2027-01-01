@@ -6,9 +6,7 @@ import {
   getDisplayName,
   doHideAuthorOnUnauthenticated,
   isThreadRootAuthor,
-  getFeedGeneratorProxyUrl,
 } from "/js/dataHelpers.js";
-import { noop } from "/js/utils.js";
 import { linkToPost, linkToProfile } from "/js/navigation.js";
 import { avatarTemplate } from "/js/templates/avatar.template.js";
 import "/js/components/plugin-rich-text.js";
@@ -104,11 +102,8 @@ export function smallPostTemplate({
   ignoreMuteWarning = false,
   isPinned = false,
   feedContext = null,
-  reqId = null,
   feedGenerator = null,
-  onClickShowLess = noop,
-  onClickShowMore = noop,
-  enableFeedFeedback = false,
+  feedAttribution = null,
   showReplyToLabel = false,
   replyToAuthor = null,
   replyToBlocked = false,
@@ -132,18 +127,13 @@ export function smallPostTemplate({
     !!post.isHiddenByThreadgate &&
     !!currentUser &&
     isThreadRootAuthor(post, currentUser.did);
-  const feedProxyUrl = enableFeedFeedback
-    ? getFeedGeneratorProxyUrl(feedGenerator)
-    : null;
-  const feedAttribution = feedProxyUrl
-    ? { feedProxyUrl, feedContext, reqId }
-    : null;
   const postText = post.record.text || "";
   const content = html`
     <container-link
       class="post small-post clickable"
       data-testid="small-post"
       href=${linkToPost(post)}
+      .navigationState=${feedAttribution ? { feedAttribution } : null}
     >
       <div class="post-content-with-space">
         <div class="post-content-left">
@@ -203,10 +193,15 @@ export function smallPostTemplate({
               isAuthenticated,
               currentUser,
               feedContext,
-              reqId,
               feedGenerator,
-              onClickShowLess,
-              onClickShowMore,
+              onClickShowLess: (post) =>
+                postInteractionHandler.handleShowLess(post, {
+                  feedAttribution,
+                }),
+              onClickShowMore: (post) =>
+                postInteractionHandler.handleShowMore(post, {
+                  feedAttribution,
+                }),
               onClickHidePost: (post) =>
                 postInteractionHandler.handleHidePost(post),
               onClickMute: (profile, doMute) =>
@@ -240,7 +235,7 @@ export function smallPostTemplate({
                 ),
               onClickReport: (post) =>
                 postInteractionHandler.handleReport(post),
-              enableFeedFeedback,
+              enableFeedFeedback: feedAttribution !== null,
               pluginService,
             })}
           </div>

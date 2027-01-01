@@ -3,7 +3,11 @@ import { smallPostTemplate } from "/js/templates/smallPost.template.js";
 import { mutedParentToggleTemplate } from "/js/templates/mutedParentToggle.template.js";
 import { postSkeletonTemplate } from "/js/templates/postSkeleton.template.js";
 import { linkToPost } from "/js/navigation.js";
-import { isEmptyPost, isBlockedPost } from "/js/dataHelpers.js";
+import {
+  isEmptyPost,
+  isBlockedPost,
+  getFeedItemAttribution,
+} from "/js/dataHelpers.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 import { paginatedListTemplate } from "/js/templates/paginatedList.template.js";
 
@@ -47,9 +51,7 @@ function replyContextTemplate({
   isAuthenticated,
   hiddenPostUris,
   postInteractionHandler,
-  onClickShowLess,
-  onClickShowMore,
-  enableFeedFeedback,
+  feedAttribution,
   pluginService,
   lazyLoadImages,
 }) {
@@ -84,9 +86,7 @@ function replyContextTemplate({
               postNumbering: reply.rootPostNumbering,
               hiddenPostUris,
               postInteractionHandler,
-              onClickShowLess,
-              onClickShowMore,
-              enableFeedFeedback,
+              feedAttribution,
               pluginService,
               lazyLoadImages,
               isParent: true,
@@ -117,9 +117,7 @@ function replyContextTemplate({
               postNumbering: reply.parentPostNumbering,
               hiddenPostUris,
               postInteractionHandler,
-              onClickShowLess,
-              onClickShowMore,
-              enableFeedFeedback,
+              feedAttribution,
               pluginService,
               lazyLoadImages,
               isParent: true,
@@ -137,16 +135,16 @@ function feedItemTemplate({
   feedGenerator,
   hiddenPostUris,
   postInteractionHandler,
-  onClickShowLess,
-  onClickShowMore,
-  enableFeedFeedback,
+  feedSource,
   pluginService,
   lazyLoadImages,
 }) {
   const post = feedItem.post;
   const reply = feedItem.reply;
   const feedContext = feedItem.feedContext;
-  const reqId = feedItem.reqId ?? null;
+  const feedAttribution = feedSource
+    ? getFeedItemAttribution(feedSource, feedItem)
+    : null;
   const reason = feedItem.reason;
   const repostAuthor =
     reason && reason.$type === "app.bsky.feed.defs#reasonRepost"
@@ -175,12 +173,9 @@ function feedItemTemplate({
             post,
             currentUser,
             isAuthenticated,
-            feedContext,
+            feedAttribution,
             hiddenPostUris,
             postInteractionHandler,
-            onClickShowLess,
-            onClickShowMore,
-            enableFeedFeedback,
             pluginService,
             lazyLoadImages,
           })
@@ -191,20 +186,17 @@ function feedItemTemplate({
         isAuthenticated,
         isPinned,
         feedContext,
-        reqId,
+        feedAttribution,
         feedGenerator,
         hiddenPostUris,
         isUserPost: currentUser?.did === post.author?.did,
         replyContext: showReplyContext ? "reply" : null,
         postNumbering: feedItem.postNumbering,
         postInteractionHandler,
-        onClickShowLess,
-        onClickShowMore,
         repostAuthor,
         showReplyToLabel,
         replyToAuthor,
         replyToBlocked,
-        enableFeedFeedback,
         pluginService,
         lazyLoadImages,
       })}
@@ -230,9 +222,7 @@ export function postFeedTemplate({
   hiddenPostUris = [],
   onLoadMore,
   postInteractionHandler,
-  onClickShowLess,
-  onClickShowMore,
-  enableFeedFeedback = false,
+  feedSource = null,
   emptyMessage = null,
   showEndMessage = false,
   loadMoreError = null,
@@ -252,9 +242,7 @@ export function postFeedTemplate({
         feedGenerator,
         hiddenPostUris,
         postInteractionHandler,
-        onClickShowLess,
-        onClickShowMore,
-        enableFeedFeedback,
+        feedSource,
         pluginService,
         lazyLoadImages: index >= EAGER_IMAGE_ITEM_COUNT,
       })}

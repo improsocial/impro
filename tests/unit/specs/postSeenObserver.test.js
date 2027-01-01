@@ -13,11 +13,17 @@ async function flushTimers() {
   await new Promise((resolve) => originalSetTimeout(resolve, 0));
 }
 
+const feedSource = {
+  feedUri: "at://did:plc:creator/app.bsky.feed.generator/feed",
+  feedProxyUrl: "did:web:example.com#bsky_fg",
+  viewContext: "feed",
+};
+
 function createObserver() {
   const api = { sendInteractions: async () => {} };
   const observer = new PostSeenObserver(
     new FeedFeedbackService(api),
-    "did:web:example.com#bsky_fg",
+    feedSource,
   );
   let scrollHandlerCalls = 0;
   observer.handleScroll = () => {
@@ -36,7 +42,7 @@ function createTrackedElement({ top = 0, bottom = 100 } = {}) {
   return { element, rect };
 }
 
-const noAttribution = { feedContext: null, reqId: null };
+const noAttribution = { ...feedSource, feedContext: null, reqId: null };
 
 const postUriA = createPost({
   uri: "at://did:plc:alice/app.bsky.feed.post/1",
@@ -96,7 +102,7 @@ describe("PostSeenObserver - seen tracking", () => {
     sendInteractions = mock.fn(async () => {});
     observer = new PostSeenObserver(
       new FeedFeedbackService({ sendInteractions }),
-      "did:web:example.com#bsky_fg",
+      feedSource,
     );
   });
 
@@ -109,6 +115,7 @@ describe("PostSeenObserver - seen tracking", () => {
   it("marks a visible registered post as seen and sends the interaction", async () => {
     const { element } = createTrackedElement();
     observer.register(element, postUriA, {
+      ...feedSource,
       feedContext: "feed-context-a",
       reqId: "req-a",
     });
@@ -121,6 +128,7 @@ describe("PostSeenObserver - seen tracking", () => {
           event: "app.bsky.feed.defs#interactionSeen",
           feedContext: "feed-context-a",
           reqId: "req-a",
+          viewContext: "feed",
         },
       ],
       "did:web:example.com#bsky_fg",
@@ -135,7 +143,11 @@ describe("PostSeenObserver - seen tracking", () => {
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 1);
     assert.deepEqual(sendInteractions.mock.calls[0].arguments[0], [
-      { item: postUriA, event: "app.bsky.feed.defs#interactionSeen" },
+      {
+        item: postUriA,
+        event: "app.bsky.feed.defs#interactionSeen",
+        viewContext: "feed",
+      },
     ]);
   });
 
@@ -209,10 +221,29 @@ describe("PostSeenObserver - seen tracking", () => {
     const fresh = createTrackedElement({ top: 2000, bottom: 2100 });
     observer.register(stale.element, postUriA, noAttribution);
     observer.register(fresh.element, postUriA, noAttribution);
-    assert.deepEqual(observer.observedElements.length, 1);
-    assert.deepEqual(observer.observedElements[0].el, fresh.element);
+    assert.equal(observer.observedElements.size, 1);
+    assert.equal(observer.observedElements.get(postUriA).el, fresh.element);
     await flushTimers();
     assert.deepEqual(sendInteractions.mock.callCount(), 0);
+  });
+
+  it("drops removed posts during a visibility check and preserves seen posts", async () => {
+    const container = document.createElement("div");
+    const { element } = createTrackedElement();
+    element.className = "feed-item";
+    element.dataset.feedGeneratorUri = feedSource.feedUri;
+    element.dataset.postUri = postUriA;
+    container.append(element);
+    observer.seenPosts.add(postUriB);
+    observer.registerFeedItems(container, [{ post: { uri: postUriA } }]);
+    assert.equal(observer.observedElements.size, 1);
+
+    element.remove();
+    observer.registerFeedItems(container, []);
+    await flushTimers();
+    assert.equal(observer.observedElements.size, 0);
+    assert(observer.seenPosts.has(postUriB));
+    assert.equal(sendInteractions.mock.callCount(), 0);
   });
 
   it("checks registered posts again on scroll", async () => {
@@ -235,7 +266,7 @@ describe("PostSeenObserver - seen tracking", () => {
     const debugMock = mock.method(console, "debug", () => {});
     const verboseObserver = new PostSeenObserver(
       new FeedFeedbackService({ sendInteractions }),
-      "did:web:example.com#bsky_fg",
+      feedSource,
       { verbose: true },
     );
     const { element } = createTrackedElement();
@@ -244,5 +275,68 @@ describe("PostSeenObserver - seen tracking", () => {
     assert(debugMock.mock.calls.some((call) => call.arguments[1] === postUriB));
     verboseObserver.disconnect();
     debugMock.mock.restore();
+  });
+});
+
+describe("PostSeenObserver - registerFeedItems", () => {
+  let observer;
+  let registerMock;
+
+  beforeEach(() => {
+    observer = new PostSeenObserver(
+      new FeedFeedbackService({ sendInteractions: async () => {} }),
+      feedSource,
+    );
+    registerMock = mock.method(observer, "register", () => {});
+  });
+
+  afterEach(() => {
+    observer.disconnect();
+  });
+
+  function feedItemElement(feedUri, postUri) {
+    const element = document.createElement("div");
+    element.className = "feed-item";
+    element.dataset.feedGeneratorUri = feedUri;
+    element.dataset.postUri = postUri;
+    return element;
+  }
+
+  it("registers this feed's rendered items with their feed context and request id", () => {
+    const container = document.createElement("div");
+    const elementA = feedItemElement(feedSource.feedUri, postUriA);
+    const elementB = feedItemElement(feedSource.feedUri, postUriB);
+    container.append(elementA, elementB);
+
+    observer.registerFeedItems(container, [
+      { post: { uri: postUriA }, feedContext: "ctx-a", reqId: "req-a" },
+      { post: { uri: postUriB } },
+    ]);
+
+    assert.deepEqual(
+      registerMock.mock.calls.map((call) => call.arguments),
+      [
+        [
+          elementA,
+          postUriA,
+          { ...feedSource, feedContext: "ctx-a", reqId: "req-a" },
+        ],
+        [elementB, postUriB, { ...feedSource, feedContext: null, reqId: null }],
+      ],
+    );
+  });
+
+  it("skips items rendered for other feeds", () => {
+    const container = document.createElement("div");
+    container.append(
+      feedItemElement(
+        "at://did:plc:other/app.bsky.feed.generator/feed",
+        postUriC,
+      ),
+    );
+
+    observer.registerFeedItems(container, [{ post: { uri: postUriC } }]);
+
+    assert.deepEqual(registerMock.mock.callCount(), 0);
   });
 });

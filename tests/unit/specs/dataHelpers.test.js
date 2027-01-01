@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { APP_HOST, CDN_URL } from "/js/config.js";
+import { APP_HOST, CDN_URL, LOGGED_OUT_FEED_URI } from "/js/config.js";
 import {
+  getFeedSource,
+  getFeedItemAttribution,
   editSecondsLeft,
   isAccountOldEnoughToEdit,
   getEditableImages,
@@ -3325,5 +3327,88 @@ describe("getPostUrisFromNotifications", () => {
       "at://did:plc:other/app.bsky.feed.post/parent1",
       "at://did:plc:other/app.bsky.feed.post/quote1",
     ]);
+  });
+});
+
+describe("getFeedSource", () => {
+  const feedUri = "at://did:plc:creator/app.bsky.feed.generator/feed";
+
+  it("returns the feed's source when it accepts interactions", () => {
+    assert.deepEqual(
+      getFeedSource({
+        uri: feedUri,
+        did: "did:web:feed.example",
+        acceptsInteractions: true,
+      }),
+      {
+        feedUri,
+        feedProxyUrl: "did:web:feed.example#bsky_fg",
+        viewContext: "feed",
+      },
+    );
+  });
+
+  it("returns a source for Discover without the accepts-interactions flag", () => {
+    assert.deepEqual(
+      getFeedSource({
+        uri: LOGGED_OUT_FEED_URI,
+        did: "did:web:discover.bsky.app",
+      }),
+      {
+        feedUri: LOGGED_OUT_FEED_URI,
+        feedProxyUrl: "did:web:discover.bsky.app#bsky_fg",
+        viewContext: "feed",
+      },
+    );
+  });
+
+  it("returns null for a feed that doesn't accept interactions", () => {
+    assert.deepEqual(
+      getFeedSource({
+        uri: feedUri,
+        did: "did:web:feed.example",
+        acceptsInteractions: false,
+      }),
+      null,
+    );
+  });
+
+  it("returns null for a feed generator without a service DID", () => {
+    assert.deepEqual(
+      getFeedSource({ uri: feedUri, acceptsInteractions: true }),
+      null,
+    );
+  });
+
+  it("returns null before the feed generator has loaded", () => {
+    assert.deepEqual(getFeedSource(null), null);
+  });
+});
+
+describe("getFeedItemAttribution", () => {
+  const feedSource = {
+    feedUri: "at://did:plc:creator/app.bsky.feed.generator/feed",
+    feedProxyUrl: "did:web:feed.example#bsky_fg",
+    viewContext: "feed",
+  };
+  const post = createPost({ uri: "at://did:plc:alice/app.bsky.feed.post/1" });
+
+  it("adds the item's feed context and request id to the feed source", () => {
+    assert.deepEqual(
+      getFeedItemAttribution(feedSource, {
+        post,
+        feedContext: "ctx",
+        reqId: "req-1",
+      }),
+      { ...feedSource, feedContext: "ctx", reqId: "req-1" },
+    );
+  });
+
+  it("uses null for a missing feed context and request id", () => {
+    assert.deepEqual(getFeedItemAttribution(feedSource, { post }), {
+      ...feedSource,
+      feedContext: null,
+      reqId: null,
+    });
   });
 });

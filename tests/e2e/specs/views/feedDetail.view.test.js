@@ -8,7 +8,11 @@ import {
   pullToRefresh,
 } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
-import { createFeedGenerator, createPost } from "../../../shared/factories.js";
+import {
+  createFeedGenerator,
+  createFeedItem,
+  createPost,
+} from "../../../shared/factories.js";
 import { FEED_AVATAR_FALLBACK_URL } from "../../../../src/js/avatarFallbacks.js";
 
 test.describe("Feed Detail view", () => {
@@ -506,5 +510,125 @@ test.describe("Feed Detail view", () => {
     await pullToRefresh(view);
 
     await expect(view.locator('[data-testid="feed-item"]')).toHaveCount(2);
+  });
+
+  test.describe("feed feedback", () => {
+    const post = createPost({
+      uri: "at://did:plc:author1/app.bsky.feed.post/post1",
+      text: "A post from the feed",
+      authorHandle: "author1.bsky.social",
+      authorDisplayName: "Author One",
+    });
+
+    async function openFeed(page, { acceptsInteractions }) {
+      const mockServer = new MockServer();
+      const feed = createFeedGenerator({
+        uri: "at://did:plc:creator1/app.bsky.feed.generator/trending",
+        displayName: "Trending",
+        creatorHandle: "creator1.bsky.social",
+        acceptsInteractions,
+      });
+      mockServer.addFeedGenerators([feed]);
+      mockServer.setFeedItems(feed.uri, [
+        createFeedItem({ post, feedContext: "ctx-1", reqId: "req-1" }),
+      ]);
+      mockServer.addPosts([post]);
+      await mockServer.setup(page);
+
+      await login(page);
+      await page.goto("/profile/creator1.bsky.social/feed/trending");
+      const feedItem = page.locator(
+        '#feed-detail-view [data-testid="feed-item"]',
+      );
+      await expect(feedItem).toHaveCount(1, { timeout: 10000 });
+      return { mockServer, feedItem };
+    }
+
+    function sentInteractions(mockServer, event) {
+      return mockServer.interactionPayloads
+        .flatMap((payload) => payload.interactions)
+        .filter((interaction) => interaction.event === event);
+    }
+
+    function expectedInteraction(event) {
+      return {
+        item: post.uri,
+        event,
+        feedContext: "ctx-1",
+        reqId: "req-1",
+        viewContext: "feed",
+      };
+    }
+
+    test("should send seen events for posts in a feed that accepts interactions", async ({
+      page,
+    }) => {
+      const { mockServer } = await openFeed(page, {
+        acceptsInteractions: true,
+      });
+
+      await expect
+        .poll(
+          () =>
+            sentInteractions(mockServer, "app.bsky.feed.defs#interactionSeen"),
+          { timeout: 10000 },
+        )
+        .toEqual([expectedInteraction("app.bsky.feed.defs#interactionSeen")]);
+    });
+
+    test("should send likes with the feed's attribution", async ({ page }) => {
+      const { mockServer, feedItem } = await openFeed(page, {
+        acceptsInteractions: true,
+      });
+
+      await feedItem.locator('[data-testid="like-button"]').click();
+
+      await expect
+        .poll(
+          () =>
+            sentInteractions(mockServer, "app.bsky.feed.defs#interactionLike"),
+          { timeout: 10000 },
+        )
+        .toEqual([expectedInteraction("app.bsky.feed.defs#interactionLike")]);
+    });
+
+    test("should send show less and hide the post", async ({ page }) => {
+      const { mockServer, feedItem } = await openFeed(page, {
+        acceptsInteractions: true,
+      });
+
+      await feedItem
+        .locator('[data-testid="post-context-menu-button"]')
+        .click();
+      await page.locator('[data-testid="menu-action-post-show-less"]').click();
+
+      await expect
+        .poll(
+          () => sentInteractions(mockServer, "app.bsky.feed.defs#requestLess"),
+          { timeout: 10000 },
+        )
+        .toEqual([expectedInteraction("app.bsky.feed.defs#requestLess")]);
+      await expect(
+        feedItem.locator('[data-testid="feed-feedback-message"]'),
+      ).toBeVisible();
+    });
+
+    test("should not offer show less for a feed that doesn't accept interactions", async ({
+      page,
+    }) => {
+      const { feedItem } = await openFeed(page, {
+        acceptsInteractions: false,
+      });
+
+      await feedItem
+        .locator('[data-testid="post-context-menu-button"]')
+        .click();
+      await expect(
+        page.locator('[data-testid="menu-action-post-copy-text"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="menu-action-post-show-less"]'),
+      ).toHaveCount(0);
+    });
   });
 });

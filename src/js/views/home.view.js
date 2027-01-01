@@ -22,13 +22,9 @@ import {
   onPageShow,
   onPageHide,
 } from "/js/router.js";
-import { showToast } from "/js/toasts.js";
 import { Signal, ReactiveStore, SignalSet } from "/js/signals.js";
-import {
-  getFeedGeneratorProxyUrl,
-  getFeedTypeFromUri,
-} from "/js/dataHelpers.js";
-import { TabScrollMemory, StickyFixer, noop } from "/js/utils.js";
+import { getFeedSource, getFeedTypeFromUri } from "/js/dataHelpers.js";
+import { TabScrollMemory, StickyFixer } from "/js/utils.js";
 import "/js/components/pull-to-refresh.js";
 import { tryAgainButtonTemplate } from "/js/templates/tryAgainButton.template.js";
 
@@ -65,27 +61,27 @@ export default async function homeView({
     if (!isAuthenticated) {
       return;
     }
-    const proxyUrls = new Map();
+    const feedSources = new Map();
     for (const item of pinnedItems) {
-      if (!item.acceptsInteractions && item.uri !== LOGGED_OUT_FEED_URI) {
-        continue;
-      }
-      const proxyUrl = getFeedGeneratorProxyUrl(item);
-      if (proxyUrl) {
-        proxyUrls.set(item.uri, proxyUrl);
+      const feedSource = getFeedSource(item);
+      if (feedSource) {
+        feedSources.set(item.uri, feedSource);
       }
     }
     for (const [feedUri, observer] of postSeenObservers) {
-      if (proxyUrls.get(feedUri) !== observer.feedProxyUrl) {
+      if (
+        feedSources.get(feedUri)?.feedProxyUrl !==
+        observer.feedSource.feedProxyUrl
+      ) {
         observer.disconnect();
         postSeenObservers.delete(feedUri);
       }
     }
-    for (const [feedUri, proxyUrl] of proxyUrls) {
+    for (const [feedUri, feedSource] of feedSources) {
       if (!postSeenObservers.has(feedUri)) {
         postSeenObservers.set(
           feedUri,
-          new PostSeenObserver(feedFeedbackService, proxyUrl),
+          new PostSeenObserver(feedFeedbackService, feedSource),
         );
       }
     }
@@ -95,44 +91,7 @@ export default async function homeView({
     layout.openSidebar();
   }
 
-  // When supported, replace with: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoViewIfNeeded
-  function scrollIntoViewIfNeeded(element) {
-    const isVisible =
-      element.getBoundingClientRect().top < window.innerHeight &&
-      element.getBoundingClientRect().bottom > 0;
-    if (!isVisible) {
-      element.scrollIntoView();
-    }
-  }
-
   const { postInteractionHandler } = interactionHandlers;
-
-  async function handleShowLess(post, { feedContext, reqId }, feedGenerator) {
-    dataLayer.mutations.recordShowLess(post.uri, feedGenerator.uri);
-    const feedProxyUrl = getFeedGeneratorProxyUrl(feedGenerator);
-    if (feedProxyUrl) {
-      feedFeedbackService
-        .sendRequestLess({ feedProxyUrl, feedContext, reqId }, post.uri)
-        .catch(noop);
-    }
-    // Scroll to keep the feedback message in view (it might be hidden by the header, but that's okay)
-    const feedFeedbackMessageElement = root.querySelector(
-      `.feed-item[data-feed-generator-uri="${feedGenerator.uri}"] .feed-feedback-message[data-post-uri="${post.uri}"]`,
-    );
-    if (feedFeedbackMessageElement) {
-      scrollIntoViewIfNeeded(feedFeedbackMessageElement);
-    }
-  }
-
-  async function handleShowMore(post, { feedContext, reqId }, feedGenerator) {
-    const feedProxyUrl = getFeedGeneratorProxyUrl(feedGenerator);
-    if (feedProxyUrl) {
-      feedFeedbackService
-        .sendRequestMore({ feedProxyUrl, feedContext, reqId }, post.uri)
-        .catch(noop);
-    }
-    showToast("Feedback sent to feed operator");
-  }
 
   const feedScroll = new TabScrollMemory();
 
@@ -273,38 +232,12 @@ export default async function homeView({
       feedGenerator: item,
       hiddenPostUris,
       postInteractionHandler,
-      onClickShowLess: (post, attribution) =>
-        handleShowLess(post, attribution, item),
-      onClickShowMore: (post, attribution) =>
-        handleShowMore(post, attribution, item),
-      enableFeedFeedback:
-        item.acceptsInteractions || item.uri === LOGGED_OUT_FEED_URI,
+      feedSource: getFeedSource(item),
       onLoadMore: () => loadCurrentFeed(),
       pluginService,
       showEndMessage: true,
     });
   }
-
-  // Map of feed items -> feed attributions for postSeenObserver
-  const $feedAttributionsByFeedUri = new Signal.Computed(() => {
-    const pinnedItems = dataLayer.derived.$hydratedPinnedItems.get() ?? [];
-    return new Map(
-      pinnedItems.map((item) => [
-        item.uri,
-        new Map(
-          (dataLayer.derived.$hydratedHomeFeeds.get(item.uri)?.feed ?? []).map(
-            (feedItem) => [
-              feedItem.post.uri,
-              {
-                feedContext: feedItem.feedContext ?? null,
-                reqId: feedItem.reqId ?? null,
-              },
-            ],
-          ),
-        ),
-      ]),
-    );
-  });
 
   pageEffect(root, () => {
     const currentUser = dataLayer.derived.$currentUser.get();
@@ -393,20 +326,11 @@ export default async function homeView({
     if (pinnedItems) {
       syncPostSeenObservers(pinnedItems);
     }
-    if (postSeenObservers.size > 0) {
-      const feedAttributionsByFeedUri = $feedAttributionsByFeedUri.get();
-      root.querySelectorAll(".feed-item").forEach((feedItem) => {
-        const { feedGeneratorUri, postUri } = feedItem.dataset;
-        if (feedGeneratorUri) {
-          const postSeenObserver = postSeenObservers.get(feedGeneratorUri);
-          if (postSeenObserver) {
-            const attribution = feedAttributionsByFeedUri
-              .get(feedGeneratorUri)
-              ?.get(postUri) ?? { feedContext: null, reqId: null };
-            postSeenObserver.register(feedItem, postUri, attribution);
-          }
-        }
-      });
+    for (const [feedUri, postSeenObserver] of postSeenObservers) {
+      postSeenObserver.registerFeedItems(
+        root,
+        dataLayer.derived.$hydratedHomeFeeds.get(feedUri)?.feed ?? [],
+      );
     }
     if (pinnedItems) {
       scheduleMaterializeFeeds(pinnedItems);

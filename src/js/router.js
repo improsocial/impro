@@ -134,9 +134,11 @@ export class Router extends EventEmitter {
     });
     // Any history traversal (back or forward button, swipe gesture, history.go)
     window.addEventListener("popstate", async (e) => {
+      const path = window.location.pathname + window.location.search;
       this.emit("navigate");
-      await this.load(window.location.pathname + window.location.search, {
+      await this.load(path, {
         isRestore: true,
+        navigationState: e.state?.navigationState ?? null,
       });
     });
   }
@@ -259,12 +261,12 @@ export class Router extends EventEmitter {
     return this.match(path).route !== null;
   }
 
-  async load(path, { isRestore = false } = {}) {
-    this._latestLoadToken = Symbol("load");
+  async load(path, { isRestore = false, navigationState = null } = {}) {
+    const loadToken = Symbol("load");
+    this._latestLoadToken = loadToken;
     const [pathnameForRedirect, query] = path.split("?");
     const redirectResult = this.matchRedirect(pathnameForRedirect);
     if (redirectResult !== null) {
-      const loadToken = this._latestLoadToken;
       // Resolvers can be async, so check that the load token matches after awaiting
       const redirectTarget = await redirectResult;
       if (this._latestLoadToken !== loadToken) {
@@ -275,7 +277,7 @@ export class Router extends EventEmitter {
           ? `${redirectTarget}?${query}`
           : redirectTarget;
         window.history.replaceState(window.history.state, "", redirectPath);
-        return this.load(redirectPath, { isRestore });
+        return this.load(redirectPath, { isRestore, navigationState });
       }
     }
     // Save the scroll position of the page we're leaving before swapping it out
@@ -334,10 +336,14 @@ export class Router extends EventEmitter {
       // interactive back-swipe snapshot with.
       await raf();
       await raf();
-      if (this.currentPage !== page || this.currentPath !== path) return;
+      if (this._latestLoadToken !== loadToken) return;
       this.currentPage.dispatchEvent(
         new CustomEvent("page-show", {
-          detail: { scrollY, action: isRestore ? "restore" : "advance" },
+          detail: {
+            scrollY,
+            action: isRestore ? "restore" : "advance",
+            navigationState,
+          },
         }),
       );
       return;
@@ -349,14 +355,13 @@ export class Router extends EventEmitter {
     this.$currentRoute.set({ path, ...routeInfo });
     this.#setLayoutHidden(options.layout === false);
     const view = await viewGetter();
+    if (this._latestLoadToken !== loadToken) return;
 
     const newPage = document.createElement("div");
     newPage.classList.add("page", "page-hidden");
     const container =
       options.layout === false ? this.containers.bare : this.containers.default;
     container.appendChild(newPage);
-    this.currentPage = newPage;
-    this.pages.set(path, { el: newPage, routeInfo });
     window.scrollTo(0, 0);
     const layout = options.layout === false ? null : this.layout;
     try {
@@ -367,11 +372,13 @@ export class Router extends EventEmitter {
         container: newPage,
       });
     } catch (error) {
+      if (this._latestLoadToken !== loadToken) return;
       const errorViewGetter = this.errorViewResolver?.(error, routeInfo);
       if (!errorViewGetter) {
         throw error;
       }
       const errorView = await errorViewGetter();
+      if (this._latestLoadToken !== loadToken) return;
       newPage.replaceChildren();
       await this.renderFunc({
         view: errorView,
@@ -379,14 +386,19 @@ export class Router extends EventEmitter {
         layout,
         container: newPage,
       });
+    } finally {
+      if (this._latestLoadToken !== loadToken) newPage.remove();
     }
+    if (this._latestLoadToken !== loadToken) return;
+    this.currentPage = newPage;
+    this.pages.set(path, { el: newPage, routeInfo });
     this.currentPage.classList.remove("page-hidden");
     this.currentPage.classList.add("page-visible");
     outgoingPage?.classList.remove("page-visible");
     outgoingPage?.classList.add("page-hidden");
     this.currentPage.dispatchEvent(
       new CustomEvent("page-show", {
-        detail: { scrollY: 0, action: "advance" },
+        detail: { scrollY: 0, action: "advance", navigationState },
       }),
     );
   }
@@ -407,7 +419,7 @@ export class Router extends EventEmitter {
     );
   }
 
-  async go(path, { replace = false } = {}) {
+  async go(path, { replace = false, navigationState = null } = {}) {
     if (this._shouldOpenInNewTab()) {
       window.open(path, "_blank", "noopener");
       return;
@@ -416,16 +428,16 @@ export class Router extends EventEmitter {
       return;
     }
     if (replace) {
-      window.history.replaceState(null, "", path);
+      window.history.replaceState({ navigationState }, "", path);
     } else {
       window.history.pushState(
-        { previousRoute: window.location.pathname },
+        { previousRoute: window.location.pathname, navigationState },
         "",
         path,
       );
     }
     this.emit("navigate");
-    await this.load(path);
+    await this.load(path, { navigationState });
   }
 
   async back({ fallbackRoute = null } = {}) {

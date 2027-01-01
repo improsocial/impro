@@ -157,7 +157,6 @@ export default async function hashtagView({
                   currentUser,
                   isAuthenticated,
                   postInteractionHandler,
-                  enableFeedFeedback: false,
                   onLoadMore: () => loadCurrentFeed(),
                   pluginService,
                 })}

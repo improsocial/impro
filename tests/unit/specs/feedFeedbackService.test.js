@@ -31,6 +31,7 @@ describe("FeedFeedbackService", () => {
     ["sendRepost", "app.bsky.feed.defs#interactionRepost"],
     ["sendReply", "app.bsky.feed.defs#interactionReply"],
     ["sendQuote", "app.bsky.feed.defs#interactionQuote"],
+    ["sendFollow", "app.bsky.feed.defs#interactionFollow"],
     ["sendRequestLess", "app.bsky.feed.defs#requestLess"],
     ["sendRequestMore", "app.bsky.feed.defs#requestMore"],
   ]) {
@@ -43,6 +44,19 @@ describe("FeedFeedbackService", () => {
       ]);
     });
   }
+
+  it("includes the view context when the attribution has one", async () => {
+    await service.sendLike({ ...attribution, viewContext: "thread" }, postUri);
+    assert.deepEqual(sendInteractions.mock.calls[0].arguments[0], [
+      {
+        item: postUri,
+        event: "app.bsky.feed.defs#interactionLike",
+        feedContext: "ctx",
+        reqId: "req-1",
+        viewContext: "thread",
+      },
+    ]);
+  });
 
   it("batches interactions for the same feed into one request", async () => {
     await Promise.all([

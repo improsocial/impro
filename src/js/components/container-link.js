@@ -3,6 +3,8 @@ import { Component } from "/js/components/component.js";
 class ContainerLink extends Component {
   static tagName = "container-link";
 
+  navigationState = null;
+
   connectedCallback() {
     if (this.initialized) return;
     if (!this.hasAttribute("role")) this.setAttribute("role", "link");
@@ -26,7 +28,7 @@ class ContainerLink extends Component {
     if (!href) return;
     event.preventDefault();
     event.stopPropagation();
-    window.router.go(href);
+    window.router.go(href, { navigationState: this.navigationState });
   }
 
   hasTextSelectionWithin() {

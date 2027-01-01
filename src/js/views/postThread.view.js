@@ -1,5 +1,4 @@
 import { html, render, repeat } from "/js/lib/lit-html.js";
-import { haptics } from "/js/haptics.js";
 import { resolveDidFromHandleOrDid } from "/js/atproto.js";
 import { avatarTemplate } from "/js/templates/avatar.template.js";
 import {
@@ -109,7 +108,6 @@ export default async function postThreadView({
   context: {
     dataLayer,
     identityResolver,
-    postComposerService,
     isAuthenticated,
     pluginService,
     interactionHandlers,
@@ -413,11 +411,19 @@ export default async function postThreadView({
     </div>`;
   }
 
-  async function handleClickReply(post, currentUser) {
-    haptics.impactLight();
-    await postComposerService.composePost({
-      currentUser,
-      replyTo: post,
+  async function handleClickReply(post) {
+    await postInteractionHandler.handleReply(post, {
+      feedAttribution,
+    });
+  }
+
+  async function handleClickFollow(profile, doFollow) {
+    if (doFollow) {
+      state.$hasFollowedInView.set(true);
+    }
+    await profileInteractionHandler.handleFollow(profile, doFollow, {
+      feedAttribution,
+      fromPostUri: postUri,
     });
   }
 
@@ -788,6 +794,7 @@ export default async function postThreadView({
   function threadTemplate({
     postThread,
     currentUser,
+    feedAttribution,
     hasFollowedInView,
     loadError,
     threadView,
@@ -871,6 +878,7 @@ export default async function postThreadView({
                   pluginService,
                   isUserPost: currentUser?.did === mainPost?.author?.did,
                   postInteractionHandler,
+                  feedAttribution,
                   postNumbering: postThread.postNumbering,
                   showFollowButton: doShowFollowButton(
                     postAuthor,
@@ -881,12 +889,7 @@ export default async function postThreadView({
                   isFollowPending: postAuthor?.did
                     ? dataLayer.derived.$isFollowPending.get(postAuthor.did)
                     : false,
-                  onClickFollow: (profile, doFollow) => {
-                    if (doFollow) {
-                      state.$hasFollowedInView.set(true);
-                    }
-                    profileInteractionHandler.handleFollow(profile, doFollow);
-                  },
+                  onClickFollow: handleClickFollow,
                   afterHide: () => {
                     // if the main post is hidden, go back to the previous page
                     router.back();
@@ -900,7 +903,7 @@ export default async function postThreadView({
                     router.back();
                   },
                   onClickReply: async () => {
-                    await handleClickReply(mainPost, currentUser);
+                    await handleClickReply(mainPost);
                   },
                   replyContext: hasParent ? "reply" : null,
                   showActionBar: !postThread.__isEmbeddedPrefill,
@@ -920,7 +923,7 @@ export default async function postThreadView({
                     class="post-thread-reply-prompt"
                     data-testid="post-thread-reply-prompt"
                     @click=${async () => {
-                      await handleClickReply(mainPost, currentUser);
+                      await handleClickReply(mainPost);
                     }}
                   >
                     <div class="post-thread-reply-prompt-inner">
@@ -978,6 +981,12 @@ export default async function postThreadView({
   const state = new ReactiveStore("postThreadView");
 
   state.$hasFollowedInView = new Signal.State(false);
+
+  let feedAttribution = null;
+  onPageShow(root, ({ navigationState }) => {
+    const source = navigationState?.feedAttribution;
+    feedAttribution = source ? { ...source, viewContext: "thread" } : null;
+  });
 
   state.$isCheckingAuthor = new Signal.State(false);
 
@@ -1134,6 +1143,7 @@ export default async function postThreadView({
                 return threadTemplate({
                   postThread,
                   currentUser,
+                  feedAttribution,
                   hasFollowedInView,
                   loadError,
                   threadView,

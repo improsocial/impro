@@ -6,7 +6,11 @@ import {
   shareUrl,
   formatLargeNumber,
 } from "/js/utils.js";
-import { avatarThumbnailUrl, cdnImageUrl } from "/js/dataHelpers.js";
+import {
+  avatarThumbnailUrl,
+  cdnImageUrl,
+  getFeedSource,
+} from "/js/dataHelpers.js";
 import { getPermalinkForFeed, getPermalinkForFeedUri } from "/js/navigation.js";
 import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import "/js/components/infinite-scroll-container.js";
@@ -14,7 +18,13 @@ import "/js/components/pull-to-refresh.js";
 import { headerTemplate } from "/js/templates/header.template.js";
 import { fillableIconTemplate } from "/js/templates/fillableIcon.template.js";
 import "/js/components/app-icon.js";
-import { pageEffect, bindPageTitle, onPageShow } from "/js/router.js";
+import {
+  pageEffect,
+  bindPageTitle,
+  onPageShow,
+  onPageHide,
+} from "/js/router.js";
+import { PostSeenObserver } from "/js/postSeenObserver.js";
 import { FEED_PAGE_SIZE } from "/js/config.js";
 import { showToast } from "/js/toasts.js";
 import "/js/components/context-menu.js";
@@ -73,6 +83,7 @@ export default async function feedDetailView({
   params,
   context: {
     dataLayer,
+    feedFeedbackService,
     identityResolver,
     isAuthenticated,
     pluginService,
@@ -89,6 +100,20 @@ export default async function feedDetailView({
 
   const { postInteractionHandler, feedInteractionHandler } =
     interactionHandlers;
+
+  let postSeenObserver = null;
+
+  function syncPostSeenObserver(feedSource) {
+    if (
+      postSeenObserver?.feedSource.feedProxyUrl === feedSource?.feedProxyUrl
+    ) {
+      return;
+    }
+    postSeenObserver?.disconnect();
+    postSeenObserver = feedSource
+      ? new PostSeenObserver(feedFeedbackService, feedSource)
+      : null;
+  }
 
   bindPageTitle(root, () => {
     return dataLayer.derived.$feedGenerators.get(feedUri)?.displayName ?? null;
@@ -108,6 +133,7 @@ export default async function feedDetailView({
     const preferences = dataLayer.derived.$preferences.get();
     const isPinned = preferences?.isFeedPinned(feedUri) ?? false;
     const feed = dataLayer.derived.$hydratedFeeds.get(feedUri);
+    const feedSource = isAuthenticated ? getFeedSource(feedGenerator) : null;
     render(
       html`<div id="feed-detail-view">
         ${headerTemplate({
@@ -196,6 +222,7 @@ export default async function feedDetailView({
                 isAuthenticated,
                 feedGenerator,
                 hiddenPostUris,
+                feedSource,
                 onLoadMore: () => loadFeed(),
                 postInteractionHandler,
                 pluginService,
@@ -207,6 +234,8 @@ export default async function feedDetailView({
       </div>`,
       root,
     );
+    syncPostSeenObserver(feedSource);
+    postSeenObserver?.registerFeedItems(root, feed?.feed ?? []);
   });
 
   async function loadFeed({ reload = false } = {}) {
@@ -226,7 +255,12 @@ export default async function feedDetailView({
   }
 
   onPageShow(root, ({ action }) => {
+    postSeenObserver?.connect();
     if (action === "restore") return;
     loadPageData();
+  });
+
+  onPageHide(root, () => {
+    postSeenObserver?.disconnect();
   });
 }

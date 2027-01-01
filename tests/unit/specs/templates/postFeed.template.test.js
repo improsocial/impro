@@ -1,10 +1,11 @@
-import { describe, it } from "node:test";
+import { describe, it, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { postFeedTemplate } from "/js/templates/postFeed.template.js";
 import { feed } from "../../testData.js";
 import { createPost, createFeedItem } from "../../../shared/factories.js";
 import { render } from "/js/lib/lit-html.js";
 import { noop } from "/js/utils.js";
+import { makeTestPluginService } from "../../testHelpers.js";
 
 const mockUser = {
   did: "did:plc:testuser",
@@ -371,5 +372,163 @@ describe("postFeedTemplate - feed generator", () => {
     render(result, container);
     const feedItem = container.querySelector("[data-testid='feed-item']");
     assert.deepEqual(feedItem.getAttribute("data-feed-generator-uri"), "");
+  });
+});
+
+describe("postFeedTemplate - feed feedback attribution", () => {
+  const feedPost = createPost({
+    uri: "at://did:plc:alice/app.bsky.feed.post/1",
+    text: "hello",
+    authorHandle: "alice.test",
+  });
+
+  function renderFeed({ reply = null, ...props }) {
+    const container = document.createElement("div");
+    render(
+      postFeedTemplate({
+        feed: {
+          feed: [
+            createFeedItem({
+              post: feedPost,
+              feedContext: "ctx",
+              reqId: "req-1",
+              reply,
+            }),
+          ],
+          cursor: null,
+        },
+        currentUser: { did: "did:plc:me" },
+        isAuthenticated: true,
+        postInteractionHandler: {},
+        onLoadMore: noop,
+        pluginService: makeTestPluginService(),
+        ...props,
+      }),
+      container,
+    );
+    return container;
+  }
+
+  function renderedNavigationState(props) {
+    return renderFeed(props).querySelector("[data-testid='small-post']")
+      .navigationState;
+  }
+
+  async function openContextMenu(container) {
+    if (!document.querySelector(".page-visible")) {
+      const pageVisible = document.createElement("div");
+      pageVisible.classList.add("page-visible");
+      document.body.appendChild(pageVisible);
+    }
+    document.body.appendChild(container);
+    container.querySelector('[data-testid="post-context-menu-button"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const menu = document.body.querySelector("context-menu.post-context-menu");
+    container.remove();
+    return menu;
+  }
+
+  afterEach(() => {
+    document.body
+      .querySelectorAll("context-menu")
+      .forEach((menu) => menu.remove());
+  });
+
+  for (const [description, feedSource, expected] of [
+    [
+      "shows the show less/more actions when the feed has an attribution",
+      { feedProxyUrl: "did:web:feed.example#bsky_fg", viewContext: "feed" },
+      true,
+    ],
+    ["hides the show less/more actions when the feed has none", null, false],
+  ]) {
+    it(description, async () => {
+      const menu = await openContextMenu(renderFeed({ feedSource }));
+      assert.deepEqual(
+        menu.querySelector('[data-testid="menu-action-post-show-less"]') !==
+          null,
+        expected,
+      );
+    });
+  }
+
+  it("sends show less for a post with its item's attribution", async () => {
+    const handleShowLess = mock.fn();
+    const menu = await openContextMenu(
+      renderFeed({
+        feedSource: {
+          feedUri: "at://did:plc:creator/app.bsky.feed.generator/feed",
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+          viewContext: "feed",
+        },
+        postInteractionHandler: { handleShowLess },
+      }),
+    );
+    menu.querySelector('[data-testid="menu-action-post-show-less"]').click();
+    assert.deepEqual(handleShowLess.mock.calls[0].arguments, [
+      feedPost,
+      {
+        feedAttribution: {
+          feedUri: "at://did:plc:creator/app.bsky.feed.generator/feed",
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+          viewContext: "feed",
+          feedContext: "ctx",
+          reqId: "req-1",
+        },
+      },
+    ]);
+  });
+
+  it("adds each item's feed context and request id to the feed's attribution", () => {
+    assert.deepEqual(
+      renderedNavigationState({
+        feedSource: {
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+          viewContext: "feed",
+        },
+      }),
+      {
+        feedAttribution: {
+          feedProxyUrl: "did:web:feed.example#bsky_fg",
+          viewContext: "feed",
+          feedContext: "ctx",
+          reqId: "req-1",
+        },
+      },
+    );
+  });
+
+  it("gives reply-context parents the item's attribution", () => {
+    const parentPost = createPost({
+      uri: "at://did:plc:parent/app.bsky.feed.post/parent",
+      text: "parent post",
+      authorHandle: "parent.test",
+    });
+    const container = renderFeed({
+      reply: { root: parentPost, parent: parentPost },
+      feedSource: {
+        feedUri: "at://did:plc:creator/app.bsky.feed.generator/feed",
+        feedProxyUrl: "did:web:feed.example#bsky_fg",
+        viewContext: "feed",
+      },
+    });
+    const navigationStates = [
+      ...container.querySelectorAll("[data-testid='small-post']"),
+    ].map((smallPost) => smallPost.navigationState);
+    const itemAttribution = {
+      feedAttribution: {
+        feedUri: "at://did:plc:creator/app.bsky.feed.generator/feed",
+        feedProxyUrl: "did:web:feed.example#bsky_fg",
+        viewContext: "feed",
+        feedContext: "ctx",
+        reqId: "req-1",
+      },
+    };
+    assert.deepEqual(navigationStates, [itemAttribution, itemAttribution]);
+  });
+
+  it("gives posts no attribution when the feed has none", () => {
+    assert.deepEqual(renderedNavigationState({}), null);
   });
 });

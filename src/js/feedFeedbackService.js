@@ -155,6 +155,14 @@ export class FeedFeedbackService {
     );
   }
 
+  sendFollow(attribution, postUri) {
+    return this._send(
+      attribution,
+      postUri,
+      "app.bsky.feed.defs#interactionFollow",
+    );
+  }
+
   sendQuote(attribution, postUri) {
     return this._send(
       attribution,
@@ -164,7 +172,7 @@ export class FeedFeedbackService {
   }
 
   _send(
-    { feedProxyUrl, feedContext, reqId },
+    { feedProxyUrl, feedContext, reqId, viewContext },
     postUri,
     event,
     { flush } = { flush: false },
@@ -175,7 +183,7 @@ export class FeedFeedbackService {
       this._dispatches.set(feedProxyUrl, dispatch);
     }
     return dispatch.sendInteraction(
-      buildFeedInteraction(postUri, event, { feedContext, reqId }),
+      buildFeedInteraction(postUri, event, { feedContext, reqId, viewContext }),
       { flush },
     );
   }

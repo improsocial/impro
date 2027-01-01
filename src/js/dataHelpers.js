@@ -12,6 +12,7 @@ import {
   FOLLOWING_FEED_URI,
   IN_APP_LINK_DOMAINS,
   LIVE_ALLOWED_SERVICES,
+  LOGGED_OUT_FEED_URI,
 } from "/js/config.js";
 
 export const INVALID_HANDLE = "handle.invalid";
@@ -184,12 +185,39 @@ export function getFeedGeneratorProxyUrl(feedGenerator) {
   return `${feedGenerator.did}#bsky_fg`;
 }
 
-export function buildFeedInteraction(item, event, { feedContext, reqId }) {
+export function getFeedSource(feedGenerator) {
+  if (
+    !feedGenerator?.acceptsInteractions &&
+    feedGenerator?.uri !== LOGGED_OUT_FEED_URI
+  ) {
+    return null;
+  }
+  const feedProxyUrl = getFeedGeneratorProxyUrl(feedGenerator);
+  if (!feedProxyUrl) {
+    return null;
+  }
+  return { feedUri: feedGenerator.uri, feedProxyUrl, viewContext: "feed" };
+}
+
+export function getFeedItemAttribution(feedSource, feedItem) {
+  return {
+    ...feedSource,
+    feedContext: feedItem.feedContext ?? null,
+    reqId: feedItem.reqId ?? null,
+  };
+}
+
+export function buildFeedInteraction(
+  item,
+  event,
+  { feedContext, reqId, viewContext },
+) {
   return {
     item,
     event,
     ...(feedContext != null ? { feedContext } : {}),
     ...(reqId != null ? { reqId } : {}),
+    ...(viewContext != null ? { viewContext } : {}),
   };
 }
 

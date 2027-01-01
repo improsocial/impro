@@ -785,12 +785,14 @@ describe("smallPostTemplate - plugin context menu items", () => {
 });
 
 describe("smallPostTemplate - feed feedback attribution", () => {
-  const feedGenerator = {
-    uri: "at://did:plc:feedgen/app.bsky.feed.generator/cool",
-    did: "did:web:feed.example",
+  const feedAttribution = {
+    feedProxyUrl: "did:web:feed.example#bsky_fg",
+    feedContext: "ctx",
+    reqId: "req-1",
+    viewContext: "feed",
   };
 
-  function clickLike(props) {
+  function renderPost(props) {
     const handleLike = mock.fn();
     const container = document.createElement("div");
     render(
@@ -798,36 +800,42 @@ describe("smallPostTemplate - feed feedback attribution", () => {
         post,
         ...baseProps,
         postInteractionHandler: { ...postInteractionHandler, handleLike },
-        feedGenerator,
-        feedContext: "ctx",
-        reqId: "req-1",
         ...props,
       }),
       container,
     );
-    container.querySelector("animated-button[testid='like-button']").click();
-    return handleLike.mock.calls[0].arguments;
+    return { container, handleLike };
   }
 
-  it("passes the feed attribution to the like handler when feed feedback is enabled", () => {
-    assert.deepEqual(clickLike({ enableFeedFeedback: true }), [
+  it("passes its feed attribution to the like handler", () => {
+    const { container, handleLike } = renderPost({ feedAttribution });
+    container.querySelector("animated-button[testid='like-button']").click();
+    assert.deepEqual(handleLike.mock.calls[0].arguments, [
       post,
       true,
-      {
-        feedAttribution: {
-          feedProxyUrl: "did:web:feed.example#bsky_fg",
-          feedContext: "ctx",
-          reqId: "req-1",
-        },
-      },
+      { feedAttribution },
     ]);
   });
 
-  it("passes no attribution when feed feedback is disabled", () => {
-    assert.deepEqual(clickLike({ enableFeedFeedback: false }), [
+  it("carries its feed attribution into the post's thread navigation", () => {
+    const { container } = renderPost({ feedAttribution });
+    assert.deepEqual(
+      container.querySelector("[data-testid='small-post']").navigationState,
+      { feedAttribution },
+    );
+  });
+
+  it("passes no attribution and no navigation state without one", () => {
+    const { container, handleLike } = renderPost({});
+    container.querySelector("animated-button[testid='like-button']").click();
+    assert.deepEqual(handleLike.mock.calls[0].arguments, [
       post,
       true,
       { feedAttribution: null },
     ]);
+    assert.deepEqual(
+      container.querySelector("[data-testid='small-post']").navigationState,
+      null,
+    );
   });
 });

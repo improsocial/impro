@@ -448,6 +448,20 @@ export class PostInteractionHandler {
     }
   }
 
+  handleShowLess(post, { feedAttribution }) {
+    this.dataLayer.mutations.recordShowLess(post.uri, feedAttribution.feedUri);
+    this.feedFeedbackService
+      .sendRequestLess(feedAttribution, post.uri)
+      .catch(noop);
+  }
+
+  handleShowMore(post, { feedAttribution }) {
+    this.feedFeedbackService
+      .sendRequestMore(feedAttribution, post.uri)
+      .catch(noop);
+    showToast("Feedback sent to feed operator");
+  }
+
   async handleReply(post, { feedAttribution = null } = {}) {
     haptics.impactLight();
     const currentUser = this.dataLayer.derived.$currentUser.get();
@@ -456,11 +470,12 @@ export class PostInteractionHandler {
       return;
     }
     try {
-      await this.postComposerService.composePost({
+      const result = await this.postComposerService.composePost({
         currentUser,
         replyTo: post,
       });
-      if (feedAttribution) {
+      // Restoring a draft can change or remove the original reply target.
+      if (feedAttribution && result?.replyToUri === post.uri) {
         this.feedFeedbackService
           .sendReply(feedAttribution, post.uri)
           .catch(noop);

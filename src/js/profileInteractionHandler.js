@@ -2,21 +2,32 @@ import { haptics } from "/js/haptics.js";
 import { showToast } from "/js/toasts.js";
 import { confirmModal } from "/js/modals/confirm.modal.js";
 import { getDisplayName } from "/js/dataHelpers.js";
+import { noop } from "/js/utils.js";
 import "/js/components/post-notifications-dialog.js";
 
 export class ProfileInteractionHandler {
-  constructor(dataLayer, reportService) {
+  constructor(dataLayer, reportService, feedFeedbackService) {
     this.dataLayer = dataLayer;
     this.reportService = reportService;
+    this.feedFeedbackService = feedFeedbackService;
     this._postNotificationsDialog = null;
   }
 
-  async handleFollow(profile, doFollow) {
+  async handleFollow(
+    profile,
+    doFollow,
+    { feedAttribution = null, fromPostUri = null } = {},
+  ) {
     if (doFollow) {
       try {
         haptics.impactMedium();
         await this.dataLayer.mutations.followProfile(profile);
         showToast(`Following ${getDisplayName(profile)}`);
+        if (feedAttribution) {
+          this.feedFeedbackService
+            .sendFollow(feedAttribution, fromPostUri)
+            .catch(noop);
+        }
       } catch (error) {
         console.error(error);
         showToast("Failed to follow account", { style: "error" });

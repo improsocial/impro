@@ -82,7 +82,7 @@ export class PostComposerService {
             });
           }
           successCallback(res);
-          resolve({ ...res, posts });
+          resolve({ ...res, posts, replyToUri: sendReplyTo?.uri ?? null });
         } catch (error) {
           if (error.name === "AbortError") {
             // If aborted via signal, don't call successCallback or errorCallback

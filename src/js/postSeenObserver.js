@@ -1,4 +1,5 @@
 import { wait, throttle } from "/js/utils.js";
+import { getFeedItemAttribution } from "/js/dataHelpers.js";
 
 function isVisible(element) {
   return (
@@ -8,11 +9,11 @@ function isVisible(element) {
 }
 
 export class PostSeenObserver {
-  constructor(feedFeedbackService, feedProxyUrl, { verbose = false } = {}) {
+  constructor(feedFeedbackService, feedSource, { verbose = false } = {}) {
     this.verbose = verbose;
     this.feedFeedbackService = feedFeedbackService;
-    this.feedProxyUrl = feedProxyUrl;
-    this.observedElements = []; // { postUri, el, attribution }
+    this.feedSource = feedSource;
+    this.observedElements = new Map(); // postUri -> { el, attribution }
     this.seenPosts = new Set();
     this.throttledHandleScroll = throttle(() => {
       this.handleScroll();
@@ -37,25 +38,28 @@ export class PostSeenObserver {
     this.connected = false;
   }
 
-  async checkIntersection(el, postUri, attribution) {
+  async checkIntersection(el, postUri) {
     if (this.seenPosts.has(postUri)) {
       return;
     }
     if (isVisible(el)) {
       // Must be visible for >=1 second to be considered seen
       await wait(1000);
-      // check again to make sure it's still visible, and hasn't been marked seen by another checkIntersection call
-      if (!isVisible(el) || this.seenPosts.has(postUri)) {
+      const current = this.observedElements.get(postUri);
+      if (
+        !this.connected ||
+        current?.el !== el ||
+        this.seenPosts.has(postUri) ||
+        !isVisible(el)
+      ) {
         return;
       }
+      const { attribution } = current;
       if (this.verbose) {
         console.debug("sending interaction seen", postUri, attribution);
       }
       try {
-        await this.feedFeedbackService.sendSeen(
-          { feedProxyUrl: this.feedProxyUrl, ...attribution },
-          postUri,
-        );
+        await this.feedFeedbackService.sendSeen(attribution, postUri);
         this.seenPosts.add(postUri);
       } catch (error) {
         // pass
@@ -64,8 +68,8 @@ export class PostSeenObserver {
   }
 
   checkAllIntersections() {
-    this.observedElements.forEach(({ postUri, el, attribution }) => {
-      this.checkIntersection(el, postUri, attribution);
+    this.observedElements.forEach(({ el }, postUri) => {
+      this.checkIntersection(el, postUri);
     });
   }
 
@@ -74,12 +78,29 @@ export class PostSeenObserver {
   }
 
   register(el, postUri, attribution) {
-    // don't double-register
-    this.observedElements = this.observedElements.filter(
-      (item) => item.postUri !== postUri,
-    );
-    this.observedElements.push({ postUri, el, attribution });
+    this.observedElements.set(postUri, { el, attribution });
     // check intersections immediately - this is similar to how the intersection observer works
-    this.checkIntersection(el, postUri, attribution);
+    this.checkIntersection(el, postUri);
+  }
+
+  registerFeedItems(container, feedItems) {
+    this.observedElements.clear();
+    const feedItemsByPostUri = new Map(
+      feedItems.map((feedItem) => [feedItem.post.uri, feedItem]),
+    );
+    container
+      .querySelectorAll(
+        `.feed-item[data-feed-generator-uri="${this.feedSource.feedUri}"]`,
+      )
+      .forEach((element) => {
+        const feedItem = feedItemsByPostUri.get(element.dataset.postUri);
+        if (feedItem) {
+          this.register(
+            element,
+            feedItem.post.uri,
+            getFeedItemAttribution(this.feedSource, feedItem),
+          );
+        }
+      });
   }
 }

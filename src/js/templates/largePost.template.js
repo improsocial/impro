@@ -173,6 +173,7 @@ export function largePostTemplate({
   isAuthenticated,
   isUserPost,
   postInteractionHandler,
+  feedAttribution,
   onClickReply = noop,
   replyContext,
   showActionBar = true,
@@ -395,11 +396,17 @@ export function largePostTemplate({
                 currentUser,
                 onClickReply,
                 onClickLike: (post, doLike) =>
-                  postInteractionHandler.handleLike(post, doLike),
+                  postInteractionHandler.handleLike(post, doLike, {
+                    feedAttribution,
+                  }),
                 onClickRepost: (post, doRepost) =>
-                  postInteractionHandler.handleRepost(post, doRepost),
+                  postInteractionHandler.handleRepost(post, doRepost, {
+                    feedAttribution,
+                  }),
                 onClickQuotePost: (post) =>
-                  postInteractionHandler.handleQuotePost(post),
+                  postInteractionHandler.handleQuotePost(post, {
+                    feedAttribution,
+                  }),
                 onClickBookmark: (post, doBookmark) =>
                   postInteractionHandler.handleBookmark(post, doBookmark),
                 onClickDownloadVideo: (post) =>

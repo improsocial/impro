@@ -378,6 +378,41 @@ describe("popstate", () => {
     assert.deepEqual(order[0], "navigate");
   });
 
+  it("restores each history entry's state when two visits share a cached page", async () => {
+    const originalPath = window.location.href;
+    const originalState = window.history.state;
+    const { router, popstateHandler } = createRouterWithPopstateHandler();
+    mountRouter(router);
+    const visits = [];
+    router.addRoute("/thread", () => "thread");
+    router.addRoute("/feed", () => "feed");
+    router.renderRoute(({ container, view }) => {
+      if (view === "thread") {
+        onPageShow(container, ({ navigationState }) => {
+          visits.push(navigationState);
+        });
+      }
+    });
+    const navigationState = { feedAttribution: { reqId: "req-1" } };
+    try {
+      await router.go("/thread");
+      const directEntry = window.history.state;
+      await router.go("/feed");
+      await router.go("/thread", { navigationState });
+      const feedEntry = window.history.state;
+
+      await popstateHandler(
+        new window.PopStateEvent("popstate", { state: directEntry }),
+      );
+      await popstateHandler(
+        new window.PopStateEvent("popstate", { state: feedEntry }),
+      );
+      assert.deepEqual(visits, [null, navigationState, null, navigationState]);
+    } finally {
+      window.history.replaceState(originalState, "", originalPath);
+    }
+  });
+
   it("restores a query-bearing page from cache on back navigation", async () => {
     const originalPath =
       window.location.pathname + window.location.search + window.location.hash;
@@ -414,6 +449,44 @@ describe("popstate", () => {
 });
 
 describe("load", () => {
+  for (const stage of ["view getter", "render"]) {
+    it(`ignores a superseded load waiting on its ${stage}`, async () => {
+      const router = new Router();
+      const { root } = mountRouter(router);
+      const started = Promise.withResolvers();
+      const pending = Promise.withResolvers();
+      const shows = [];
+      router.addRoute("/slow", async () => {
+        if (stage === "view getter") {
+          started.resolve();
+          await pending.promise;
+        }
+        return "slow";
+      });
+      router.addRoute("/fast", () => "fast");
+      router.renderRoute(async ({ view, container }) => {
+        onPageShow(container, ({ navigationState }) => {
+          shows.push([view, navigationState]);
+        });
+        if (view === "slow" && stage === "render") {
+          started.resolve();
+          await pending.promise;
+        }
+      });
+
+      const slow = router.load("/slow", { navigationState: { from: "A" } });
+      await started.promise;
+      await router.load("/fast", { navigationState: { from: "B" } });
+      pending.resolve();
+      await slow;
+
+      assert.deepEqual(shows, [["fast", { from: "B" }]]);
+      assert.equal(router.currentPage, router.pages.get("/fast").el);
+      assert(!router.pages.has("/slow"));
+      assert.equal(root.querySelectorAll(".page").length, 1);
+    });
+  }
+
   // Reached without go()'s same-path guard when popstate lands on the URL
   // the app is already showing.
   it("keeps the page visible when re-loading the current path", async () => {
@@ -525,6 +598,28 @@ describe("go", () => {
     assert.deepEqual(order[1], "render");
   });
 
+  it("should deliver navigation state to the destination page", async () => {
+    const router = new Router();
+    mountRouter(router);
+    const details = [];
+    router.renderRoute(({ container }) => {
+      container.addEventListener("page-show", (event) =>
+        details.push(event.detail),
+      );
+    });
+    router.addRoute("/go-test", () => Promise.resolve({}));
+
+    try {
+      await router.go("/go-test", { navigationState: { from: "feed" } });
+    } finally {
+      window.history.replaceState(originalState, "", originalPath);
+    }
+
+    assert.deepEqual(details, [
+      { scrollY: 0, action: "advance", navigationState: { from: "feed" } },
+    ]);
+  });
+
   it("should store the previous route in history state", async () => {
     const router = new Router();
     mountRouter(router);
@@ -550,7 +645,9 @@ describe("go", () => {
     const lengthBefore = window.history.length;
 
     try {
-      await router.go("/go-replace-test", { replace: true });
+      const navigationState = { from: "feed" };
+      await router.go("/go-replace-test", { replace: true, navigationState });
+      assert.deepEqual(window.history.state.navigationState, navigationState);
       assert.deepEqual(window.location.pathname, "/go-replace-test");
       assert.deepEqual(window.history.length, lengthBefore);
       assert.deepEqual(window.history.state?.previousRoute, undefined);
@@ -1432,14 +1529,21 @@ describe("page event dispatch", () => {
 
   it("reports an advance action when a cached page is revisited forwards", async () => {
     assert.deepEqual(await showDetailsFor({}), [
-      { scrollY: 0, action: "advance" },
+      { scrollY: 0, action: "advance", navigationState: null },
     ]);
   });
 
   it("reports a restore action on a history traversal", async () => {
     assert.deepEqual(await showDetailsFor({ isRestore: true }), [
-      { scrollY: 0, action: "restore" },
+      { scrollY: 0, action: "restore", navigationState: null },
     ]);
+  });
+
+  it("delivers navigation state when a cached page is revisited forwards", async () => {
+    assert.deepEqual(
+      await showDetailsFor({ navigationState: { from: "feed" } }),
+      [{ scrollY: 0, action: "advance", navigationState: { from: "feed" } }],
+    );
   });
 
   it("marks a cached page restored at the top on a history traversal", async () => {
@@ -1503,7 +1607,9 @@ describe("page event dispatch", () => {
 
     await router.load("/a");
 
-    assert.deepEqual(details, [{ scrollY: 0, action: "advance" }]);
+    assert.deepEqual(details, [
+      { scrollY: 0, action: "advance", navigationState: null },
+    ]);
   });
 
   it("reports the restored scroll position on page-show", async () => {
@@ -1519,7 +1625,9 @@ describe("page event dispatch", () => {
       await router.load("/a", { isRestore: true });
     });
 
-    assert.deepEqual(details, [{ scrollY: 120, action: "restore" }]);
+    assert.deepEqual(details, [
+      { scrollY: 120, action: "restore", navigationState: null },
+    ]);
   });
 
   it("does not re-run a view when its cached page is revisited", async () => {
