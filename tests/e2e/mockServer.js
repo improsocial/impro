@@ -173,6 +173,7 @@ export class MockServer {
     this.statusCounter = 0;
     // "collection/rkey" -> record value in the private space
     this.privateSpaceRecords = new Map();
+    this.privateSpaceMigrated = true;
     this.privateSpaceWriteDelayMs = 0;
   }
 
@@ -985,12 +986,47 @@ export class MockServer {
     return this.privateSpaceRecords.get(`${collection}/${rkey}`) ?? null;
   }
 
-  setPrivateSpaceMigrated() {
-    this.privateSpaceRecords.set("social.impro.migration/self", {
-      $type: "social.impro.migration",
-      version: 1,
-      migratedAt: "2027-01-01T00:00:00.000Z",
+  _putPrivateSpaceRecord(collection, rkey, value) {
+    this.privateSpaceRecords.set(`${collection}/${rkey}`, {
+      $type: collection,
+      ...value,
     });
+  }
+
+  _seedMigratedPrivateSpace() {
+    const migratedAt = "2027-01-01T00:00:00.000Z";
+    this._putPrivateSpaceRecord("social.impro.migration", "self", {
+      version: 1,
+      migratedAt,
+    });
+    for (const plugin of this.installedPlugins) {
+      this._putPrivateSpaceRecord(
+        "social.impro.installedPlugin",
+        plugin.id,
+        plugin,
+      );
+    }
+    for (const [pluginId, data] of this.pluginSettings) {
+      this._putPrivateSpaceRecord("social.impro.pluginSettings", pluginId, {
+        pluginId,
+        data,
+      });
+    }
+    for (const uri of this.hiddenPostUris) {
+      this._putPrivateSpaceRecord("social.impro.hiddenPost", uri, {
+        subject: uri,
+        createdAt: migratedAt,
+      });
+    }
+    if (this.searchHistory) {
+      this._putPrivateSpaceRecord("social.impro.searchHistory", "self", {
+        searches: this.searchHistory.searches.map(({ ts, ...search }) => ({
+          ...search,
+          searchedAt: new Date(ts).toISOString(),
+        })),
+        profiles: this.searchHistory.profiles,
+      });
+    }
   }
 
   _syncFromPrivateSpace() {
@@ -1034,12 +1070,8 @@ export class MockServer {
       new Promise((resolve) =>
         setTimeout(resolve, this.privateSpaceWriteDelayMs),
       );
-    const put = (collection, rkey, value) => {
-      this.privateSpaceRecords.set(`${collection}/${rkey}`, {
-        $type: collection,
-        ...value,
-      });
-    };
+    const put = (collection, rkey, value) =>
+      this._putPrivateSpaceRecord(collection, rkey, value);
     await page.route("**/xrpc/com.atproto.space.createSpace*", (route) =>
       json(route, { uri: spaceUri }),
     );
@@ -1099,6 +1131,9 @@ export class MockServer {
   }
 
   async setup(page) {
+    if (this.privateSpaceMigrated) {
+      this._seedMigratedPrivateSpace();
+    }
     await this._setupPrivateSpaceRoutes(page);
     if (this.notificationServiceDid) {
       await page.addInitScript((did) => {

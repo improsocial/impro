@@ -5,7 +5,7 @@
     "main": {
       "type": "permission-set",
       "title": "Impro private data",
-      "detail": "Sync your Impro private data across devices.",
+      "detail": "Sync your private data across devices",
       "permissions": [
         {
           "type": "permission",

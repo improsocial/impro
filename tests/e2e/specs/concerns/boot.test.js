@@ -56,7 +56,6 @@ test.describe("App boot states", () => {
     mockServer.addFeedGenerators([cachedFeed, newFeed]);
     mockServer.setPinnedFeeds([cachedFeed.uri]);
     mockServer.addTimelinePosts([post]);
-    mockServer.setPrivateSpaceMigrated();
     await mockServer.setup(page);
 
     await login(page);
