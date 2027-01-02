@@ -29,6 +29,12 @@
           "permissions": {
             "type": "unknown",
             "description": "Permissions approved at install or update."
+          },
+          "userGrantedFetchOrigins": {
+            "type": "array",
+            "maxLength": 100,
+            "items": { "type": "string", "maxLength": 512 },
+            "description": "Fetch origins the user approved beyond the manifest's permissions, as https://host[:port]/* patterns."
           }
         }
       }

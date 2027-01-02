@@ -956,6 +956,43 @@ describe("Auth.hasScope", () => {
   });
 });
 
+describe("Auth.hasGrantedScope", () => {
+  const spaceScope = "space:social.impro.private";
+
+  it("returns false when there is no session", async () => {
+    const manager = new Auth(makeMockProvider());
+    assert.deepEqual(await manager.hasGrantedScope(spaceScope), false);
+  });
+
+  it("returns false when the session has no scope string (BasicAuth)", async () => {
+    const provider = makeMockProvider();
+    provider.getSession = mock.fn(() => Promise.resolve({ scope: undefined }));
+    const manager = new Auth(provider);
+    assert.deepEqual(await manager.hasGrantedScope(spaceScope), false);
+  });
+
+  it("returns true for the rewritten space grant", async () => {
+    const provider = makeMockProvider();
+    provider.getSession = mock.fn(() =>
+      Promise.resolve({
+        scope:
+          "atproto space:social.impro.private?authority=did:plc:abc&skey=self&collection=social.impro.gifHistory&manage=create",
+      }),
+    );
+    const manager = new Auth(provider);
+    assert.deepEqual(await manager.hasGrantedScope(spaceScope), true);
+  });
+
+  it("returns false when the space scope was dropped", async () => {
+    const provider = makeMockProvider();
+    provider.getSession = mock.fn(() =>
+      Promise.resolve({ scope: "atproto rpc:a?aud=*" }),
+    );
+    const manager = new Auth(provider);
+    assert.deepEqual(await manager.hasGrantedScope(spaceScope), false);
+  });
+});
+
 describe("Auth.ensureCurrentScopes", () => {
   const originalEnv = globalThis.window.env;
 

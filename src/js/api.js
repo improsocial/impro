@@ -22,6 +22,8 @@ import {
   VIDEO_SERVICE_URL,
   VIDEO_SERVICE_DID,
   GIF_SERVICE_URL,
+  PRIVATE_SPACE_TYPE,
+  PRIVATE_SPACE_KEY,
 } from "/js/config.js";
 
 export class ApiError extends Error {
@@ -67,6 +69,16 @@ export function isRepoNotFoundError(error) {
 
 export function isInvalidSwapError(error) {
   return error instanceof ApiError && error.data?.error === "InvalidSwap";
+}
+
+export function isSpaceNotFoundError(error) {
+  return error instanceof ApiError && error.data?.error === "SpaceNotFound";
+}
+
+function isSpaceAlreadyExistsError(error) {
+  return (
+    error instanceof ApiError && error.data?.error === "SpaceAlreadyExists"
+  );
 }
 
 export function isRetryableError(error) {
@@ -1423,6 +1435,114 @@ export class Api {
       },
     });
     return res.data;
+  }
+
+  get privateSpaceUri() {
+    return `at:space/${this.session.did}/${PRIVATE_SPACE_TYPE}/${PRIVATE_SPACE_KEY}`;
+  }
+
+  async createPrivateSpace() {
+    try {
+      await this.request("com.atproto.space.createSpace", {
+        method: "POST",
+        body: {
+          spaceType: PRIVATE_SPACE_TYPE,
+          skey: PRIVATE_SPACE_KEY,
+          policy: { $type: "com.atproto.personalspace.policy" },
+        },
+      });
+    } catch (error) {
+      if (!isSpaceAlreadyExistsError(error)) throw error;
+    }
+  }
+
+  async _privateSpaceQuery(path, query) {
+    const res = await this.request(path, {
+      query: { space: this.privateSpaceUri, repo: this.session.did, ...query },
+    });
+    return res.data;
+  }
+
+  async _privateSpaceProcedure(path, body) {
+    const res = await this.request(path, {
+      method: "POST",
+      body: { space: this.privateSpaceUri, repo: this.session.did, ...body },
+    });
+    return res.data;
+  }
+
+  async _privateSpaceWrite(path, body) {
+    try {
+      return await this._privateSpaceProcedure(path, body);
+    } catch (error) {
+      if (!isSpaceNotFoundError(error)) throw error;
+    }
+    // Create space if it doesn't exist, then retry
+    await this.createPrivateSpace();
+    return this._privateSpaceProcedure(path, body);
+  }
+
+  async getPrivateSpaceRecord(collection, rkey) {
+    return this._privateSpaceQuery("com.atproto.space.getRecord", {
+      collection,
+      rkey,
+    });
+  }
+
+  async listPrivateSpaceRecords(
+    collection,
+    { limit = 100, cursor = null } = {},
+  ) {
+    return this._privateSpaceQuery("com.atproto.space.listRecords", {
+      collection,
+      limit,
+      ...(cursor ? { cursor } : {}),
+    });
+  }
+
+  async putPrivateSpaceRecord(collection, rkey, record) {
+    return this._privateSpaceWrite("com.atproto.space.putRecord", {
+      collection,
+      rkey,
+      record: { $type: collection, ...record },
+    });
+  }
+
+  async deletePrivateSpaceRecord(collection, rkey) {
+    try {
+      await this._privateSpaceProcedure("com.atproto.space.deleteRecord", {
+        collection,
+        rkey,
+      });
+    } catch (error) {
+      if (!isSpaceNotFoundError(error)) throw error;
+    }
+  }
+
+  async applyPrivateSpaceWrites(writes) {
+    return this._privateSpaceWrite("com.atproto.space.applyWrites", {
+      writes,
+    });
+  }
+
+  async getPrivateSpaceLatestCommit() {
+    const data = await this._privateSpaceQuery(
+      "com.atproto.space.getLatestCommit",
+      {},
+    );
+    return data.commit;
+  }
+
+  async listPrivateSpaceRepoOps({
+    since = null,
+    limit = 100,
+    cursor = null,
+  } = {}) {
+    return this._privateSpaceQuery("com.atproto.space.listRepoOps", {
+      limit,
+      ...(since ? { since } : {}),
+      ...(cursor ? { cursor } : {}),
+    });
   }
 
   async updatePost(post, record) {

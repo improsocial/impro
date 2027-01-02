@@ -294,6 +294,12 @@ export class OAuthProvider {
 
 const FORCE_LOGOUT_QUERY_PARAM = "force-logout";
 
+function scopeListIncludes(scopeList, scope) {
+  return scopeList
+    .split(/\s+/)
+    .some((granted) => granted === scope || granted.startsWith(scope + "?"));
+}
+
 export function getMissingScopes(
   grantedScope,
   requiredScope,
@@ -433,9 +439,13 @@ export class Auth {
     const session = await this.provider.getSession();
     if (!session) return false;
     if (!session.scope) return true;
-    return session.scope
-      .split(/\s+/)
-      .some((granted) => granted === scope || granted.startsWith(scope + "?"));
+    return scopeListIncludes(session.scope, scope);
+  }
+
+  async hasGrantedScope(scope) {
+    const session = await this.provider.getSession();
+    if (!session?.scope) return false;
+    return scopeListIncludes(session.scope, scope);
   }
 
   async ensureCurrentScopes() {

@@ -2658,3 +2658,214 @@ describe("getPostVersions", () => {
     }
   });
 });
+
+describe("private space", () => {
+  const spaceUri = "at:space/did:plc:testuser/social.impro.private/self";
+
+  function jsonResponse(status, body) {
+    return {
+      ok: status < 400,
+      status,
+      statusText: "",
+      headers: { get: () => null },
+      json: async () => body,
+    };
+  }
+
+  function createSpaceSession(handler) {
+    const calls = [];
+    return {
+      serviceEndpoint: "https://pds.example.com",
+      did: "did:plc:testuser",
+      calls,
+      fetch: async (url, options) => {
+        const parsed = new URL(url);
+        const call = {
+          method: parsed.pathname.replace("/xrpc/", ""),
+          query: Object.fromEntries(parsed.searchParams),
+          body: options.body ? JSON.parse(options.body) : null,
+        };
+        calls.push(call);
+        return handler(call, calls.length);
+      },
+    };
+  }
+
+  it("builds the space URI from the session DID", () => {
+    const api = new Api(createSpaceSession(() => jsonResponse(200, {})));
+    assert.equal(api.privateSpaceUri, spaceUri);
+  });
+
+  it("writes a record with its $type into the space", async () => {
+    const session = createSpaceSession(() =>
+      jsonResponse(200, { uri: "at:space/x", cid: "bafy" }),
+    );
+    const api = new Api(session);
+
+    const result = await api.putPrivateSpaceRecord(
+      "social.impro.gifHistory",
+      "self",
+      { gifs: [] },
+    );
+
+    assert.deepEqual(result, { uri: "at:space/x", cid: "bafy" });
+    assert.deepEqual(session.calls, [
+      {
+        method: "com.atproto.space.putRecord",
+        query: {},
+        body: {
+          space: spaceUri,
+          repo: "did:plc:testuser",
+          collection: "social.impro.gifHistory",
+          rkey: "self",
+          record: { $type: "social.impro.gifHistory", gifs: [] },
+        },
+      },
+    ]);
+  });
+
+  it("creates the space and retries when a write finds no space", async () => {
+    const session = createSpaceSession((call, count) => {
+      if (count === 1) return jsonResponse(400, { error: "SpaceNotFound" });
+      return jsonResponse(200, { uri: "at:space/x", cid: "bafy" });
+    });
+    const api = new Api(session);
+
+    await api.putPrivateSpaceRecord("social.impro.gifHistory", "self", {
+      gifs: [],
+    });
+
+    assert.deepEqual(
+      session.calls.map((call) => call.method),
+      [
+        "com.atproto.space.putRecord",
+        "com.atproto.space.createSpace",
+        "com.atproto.space.putRecord",
+      ],
+    );
+    assert.deepEqual(session.calls[1].body, {
+      spaceType: "social.impro.private",
+      skey: "self",
+      policy: { $type: "com.atproto.personalspace.policy" },
+    });
+  });
+
+  it("treats an existing space as created", async () => {
+    const session = createSpaceSession((call, count) => {
+      if (count === 1) return jsonResponse(400, { error: "SpaceNotFound" });
+      if (count === 2)
+        return jsonResponse(400, { error: "SpaceAlreadyExists" });
+      return jsonResponse(200, { results: [] });
+    });
+    const api = new Api(session);
+
+    const result = await api.applyPrivateSpaceWrites([]);
+
+    assert.deepEqual(result, { results: [] });
+    assert.equal(session.calls.length, 3);
+  });
+
+  it("does not create the space for other write errors", async () => {
+    const session = createSpaceSession(() =>
+      jsonResponse(400, { error: "InvalidRequest" }),
+    );
+    const api = new Api(session);
+
+    await assert.rejects(
+      api.putPrivateSpaceRecord("social.impro.gifHistory", "self", {}),
+      ApiError,
+    );
+    assert.equal(session.calls.length, 1);
+  });
+
+  it("fails when the space cannot be created", async () => {
+    const session = createSpaceSession((call, count) => {
+      if (count === 1) return jsonResponse(400, { error: "SpaceNotFound" });
+      return jsonResponse(400, { error: "UnsupportedPolicy" });
+    });
+    const api = new Api(session);
+
+    await assert.rejects(
+      api.putPrivateSpaceRecord("social.impro.gifHistory", "self", {}),
+      (error) => error.data.error === "UnsupportedPolicy",
+    );
+    assert.equal(session.calls.length, 2);
+  });
+
+  it("ignores deletes when the space does not exist", async () => {
+    const session = createSpaceSession(() =>
+      jsonResponse(400, { error: "SpaceNotFound" }),
+    );
+    const api = new Api(session);
+
+    await api.deletePrivateSpaceRecord("social.impro.hiddenPost", "abc");
+
+    assert.deepEqual(
+      session.calls.map((call) => call.method),
+      ["com.atproto.space.deleteRecord"],
+    );
+  });
+
+  it("reads without creating the space", async () => {
+    const session = createSpaceSession(() =>
+      jsonResponse(400, { error: "SpaceNotFound" }),
+    );
+    const api = new Api(session);
+
+    await assert.rejects(
+      api.getPrivateSpaceRecord("social.impro.gifHistory", "self"),
+      (error) => error.data.error === "SpaceNotFound",
+    );
+    assert.equal(session.calls.length, 1);
+  });
+
+  it("lists records with the space and repo in the query", async () => {
+    const session = createSpaceSession(() =>
+      jsonResponse(200, { records: [], cursor: "next" }),
+    );
+    const api = new Api(session);
+
+    const result = await api.listPrivateSpaceRecords(
+      "social.impro.installedPlugin",
+      { cursor: "abc" },
+    );
+
+    assert.deepEqual(result, { records: [], cursor: "next" });
+    assert.deepEqual(session.calls[0].query, {
+      space: spaceUri,
+      repo: "did:plc:testuser",
+      collection: "social.impro.installedPlugin",
+      limit: "100",
+      cursor: "abc",
+    });
+  });
+
+  it("returns the latest commit", async () => {
+    const commit = { rev: "3abc", repo: "did:plc:testuser" };
+    const session = createSpaceSession(() => jsonResponse(200, { commit }));
+    const api = new Api(session);
+
+    assert.deepEqual(await api.getPrivateSpaceLatestCommit(), commit);
+    assert.deepEqual(session.calls[0].query, {
+      space: spaceUri,
+      repo: "did:plc:testuser",
+    });
+  });
+
+  it("omits since and cursor from repo ops until they are set", async () => {
+    const session = createSpaceSession(() =>
+      jsonResponse(200, { ops: [], commit: {} }),
+    );
+    const api = new Api(session);
+
+    await api.listPrivateSpaceRepoOps();
+    await api.listPrivateSpaceRepoOps({ since: "3abc" });
+
+    assert.deepEqual(session.calls[0].query, {
+      space: spaceUri,
+      repo: "did:plc:testuser",
+      limit: "100",
+    });
+    assert.equal(session.calls[1].query.since, "3abc");
+  });
+});

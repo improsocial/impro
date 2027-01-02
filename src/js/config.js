@@ -23,6 +23,8 @@ export const APP_ICON_192_URL = "/img/impro-logo-192.png";
 export const APP_ICON_512_URL = "/img/impro-logo-512.png";
 export const APP_OG_IMAGE_URL = "/img/impro-logo-og.jpg";
 export const PUSH_APP_ID = "social.impro";
+export const PRIVATE_SPACE_TYPE = "social.impro.private";
+export const PRIVATE_SPACE_KEY = "self";
 
 // Project links
 export const SOURCE_CODE_URL = "https://github.com/improsocial/impro";
