@@ -298,6 +298,21 @@ describe("PreferencesProvider", () => {
       assert.equal(api.getCalls, 1);
     });
 
+    it("does not replace a completed write with an older startup response", async () => {
+      const { provider, api } = await makeTestPreferencesProvider();
+      const refresh = Promise.withResolvers();
+      const getPreferences = api.getPreferences;
+      api.getPreferences = () => refresh.promise;
+      const revalidation = provider.revalidatePreferences();
+      api.getPreferences = getPreferences;
+      const written = await provider.updatePreferences((preferences) =>
+        preferences.setVerificationBadgesHidden(true),
+      );
+      refresh.resolve([]);
+      assert.equal(await revalidation, written);
+      assert.equal(provider.$preferences.get(), written);
+    });
+
     it("answers from the cache while a revalidation is in flight", async () => {
       const { provider } = makeCachedProvider();
 

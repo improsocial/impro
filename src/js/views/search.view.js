@@ -324,7 +324,7 @@ export default async function searchView({
     try {
       if (!isAuthenticated) return;
       try {
-        await dataLayer.preferencesProvider.requirePreferences();
+        await dataLayer.declarative.ensureSearchHistory();
       } catch (error) {
         console.warn("Failed to load recent search profiles", error);
         return;
@@ -832,11 +832,11 @@ export default async function searchView({
           pending: !entry.profile && recentProfilesLoading,
         }))
         .filter((item) => item.profile || item.pending);
-      const awaitingPreferences =
+      const awaitingHistory =
         isAuthenticated &&
         recentProfilesLoading &&
-        dataLayer.derived.$preferences.get() === null;
-      if (awaitingPreferences) {
+        dataLayer.derived.$searchHistory.get() === null;
+      if (awaitingHistory) {
         bodyTemplate = null;
       } else if (recentTerms.length > 0 || recentProfileItems.length > 0) {
         bodyTemplate = recentSearchesTemplate({

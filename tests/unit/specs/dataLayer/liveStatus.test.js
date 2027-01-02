@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Derived } from "/js/dataLayer/derived.js";
 import { PatchStore } from "/js/dataLayer/patchStore.js";
 import { Preferences } from "/js/preferences.js";
+import { PreferencesPrivateDataSource } from "/js/privateDataPreferences.js";
 import { Labeling } from "/js/labeling.js";
 import { Signal } from "/js/signals.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
@@ -37,6 +38,7 @@ function makeDerived({ labeling } = {}) {
     dataStore.sessionState,
     patchStore,
     preferencesProvider,
+    new PreferencesPrivateDataSource(preferencesProvider),
     { $labelerDefs: new Signal.State([]) },
     new HiddenFeedItemsStore(),
     null,
@@ -496,6 +498,7 @@ describe("live status", () => {
         dataStore.sessionState,
         patchStore,
         preferencesProvider,
+        null,
         null,
         { resolveHandle: async () => null },
         new DraftMediaStore("test-media"),

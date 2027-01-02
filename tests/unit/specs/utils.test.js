@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import {
+  arrayOrEmpty,
   unique,
   canShareUrl,
   shareUrl,
@@ -111,6 +112,19 @@ describe("maxBy", () => {
 
   it("returns null for an empty array", () => {
     assert.equal(maxBy([], "value"), null);
+  });
+});
+
+describe("arrayOrEmpty", () => {
+  it("returns arrays unchanged", () => {
+    const list = [1, 2];
+    assert.equal(arrayOrEmpty(list), list);
+  });
+
+  it("returns an empty array for anything else", () => {
+    for (const value of [undefined, null, "a", 42, { length: 1 }]) {
+      assert.deepEqual(arrayOrEmpty(value), []);
+    }
   });
 });
 

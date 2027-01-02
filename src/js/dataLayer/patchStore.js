@@ -3,6 +3,8 @@ import {
   pinPostInFeed,
   unpinPostInFeed,
   replaceQuotedPost,
+  removeRecentSearch,
+  removeRecentSearchProfiles,
 } from "/js/dataHelpers.js";
 import { Signal, SignalMap, ReactiveStore } from "/js/signals.js";
 
@@ -18,6 +20,7 @@ export class PatchStore extends ReactiveStore {
     this.$convoPatches = new SignalMap();
     this.$threadMutePatches = new SignalMap();
     this.$preferencePatches = new Signal.State([]);
+    this.$searchHistoryPatches = new Signal.State([]);
     this.$currentUserPatches = new Signal.State([]);
     this.$authorFeedPatches = new SignalMap();
     this.$labelerPatches = new SignalMap();
@@ -564,10 +567,6 @@ export class PatchStore extends ReactiveStore {
           visibility: patchBody.visibility,
           labelerDid: patchBody.labelerDid,
         });
-      case "removeRecentSearch":
-        return preferences.removeRecentSearch(patchBody.q, patchBody.filters);
-      case "removeRecentSearchProfile":
-        return preferences.removeRecentSearchProfile(patchBody.did);
       case "setThreadView":
         return preferences.setThreadView(patchBody.view);
       case "setVerificationBadgesHidden":
@@ -575,6 +574,40 @@ export class PatchStore extends ReactiveStore {
       default:
         throw new Error("Unknown patch type", patchBody.type);
     }
+  }
+
+  /* Search History Patches */
+
+  addSearchHistoryPatch(patchBody) {
+    const patchId = this.uuid.create();
+    const patches = this.$searchHistoryPatches.get();
+    this.$searchHistoryPatches.set([
+      ...patches,
+      { id: patchId, body: patchBody },
+    ]);
+    return patchId;
+  }
+
+  removeSearchHistoryPatch(patchId) {
+    const patches = this.$searchHistoryPatches.get();
+    this.$searchHistoryPatches.set(patches.filter(({ id }) => id !== patchId));
+  }
+
+  applySearchHistoryPatches(history, patches) {
+    let patched = history;
+    for (const { body } of patches) {
+      switch (body.type) {
+        case "removeRecentSearch":
+          patched = removeRecentSearch(patched, body.q, body.filters);
+          break;
+        case "removeRecentSearchProfile":
+          patched = removeRecentSearchProfiles(patched, [body.did]);
+          break;
+        default:
+          throw new Error(`Unknown patch type: ${body.type}`);
+      }
+    }
+    return patched;
   }
 
   /* Current User Patches */

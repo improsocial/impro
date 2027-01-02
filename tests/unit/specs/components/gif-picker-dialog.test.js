@@ -2,6 +2,8 @@ import { describe, it, beforeEach, afterEach, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import { makeTestDataLayer } from "../../testHelpers.js";
 import { Preferences } from "/js/preferences.js";
+import { GIF_HISTORY_PREF_TYPE } from "/js/privateDataPreferences.js";
+import { addRecentGif } from "/js/dataHelpers.js";
 import { createGif } from "../../../shared/factories.js";
 import "/js/components/gif-picker-dialog.js";
 
@@ -61,11 +63,10 @@ describe("gif-picker-dialog", () => {
   }
 
   function seedRecents(dataLayer, gifs) {
-    let preferences = new Preferences([]);
-    for (const gif of gifs) {
-      preferences = preferences.addRecentGif(gif);
-    }
-    dataLayer.preferencesProvider._setPreferences(preferences);
+    const history = gifs.reduce((result, gif) => addRecentGif(result, gif), []);
+    dataLayer.preferencesProvider._setPreferences(
+      new Preferences([{ $type: GIF_HISTORY_PREF_TYPE, gifs: history }]),
+    );
   }
 
   it("loads the featured feed on open and renders tiles", async () => {
@@ -162,6 +163,28 @@ describe("gif-picker-dialog", () => {
     );
   });
 
+  it("starts loading history on open without delaying the featured GIFs", async (t) => {
+    const { dialog, dataLayer, getFeaturedGifs } = makeDialog();
+    const history = Promise.withResolvers();
+    const load = t.mock.method(
+      dataLayer.requests,
+      "loadGifHistory",
+      async () => {
+        const gifs = await history.promise;
+        seedRecents(dataLayer, gifs);
+      },
+    );
+    assert.equal(load.mock.callCount(), 0);
+    await openDialog(dialog);
+    assert.equal(load.mock.callCount(), 1);
+    assert.equal(getFeaturedGifs.mock.callCount(), 1);
+    assert.equal(dialog.querySelector('[data-testcategory="recents"]'), null);
+    history.resolve([createGif()]);
+    await flushMicrotasks();
+    await nextFrame();
+    assert(dialog.querySelector('[data-testcategory="recents"]'));
+  });
+
   it("recents mode renders stored gifs with no network request", async () => {
     const { dialog, dataLayer, getFeaturedGifs, searchGifs } = makeDialog();
     seedRecents(dataLayer, [createGif({ id: "r1" }), createGif({ id: "r2" })]);
@@ -238,10 +261,9 @@ describe("gif-picker-dialog", () => {
     await flushMicrotasks();
     assert.deepEqual(selected, [gif]);
     assert.deepEqual(dialog.querySelector("dialog").open, false);
-    const preferences =
-      await dataLayer.preferencesProvider.requirePreferences();
+    const gifs = dataLayer.derived.$gifHistory.get();
     assert.deepEqual(
-      preferences.getRecentGifs().map((entry) => entry.id),
+      gifs.map((entry) => entry.id),
       ["picked"],
     );
   });

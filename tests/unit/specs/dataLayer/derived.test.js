@@ -4,6 +4,10 @@ import { Derived } from "/js/dataLayer/derived.js";
 import { DraftMediaStore, getDraftDeviceId } from "/js/drafts.js";
 import { PatchStore } from "/js/dataLayer/patchStore.js";
 import { Preferences } from "/js/preferences.js";
+import {
+  HIDDEN_POSTS_PREF_TYPE,
+  PreferencesPrivateDataSource,
+} from "/js/privateDataPreferences.js";
 import { Signal } from "/js/signals.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { createUnavailablePost } from "/js/dataHelpers.js";
@@ -45,6 +49,7 @@ function makeDerived(
     dataStore.sessionState,
     patchStore,
     preferencesProvider,
+    new PreferencesPrivateDataSource(preferencesProvider),
     labelerDefsProvider,
     hiddenFeedItemsStore,
     currentUserDid,
@@ -58,11 +63,11 @@ function makeDerived(
   return { derived, patchStore, hiddenFeedItemsStore };
 }
 
-function fakePreferences(overrides = {}) {
+function fakePreferences({ hiddenPostUris = [], ...overrides } = {}) {
   return {
+    obj: [{ $type: HIDDEN_POSTS_PREF_TYPE, items: hiddenPostUris }],
     postHasMutedWord: () => false,
     quotedPostHasMutedWord: () => false,
-    isPostHidden: () => false,
     getBadgeLabelsForPost: () => [],
     getContentLabel: () => null,
     getMediaLabel: () => null,
@@ -436,7 +441,7 @@ describe("$hydratedHashtagFeeds", () => {
     const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
-        isPostHidden: (uri) => uri === "hidden",
+        hiddenPostUris: ["hidden"],
         getContentLabel: (post) =>
           post.uri === "labeled" ? { visibility: "hide" } : null,
       }),
@@ -1054,7 +1059,7 @@ describe("$hydratedPosts (post hydration)", () => {
   it("should mark the post hidden when preferences say so", () => {
     const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
-      preferences: fakePreferences({ isPostHidden: () => true }),
+      preferences: fakePreferences({ hiddenPostUris: [postURI] }),
     });
     dataStore.$posts.set(postURI, { uri: postURI, record: { text: "hello" } });
     const result = derived.$hydratedPosts.get(postURI);
@@ -1093,8 +1098,8 @@ describe("$hydratedPosts (post hydration)", () => {
     const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
+        hiddenPostUris: [postURI],
         postHasMutedWord: () => true,
-        isPostHidden: () => true,
         getBadgeLabelsForPost: () => ["b"],
       }),
     });
@@ -1732,9 +1737,7 @@ describe("$hydratedPosts (nested quotes and author labels)", () => {
   it("should mark a quoted post that is hidden", () => {
     const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
-      preferences: fakePreferences({
-        isPostHidden: (uri) => uri === quotedUri,
-      }),
+      preferences: fakePreferences({ hiddenPostUris: [quotedUri] }),
     });
     dataStore.$posts.set(postURI, makeQuotePost());
     const result = derived.$hydratedPosts.get(postURI);
@@ -3134,7 +3137,7 @@ describe("post search results", () => {
     const dataStore = makeTestDataStore();
     const { derived } = makeDerived(dataStore, {
       preferences: fakePreferences({
-        isPostHidden: (uri) => uri === "hidden",
+        hiddenPostUris: ["hidden"],
         getMediaLabel: (post) =>
           post.uri === "labeled" ? { visibility: "hide" } : null,
       }),

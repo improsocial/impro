@@ -43,6 +43,7 @@ import bookmarksView from "/js/views/bookmarks.view.js";
 import { DataLayer } from "/js/dataLayer/dataLayer.js";
 import { DraftMediaStore } from "/js/drafts.js";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
+import { PreferencesPrivateDataSource } from "/js/privateDataPreferences.js";
 import { LabelerDefsProvider } from "/js/dataLayer/labelerDefsProvider.js";
 import { IdentityResolver, HandleNotFoundError } from "/js/atproto.js";
 import { Router } from "/js/router.js";
@@ -140,6 +141,7 @@ export async function main() {
     preferencesApi,
     cachedState,
   );
+  const privateData = new PreferencesPrivateDataSource(preferencesProvider);
   const labelerDefsProvider = new LabelerDefsProvider(
     preferencesApi,
     preferencesProvider,
@@ -160,6 +162,7 @@ export async function main() {
   const dataLayer = new DataLayer(
     api,
     preferencesProvider,
+    privateData,
     labelerDefsProvider,
     identityResolver,
     draftMediaStore,
@@ -171,7 +174,6 @@ export async function main() {
   const feedFeedbackService = session ? new FeedFeedbackService(api) : null;
   feedFeedbackService?.flushOnPageHide();
   const pluginService = new PluginService(
-    preferencesProvider,
     session,
     dataLayer,
     hiddenFeedItemsStore,
@@ -233,9 +235,15 @@ export async function main() {
     });
   }
 
-  // Preload preferences and labeler definitions
+  // Start refreshes before plugins load from cache and reconcile.
   preferencesProvider.revalidatePreferences().catch((error) => {
     console.warn("Error preloading preferences:", error);
+  });
+  dataLayer.requests.loadInstalledPlugins().catch((error) => {
+    console.warn("Error preloading installed plugins:", error);
+  });
+  dataLayer.requests.loadHiddenPosts().catch((error) => {
+    console.warn("Error preloading hidden posts:", error);
   });
   labelerDefsProvider.revalidateLabelerDefs().catch((error) => {
     console.warn("Error preloading labeler definitions:", error);

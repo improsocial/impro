@@ -471,6 +471,9 @@ class GifPickerDialog extends Component {
     this.state.$activeCategory.set("trending");
     this._lastLoadedQuery = null;
     dialog.showModal();
+    this.dataLayer.declarative.ensureGifHistory().catch((error) => {
+      console.warn("Failed to load recent GIFs", error);
+    });
     enableDragToDismiss(dialog, {
       onDismiss: () => this.close(),
       scrollContainer: this.querySelector(".gif-picker-body"),

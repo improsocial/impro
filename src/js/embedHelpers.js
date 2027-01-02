@@ -160,42 +160,6 @@ export function getGifFromPost(post) {
   };
 }
 
-export function isValidGif(gif) {
-  const tinygif = gif?.media_formats?.tinygif;
-  return (
-    typeof gif?.id === "string" &&
-    gif.id.length > 0 &&
-    typeof tinygif?.url === "string" &&
-    Array.isArray(tinygif.dims) &&
-    tinygif.dims.length === 2
-  );
-}
-
-// Reduces a provider gif object to the fields the app reads, so stored
-// recents (synced via preferences) stay small
-export function createMinimalGifObject(gif) {
-  const formats = gif.media_formats;
-  const trimmedFormats = {};
-  for (const formatName of ["gif", "tinygif"]) {
-    const format = formats[formatName];
-    if (format) {
-      trimmedFormats[formatName] = { url: format.url, dims: format.dims };
-    }
-  }
-  for (const formatName of ["preview", "mp4", "webm"]) {
-    const format = formats[formatName];
-    if (format) {
-      trimmedFormats[formatName] = { url: format.url };
-    }
-  }
-  return {
-    id: gif.id,
-    title: gif.title,
-    content_description: gif.content_description,
-    media_formats: trimmedFormats,
-  };
-}
-
 // Rewrites a provider's CDN URL (Tenor or Klipy) to the corresponding bsky proxy
 export function gifProxyUrl(gifUrl) {
   if (!gifUrl) return null;

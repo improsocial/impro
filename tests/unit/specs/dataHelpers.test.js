@@ -77,9 +77,23 @@ import {
   getPostsFromFeed,
   isPostUri,
   getPostUrisFromNotifications,
+  isValidGif,
+  createMinimalGifObject,
+  addRecentGif,
+  addRecentSearch,
+  addRecentSearchProfile,
+  readGifHistory,
+  readSearchHistory,
+  removeRecentSearch,
+  removeRecentSearchProfiles,
 } from "/js/dataHelpers.js";
 import { IN_APP_LINK_DOMAINS } from "/js/config.js";
-import { createPost, createThreadViewPost } from "../../shared/factories.js";
+import {
+  createGif,
+  createPost,
+  createThreadViewPost,
+} from "../../shared/factories.js";
+import { buildGifExternal } from "/js/embedHelpers.js";
 
 describe("buildProfileFromRecord", () => {
   const did = "did:plc:me";
@@ -3410,5 +3424,296 @@ describe("getFeedItemAttribution", () => {
       feedContext: null,
       reqId: null,
     });
+  });
+});
+
+describe("createMinimalGifObject", () => {
+  it("keeps only the fields the app reads", () => {
+    const trimmed = createMinimalGifObject(createGif({ id: "dance" }));
+    assert.deepEqual(trimmed, {
+      id: "dance",
+      title: "dancing cat",
+      content_description: "a cat dancing",
+      media_formats: {
+        gif: {
+          url: "https://static.klipy.com/ii/abc/def/dance.gif",
+          dims: [498, 280],
+        },
+        tinygif: {
+          url: "https://static.klipy.com/ii/abc/def/dance-tiny.gif",
+          dims: [249, 140],
+        },
+        preview: {
+          url: "https://static.klipy.com/ii/abc/def/dance-preview.jpg",
+        },
+        mp4: { url: "https://static.klipy.com/ii/abc/def/dance-mp4.mp4" },
+        webm: { url: "https://static.klipy.com/ii/abc/def/dance-webm.webm" },
+      },
+    });
+    assert(isValidGif(trimmed));
+  });
+
+  it("omits formats the gif doesn't have", () => {
+    const trimmed = createMinimalGifObject(
+      createGif({ id: "g", mp4Slug: null, webmSlug: null }),
+    );
+    assert.deepEqual(Object.keys(trimmed.media_formats), [
+      "gif",
+      "tinygif",
+      "preview",
+    ]);
+  });
+
+  it("produces an object buildGifExternal accepts", () => {
+    const gif = createGif({ id: "dance" });
+    assert.deepEqual(
+      buildGifExternal({ gif: createMinimalGifObject(gif), alt: "" }),
+      buildGifExternal({ gif, alt: "" }),
+    );
+  });
+});
+
+const emptyHistory = { searches: [], profiles: [] };
+
+function addSearches(history, queries) {
+  return queries.reduce((result, q) => addRecentSearch(result, q), history);
+}
+
+describe("recent searches", () => {
+  it("adds a search and reads it back newest first", () => {
+    const history = addSearches(emptyHistory, ["cats", "dogs"]);
+    const { searches } = readSearchHistory(history);
+    assert.deepEqual(
+      searches.map((entry) => entry.q),
+      ["dogs", "cats"],
+    );
+    assert(typeof searches[0].ts === "number");
+    assert(searches[0].ts > 0);
+  });
+
+  it("trims the query and ignores empty/whitespace queries", () => {
+    const history = addSearches(emptyHistory, ["  cats  ", "", "   ", null]);
+    assert.deepEqual(
+      readSearchHistory(history).searches.map((entry) => entry.q),
+      ["cats"],
+    );
+  });
+
+  it("clamps overlong queries", () => {
+    const history = addRecentSearch(emptyHistory, "a".repeat(500));
+    assert.deepEqual(readSearchHistory(history).searches[0].q, "a".repeat(300));
+  });
+
+  it("dedupes by moving an existing query to the front", () => {
+    const history = addSearches(emptyHistory, ["cats", "dogs", "cats"]);
+    assert.deepEqual(
+      readSearchHistory(history).searches.map((entry) => entry.q),
+      ["cats", "dogs"],
+    );
+  });
+
+  it("caps stored searches at 5, dropping the oldest", () => {
+    const queries = [1, 2, 3, 4, 5, 6, 7].map((index) => `query ${index}`);
+    const { searches } = readSearchHistory(addSearches(emptyHistory, queries));
+    assert.deepEqual(searches.length, 5);
+    assert.deepEqual(searches[0].q, "query 7");
+    assert.deepEqual(searches[4].q, "query 3");
+  });
+
+  it("removes a search by query without mutating the original", () => {
+    const history = addSearches(emptyHistory, ["cats", "dogs"]);
+    const updated = removeRecentSearch(history, "cats");
+    assert.deepEqual(
+      readSearchHistory(updated).searches.map((entry) => entry.q),
+      ["dogs"],
+    );
+    assert.deepEqual(history.searches.length, 2);
+  });
+
+  it("handles removing an absent query gracefully", () => {
+    const history = addRecentSearch(emptyHistory, "cats");
+    assert.deepEqual(removeRecentSearch(history, "dogs").searches.length, 1);
+    assert.deepEqual(removeRecentSearch(emptyHistory, "cats").searches, []);
+  });
+
+  it("stores active filters with a search and reads them back", () => {
+    const history = addRecentSearch(emptyHistory, "cats", {
+      following: "true",
+      lang: "",
+      bogus: "x",
+    });
+    assert.deepEqual(history.searches[0].filters, { following: "true" });
+    assert.deepEqual(readSearchHistory(history).searches[0].filters, {
+      following: "true",
+    });
+  });
+
+  it("omits the filters key when no filter is active", () => {
+    const history = addRecentSearch(emptyHistory, "cats", {});
+    assert(!("filters" in history.searches[0]));
+    assert.deepEqual(readSearchHistory(history).searches[0].filters, {});
+  });
+
+  it("keeps the same query with different filters as separate entries", () => {
+    let history = addRecentSearch(emptyHistory, "cats");
+    history = addRecentSearch(history, "cats", { following: "true" });
+    history = addRecentSearch(history, "cats", { following: "true" });
+    assert.deepEqual(
+      readSearchHistory(history).searches.map((entry) => entry.filters),
+      [{ following: "true" }, {}],
+    );
+  });
+
+  it("removes only the entry whose filters match", () => {
+    let history = addRecentSearch(emptyHistory, "cats");
+    history = addRecentSearch(history, "cats", { following: "true" });
+    assert.deepEqual(
+      readSearchHistory(
+        removeRecentSearch(history, "cats", { following: "true" }),
+      ).searches.map((entry) => entry.filters),
+      [{}],
+    );
+    assert.deepEqual(
+      readSearchHistory(removeRecentSearch(history, "cats")).searches.map(
+        (entry) => entry.filters,
+      ),
+      [{ following: "true" }],
+    );
+  });
+
+  it("drops malformed entries on read", () => {
+    const { searches } = readSearchHistory({
+      searches: [
+        { q: "valid", ts: 123 },
+        { q: "", ts: 1 },
+        { q: "   ", ts: 1 },
+        { q: 42, ts: 1 },
+        { ts: 1 },
+        null,
+        "bare string",
+      ],
+      profiles: [],
+    });
+    assert.deepEqual(searches.length, 1);
+    assert.deepEqual(searches[0].q, "valid");
+  });
+
+  it("reads non-array lists as empty", () => {
+    assert.deepEqual(
+      readSearchHistory({ searches: "not an array", profiles: 42 }),
+      emptyHistory,
+    );
+  });
+
+  it("coerces non-numeric ts to 0 on read", () => {
+    const { searches } = readSearchHistory({
+      searches: [{ q: "cats", ts: "soon" }, { q: "dogs" }],
+      profiles: [],
+    });
+    assert.deepEqual(searches[0].ts, 0);
+    assert.deepEqual(searches[1].ts, 0);
+  });
+
+  it("preserves unknown entry keys through unrelated mutations", () => {
+    const history = addRecentSearch(
+      {
+        searches: [{ q: "cats", ts: 123, filters: { lang: "en" } }],
+        profiles: [],
+      },
+      "dogs",
+    );
+    assert.deepEqual(history.searches[1], {
+      q: "cats",
+      ts: 123,
+      filters: { lang: "en" },
+    });
+  });
+});
+
+describe("recent search profiles", () => {
+  it("adds profiles newest first and dedupes by DID", () => {
+    let history = addRecentSearchProfile(emptyHistory, "did:plc:aaa");
+    history = addRecentSearchProfile(history, "did:plc:bbb");
+    history = addRecentSearchProfile(history, "did:plc:aaa");
+    assert.deepEqual(readSearchHistory(history).profiles, [
+      "did:plc:aaa",
+      "did:plc:bbb",
+    ]);
+  });
+
+  it("caps stored profiles at 10", () => {
+    let history = emptyHistory;
+    for (let i = 1; i <= 12; i++) {
+      history = addRecentSearchProfile(history, `did:plc:profile${i}`);
+    }
+    const { profiles } = readSearchHistory(history);
+    assert.deepEqual(profiles.length, 10);
+    assert.deepEqual(profiles[0], "did:plc:profile12");
+    assert.deepEqual(profiles[9], "did:plc:profile3");
+  });
+
+  it("removes profiles preserving stored order", () => {
+    let history = addRecentSearchProfile(emptyHistory, "did:plc:aaa");
+    history = addRecentSearchProfile(history, "did:plc:bbb");
+    history = addRecentSearchProfile(history, "did:plc:ccc");
+    const updated = removeRecentSearchProfiles(history, [
+      "did:plc:bbb",
+      "did:plc:absent",
+    ]);
+    assert.deepEqual(updated.profiles, ["did:plc:ccc", "did:plc:aaa"]);
+    assert.deepEqual(history.profiles.length, 3);
+  });
+
+  it("ignores invalid DID values", () => {
+    let history = addRecentSearchProfile(emptyHistory, "");
+    history = addRecentSearchProfile(history, null);
+    assert.deepEqual(readSearchHistory(history).profiles, []);
+  });
+});
+
+describe("recent GIFs", () => {
+  it("stores trimmed gif objects", () => {
+    const gif = createGif({ id: "g1" });
+    assert.deepEqual(readGifHistory(addRecentGif([], gif)), [
+      createMinimalGifObject(gif),
+    ]);
+  });
+
+  it("dedupes by id and keeps MRU order", () => {
+    const first = createGif({ id: "g1" });
+    const second = createGif({ id: "g2" });
+    const gifs = addRecentGif(
+      addRecentGif(addRecentGif([], first), second),
+      first,
+    );
+    assert.deepEqual(
+      gifs.map((gif) => gif.id),
+      ["g1", "g2"],
+    );
+  });
+
+  it("caps the list at 20 entries", () => {
+    let gifs = [];
+    for (let i = 0; i < 25; i++) {
+      gifs = addRecentGif(gifs, createGif({ id: `g${i}` }));
+    }
+    const read = readGifHistory(gifs);
+    assert.deepEqual(read.length, 20);
+    assert.deepEqual(read[0].id, "g24");
+    assert.deepEqual(read[19].id, "g5");
+  });
+
+  it("filters malformed entries per-item instead of wiping the list", () => {
+    const good = createGif({ id: "good" });
+    const missingTinygif = createGif({ id: "bad1" });
+    delete missingTinygif.media_formats.tinygif;
+    assert.deepEqual(
+      readGifHistory([good, missingTinygif, "not-an-object", { id: "bad2" }]),
+      [good],
+    );
+  });
+
+  it("ignores adds of malformed gifs", () => {
+    assert.deepEqual(addRecentGif([], { id: "nope" }), []);
   });
 });

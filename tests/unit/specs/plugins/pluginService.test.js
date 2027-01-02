@@ -9,14 +9,17 @@ import { effect } from "/js/signals.js";
 import { EventEmitter } from "/js/eventEmitter.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { Constellation } from "/js/constellation.js";
-import { INSTALLED_PLUGINS_PREF_TYPE } from "/js/preferences.js";
+import {
+  INSTALLED_PLUGINS_PREF_TYPE,
+  PLUGIN_SETTINGS_PREF_TYPE,
+} from "/js/privateDataPreferences.js";
 import {
   makeTestPluginPreferencesProvider,
   respondToConfirm,
   storedInstalledPlugins,
   storedPluginSettings,
   waitFor,
-  makeTestDataStore,
+  makeTestDataLayer,
 } from "../../testHelpers.js";
 
 async function confirmInstall(installing) {
@@ -24,10 +27,8 @@ async function confirmInstall(installing) {
   return installing;
 }
 
-function emptyDataLayer() {
-  const dataLayer = new EventEmitter();
-  dataLayer.dataStore = makeTestDataStore();
-  return dataLayer;
+function makeDataLayer(provider) {
+  return makeTestDataLayer({ preferencesProvider: provider });
 }
 
 // A real PluginService, wired to a real PluginBridge — for tests that drive
@@ -41,10 +42,12 @@ async function makeServiceWithRealBridge({
   constellation,
   feedFeedbackService = null,
 } = {}) {
+  const preferencesProvider =
+    provider ?? (await makeTestPluginPreferencesProvider()).provider;
+  const serviceDataLayer = dataLayer ?? makeDataLayer(preferencesProvider);
   return new PluginService(
-    provider ?? (await makeTestPluginPreferencesProvider()).provider,
     session,
-    dataLayer ?? emptyDataLayer(),
+    serviceDataLayer,
     hiddenFeedItemsStore ?? new HiddenFeedItemsStore(),
     router,
     constellation ?? new Constellation(),
@@ -669,6 +672,38 @@ describe("loadEnabledPlugins with revalidated preferences", () => {
   const pluginA = { id: "a", version: "1.0.0", repo: "ow/a", enabled: true };
   const pluginB = { id: "b", version: "1.0.0", repo: "ow/b", enabled: true };
 
+  it("serves cached loadData during startup and picks up refreshed settings", async () => {
+    const { provider, api } = await makeTestPluginPreferencesProvider({
+      installedPlugins: [pluginA],
+      pluginSettings: { a: { color: "blue" } },
+    });
+    const service = await makeServiceWithRealBridge({ provider });
+    const loadData = service.pluginBridge._hostCallHandlers.get("loadData");
+    const refresh = Promise.withResolvers();
+    api.getPreferences = () => refresh.promise;
+    const revalidation = provider.revalidatePreferences();
+    try {
+      const result = await Promise.race([
+        loadData({ pluginId: "a" }),
+        new Promise((resolve) => setImmediate(() => resolve("blocked"))),
+      ]);
+      assert.deepEqual(result, { color: "blue" });
+    } finally {
+      refresh.resolve([
+        { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [pluginA] },
+        {
+          $type: PLUGIN_SETTINGS_PREF_TYPE,
+          pluginId: "a",
+          data: { color: "red" },
+        },
+      ]);
+      await revalidation;
+    }
+    assert.deepEqual(service._dataLayer.derived.$pluginSettings.get("a"), {
+      color: "red",
+    });
+  });
+
   // Loads `initialPlugins` from already-loaded preferences while a
   // revalidation that returns `revalidatedPlugins` is in flight; the
   // revalidation lands once the initial plugins have been requested.
@@ -693,7 +728,7 @@ describe("loadEnabledPlugins with revalidated preferences", () => {
     server.stored = [
       { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: revalidatedPlugins },
     ];
-    const revalidation = provider.revalidatePreferences();
+    const revalidation = service._dataLayer.requests.loadInstalledPlugins();
     await service.loadEnabledPlugins();
     await revalidation;
     return { ...context, loadPluginsCalls };
@@ -1172,16 +1207,14 @@ describe("registry listings loader/selector", () => {
   });
 
   it("reflects updated install state on subsequent selector reads", async () => {
-    const { service, provider } = await makeService({
+    const { service } = await makeService({
       remoteListings: [{ id: "alpha", repo: "ow/alpha", name: "Alpha" }],
     });
     await service.loadRegistryListings();
     assert.deepEqual(service.$registryListings.get()[0].installed, false);
-    await provider.updatePreferences((preferences) =>
-      preferences.setInstalledPlugins([
-        { id: "alpha", version: "1.0.0", repo: "ow/alpha", enabled: true },
-      ]),
-    );
+    await service._dataLayer.mutations.updateInstalledPlugins(() => [
+      { id: "alpha", version: "1.0.0", repo: "ow/alpha", enabled: true },
+    ]);
     assert.deepEqual(service.$registryListings.get()[0].installed, true);
   });
 
@@ -1569,9 +1602,11 @@ describe("feed filter integration", () => {
     getFilteredFeedItems,
     { initialLoadComplete = true } = {},
   ) {
-    const dataLayer = emptyDataLayer();
+    const { provider } = await makeTestPluginPreferencesProvider();
+    const dataLayer = makeDataLayer(provider);
     const hiddenFeedItemsStore = new HiddenFeedItemsStore();
     const service = await makeServiceWithRealBridge({
+      provider,
       dataLayer,
       hiddenFeedItemsStore,
     });
@@ -2134,7 +2169,7 @@ describe("data host method wiring", () => {
           { id: "test-plugin", version: "1.0.0", enabled: true, permissions },
         ],
       });
-      const dataLayer = Object.assign(emptyDataLayer(), {
+      const dataLayer = Object.assign(makeDataLayer(provider), {
         api: {
           appViewRequest: async () => ({ status: 200, data: { mutes: [] } }),
         },
@@ -2192,7 +2227,9 @@ describe("action host methods", () => {
       block: [],
       unblock: [],
     };
+    const settingsDataLayer = makeDataLayer(provider);
     const dataLayer = Object.assign(new EventEmitter(), {
+      declarative: settingsDataLayer.declarative,
       dataStore: {
         $feeds: {
           get: (uri) =>
@@ -2201,6 +2238,7 @@ describe("action host methods", () => {
         $homeFeeds: { get: () => null },
       },
       derived: {
+        $installedPlugins: settingsDataLayer.derived.$installedPlugins,
         $feedGenerators: {
           get: (uri) => (uri === feedUri ? feedGenerator : null),
         },
@@ -3186,7 +3224,7 @@ describe("user-granted fetch origins", () => {
   } = {}) {
     const { server, provider } = await makeTestPluginPreferencesProvider();
     const service = await makeServiceWithRealBridge({ provider });
-    await service.prefManager.addInstalledPlugin({
+    await service._dataLayer.mutations.addInstalledPlugin({
       id: "alpha",
       name: "Alpha",
       version: "1.0.0",
@@ -3210,6 +3248,23 @@ describe("user-granted fetch origins", () => {
       (plugin) => plugin.id === "alpha",
     );
   }
+
+  it("honors a remote revocation as soon as an unrelated write sees it", async () => {
+    const { service, server } = await makeInstalledService();
+    const url = "https://api.example.com/v1";
+    const requesting = callRequest(service, url);
+    await respondToConfirm(true);
+    await requesting;
+    const allowed = () =>
+      service.permissionsManager
+        .getPermissionsForPlugin("alpha")
+        .allowsFetch(url);
+    assert.equal(allowed(), true);
+
+    storedEntry(server).userGrantedFetchOrigins = [];
+    await service._dataLayer.mutations.writePluginSettings("alpha", { x: 1 });
+    assert.equal(allowed(), false);
+  });
 
   it("throws for a plugin without the userFetch permission", async () => {
     const { service } = await makeInstalledService({ permissions: {} });
@@ -3302,10 +3357,17 @@ describe("user-granted fetch origins", () => {
 
   it("ignores a stored grant that isn't a normalizable origin", async () => {
     const { service } = await makeInstalledService();
-    await service.prefManager.updateInstalledPlugin("alpha", (entry) => ({
-      ...entry,
-      userGrantedFetchOrigins: ["https://*/*", "http://evil.example.com/*", 42],
-    }));
+    await service._dataLayer.mutations.updateInstalledPlugin(
+      "alpha",
+      (entry) => ({
+        ...entry,
+        userGrantedFetchOrigins: [
+          "https://*/*",
+          "http://evil.example.com/*",
+          42,
+        ],
+      }),
+    );
     const permissions =
       service.permissionsManager.getPermissionsForPlugin("alpha");
     assert.deepEqual(permissions.fetch ?? [], []);

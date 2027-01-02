@@ -10,6 +10,10 @@ export function kebabCase(str) {
   return str.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
 }
 
+export function arrayOrEmpty(value) {
+  return Array.isArray(value) ? value : [];
+}
+
 export function unique(array, { by: keyOrFn } = {}) {
   let getKey = (i) => i;
   if (keyOrFn) {

@@ -6,6 +6,7 @@ import {
   truncateGraphemes,
   isValidDid,
   isValidRkey,
+  arrayOrEmpty,
 } from "/js/utils.js";
 import {
   CDN_URL,
@@ -14,6 +15,11 @@ import {
   LIVE_ALLOWED_SERVICES,
   LOGGED_OUT_FEED_URI,
 } from "/js/config.js";
+import {
+  hasActiveSearchFilters,
+  pickActiveSearchFilters,
+  withoutRecentSearch,
+} from "/js/searchFilters.js";
 
 export const INVALID_HANDLE = "handle.invalid";
 export const MISSING_HANDLE = "missing.invalid";
@@ -1881,4 +1887,118 @@ export function validateProfileLinkInput(input, otherUrls) {
     return { url, error: "duplicate" };
   }
   return { url, error: null };
+}
+
+export function isValidGif(gif) {
+  const tinygif = gif?.media_formats?.tinygif;
+  return (
+    typeof gif?.id === "string" &&
+    gif.id.length > 0 &&
+    typeof tinygif?.url === "string" &&
+    Array.isArray(tinygif.dims) &&
+    tinygif.dims.length === 2
+  );
+}
+
+// Reduces a provider gif object to the fields the app reads, so stored
+// recents (synced via preferences) stay small
+export function createMinimalGifObject(gif) {
+  const formats = gif.media_formats;
+  const trimmedFormats = {};
+  for (const formatName of ["gif", "tinygif"]) {
+    const format = formats[formatName];
+    if (format) {
+      trimmedFormats[formatName] = { url: format.url, dims: format.dims };
+    }
+  }
+  for (const formatName of ["preview", "mp4", "webm"]) {
+    const format = formats[formatName];
+    if (format) {
+      trimmedFormats[formatName] = { url: format.url };
+    }
+  }
+  return {
+    id: gif.id,
+    title: gif.title,
+    content_description: gif.content_description,
+    media_formats: trimmedFormats,
+  };
+}
+
+const MAX_RECENT_SEARCHES = 5;
+const MAX_RECENT_SEARCH_PROFILES = 10;
+const MAX_RECENT_SEARCH_QUERY_LENGTH = 300;
+const MAX_RECENT_GIFS = 20;
+
+export function readSearchHistory(history) {
+  return {
+    searches: arrayOrEmpty(history.searches)
+      .filter(
+        (entry) => typeof entry?.q === "string" && entry.q.trim().length > 0,
+      )
+      .map((entry) => ({
+        ...entry,
+        ts: Number(entry.ts) || 0,
+        filters: pickActiveSearchFilters(entry.filters),
+      }))
+      .slice(0, MAX_RECENT_SEARCHES),
+    profiles: arrayOrEmpty(history.profiles)
+      .filter((did) => typeof did === "string" && did.length > 0)
+      .slice(0, MAX_RECENT_SEARCH_PROFILES),
+  };
+}
+
+export function addRecentSearch(history, q, filters = {}) {
+  const query = (q ?? "").trim().slice(0, MAX_RECENT_SEARCH_QUERY_LENGTH);
+  if (!query) {
+    return history;
+  }
+  const activeFilters = pickActiveSearchFilters(filters);
+  const newEntry = { q: query, ts: Date.now() };
+  if (hasActiveSearchFilters(activeFilters)) {
+    newEntry.filters = activeFilters;
+  }
+  const searches = withoutRecentSearch(history.searches, query, activeFilters);
+  return {
+    ...history,
+    searches: [newEntry, ...searches].slice(0, MAX_RECENT_SEARCHES),
+  };
+}
+
+export function removeRecentSearch(history, q, filters = {}) {
+  return {
+    ...history,
+    searches: withoutRecentSearch(history.searches, q, filters),
+  };
+}
+
+export function addRecentSearchProfile(history, did) {
+  if (typeof did !== "string" || did.length === 0) {
+    return history;
+  }
+  const profiles = history.profiles.filter((existing) => existing !== did);
+  return {
+    ...history,
+    profiles: [did, ...profiles].slice(0, MAX_RECENT_SEARCH_PROFILES),
+  };
+}
+
+export function removeRecentSearchProfiles(history, dids) {
+  const removedSet = new Set(dids);
+  return {
+    ...history,
+    profiles: history.profiles.filter((did) => !removedSet.has(did)),
+  };
+}
+
+export function readGifHistory(gifs) {
+  return arrayOrEmpty(gifs).filter(isValidGif).slice(0, MAX_RECENT_GIFS);
+}
+
+export function addRecentGif(gifs, gif) {
+  if (!isValidGif(gif)) {
+    return gifs;
+  }
+  const rest = gifs.filter((entry) => entry.id !== gif.id);
+  return [createMinimalGifObject(gif), ...rest].slice(0, MAX_RECENT_GIFS);
 }

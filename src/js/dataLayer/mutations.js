@@ -33,6 +33,11 @@ import {
   areSelfLabelsAdditive,
   buildSelfLabels,
   getSelfLabelValues,
+  addRecentGif,
+  addRecentSearch,
+  addRecentSearchProfile,
+  removeRecentSearch,
+  removeRecentSearchProfiles,
 } from "/js/dataHelpers.js";
 import { POST_LANGUAGE_CODES } from "/js/languages.js";
 import {
@@ -197,6 +202,7 @@ export class Mutations {
     sessionState,
     patchStore,
     preferencesProvider,
+    privateData,
     labelerDefsProvider,
     identityResolver,
     draftMediaStore,
@@ -206,6 +212,7 @@ export class Mutations {
     this.sessionState = sessionState;
     this.patchStore = patchStore;
     this.preferencesProvider = preferencesProvider;
+    this.privateData = privateData;
     this.labelerDefsProvider = labelerDefsProvider;
     this.draftMediaStore = draftMediaStore;
     this.identityResolver = identityResolver;
@@ -804,9 +811,7 @@ export class Mutations {
       type: "hidePost",
     });
     try {
-      await this.preferencesProvider.updatePreferences((preferences) =>
-        preferences.hidePost(post.uri),
-      );
+      await this.privateData.addHiddenPost(post.uri);
     } catch (error) {
       console.error(error);
       throw error;
@@ -817,26 +822,26 @@ export class Mutations {
   }
 
   async addRecentSearch(q, filters = {}) {
-    await this.preferencesProvider.updatePreferences((preferences) =>
-      preferences.addRecentSearch(q, filters),
+    await this.privateData.updateSearchHistory((history) =>
+      addRecentSearch(history, q, filters),
     );
   }
 
   async removeRecentSearch(q, filters) {
-    const patchId = this.patchStore.addPreferencePatch({
+    const patchId = this.patchStore.addSearchHistoryPatch({
       type: "removeRecentSearch",
       q,
       filters,
     });
     try {
-      await this.preferencesProvider.updatePreferences((preferences) =>
-        preferences.removeRecentSearch(q, filters),
+      await this.privateData.updateSearchHistory((history) =>
+        removeRecentSearch(history, q, filters),
       );
     } catch (error) {
       console.error(error);
       throw error;
     } finally {
-      this.patchStore.removePreferencePatch(patchId);
+      this.patchStore.removeSearchHistoryPatch(patchId);
     }
   }
 
@@ -875,38 +880,105 @@ export class Mutations {
   }
 
   async addRecentGif(gif) {
-    await this.preferencesProvider.updatePreferences((preferences) =>
-      preferences.addRecentGif(gif),
-    );
+    await this.privateData.updateGifHistory((gifs) => addRecentGif(gifs, gif));
   }
 
   async addRecentSearchProfile(did) {
-    await this.preferencesProvider.updatePreferences((preferences) =>
-      preferences.addRecentSearchProfile(did),
+    await this.privateData.updateSearchHistory((history) =>
+      addRecentSearchProfile(history, did),
     );
   }
 
   async removeRecentSearchProfile(did) {
-    const patchId = this.patchStore.addPreferencePatch({
+    const patchId = this.patchStore.addSearchHistoryPatch({
       type: "removeRecentSearchProfile",
       did,
     });
     try {
-      await this.preferencesProvider.updatePreferences((preferences) =>
-        preferences.removeRecentSearchProfile(did),
+      await this.privateData.updateSearchHistory((history) =>
+        removeRecentSearchProfiles(history, [did]),
       );
     } catch (error) {
       console.error(error);
       throw error;
     } finally {
-      this.patchStore.removePreferencePatch(patchId);
+      this.patchStore.removeSearchHistoryPatch(patchId);
     }
   }
 
   async removeRecentSearchProfiles(dids) {
-    await this.preferencesProvider.updatePreferences((preferences) =>
-      preferences.removeRecentSearchProfiles(dids),
+    await this.privateData.updateSearchHistory((history) =>
+      removeRecentSearchProfiles(history, dids),
     );
+  }
+
+  async updateInstalledPlugins(update) {
+    await this.privateData.updateInstalledPlugins(update);
+  }
+
+  async addInstalledPlugin(plugin) {
+    await this.updateInstalledPlugins((installedPlugins) => [
+      ...installedPlugins,
+      plugin,
+    ]);
+  }
+
+  async removeInstalledPlugin(pluginId) {
+    await this.updateInstalledPlugins((installedPlugins) =>
+      installedPlugins.filter((plugin) => plugin.id !== pluginId),
+    );
+  }
+
+  async updateInstalledPlugin(pluginId, update) {
+    await this.updateInstalledPlugins((installedPlugins) => {
+      if (!installedPlugins.some((plugin) => plugin.id === pluginId)) {
+        throw new Error(
+          `Tried to update preference for uninstalled plugin: ${pluginId}`,
+        );
+      }
+      return installedPlugins.map((plugin) =>
+        plugin.id === pluginId ? update(plugin) : plugin,
+      );
+    });
+  }
+
+  async setPluginEnabled(pluginId) {
+    await this.updateInstalledPlugin(pluginId, (entry) => ({
+      ...entry,
+      enabled: true,
+    }));
+  }
+
+  async setPluginDisabled(pluginId) {
+    await this.updateInstalledPlugin(pluginId, (entry) => ({
+      ...entry,
+      enabled: false,
+    }));
+  }
+
+  async setPluginsDisabled(pluginIds) {
+    const ids = new Set(pluginIds);
+    if (ids.size === 0) return;
+    await this.updateInstalledPlugins((installedPlugins) => {
+      for (const pluginId of ids) {
+        if (!installedPlugins.some((plugin) => plugin.id === pluginId)) {
+          throw new Error(
+            `Tried to update preference for uninstalled plugin: ${pluginId}`,
+          );
+        }
+      }
+      return installedPlugins.map((plugin) =>
+        ids.has(plugin.id) ? { ...plugin, enabled: false } : plugin,
+      );
+    });
+  }
+
+  async writePluginSettings(pluginId, data) {
+    await this.privateData.setPluginSettings(pluginId, data);
+  }
+
+  async clearPluginSettings(pluginId) {
+    await this.privateData.clearPluginSettings(pluginId);
   }
 
   async addMutedWord({ value, targets, actorTarget, expiresAt }) {

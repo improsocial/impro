@@ -1,95 +1,87 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { PluginPreferencesManager } from "/js/plugins/pluginPreferencesManager.js";
+import { PLUGIN_SETTINGS_PREF_TYPE } from "/js/privateDataPreferences.js";
 import {
+  makeTestDataLayer,
   makeTestPluginPreferencesProvider,
   storedInstalledPlugins,
   storedPluginSettings,
 } from "../../testHelpers.js";
 
+function makeDataLayer(provider) {
+  return makeTestDataLayer({ preferencesProvider: provider });
+}
+
 describe("installed plugins", () => {
-  it("returns installed plugins from preferences", async () => {
+  it("ignores a late plugin list when a write has already refreshed it", async (t) => {
+    const { provider, server } = await makeTestPluginPreferencesProvider({
+      installedPlugins: [{ id: "a", enabled: true }],
+    });
+    const layer = makeDataLayer(provider);
+    const previous = server.stored;
+    const pending = Promise.withResolvers();
+    t.mock.method(provider.api, "getPreferences", () => pending.promise, {
+      times: 1,
+    });
+    const refresh = layer.requests.loadInstalledPlugins();
+    const loading = layer.declarative.ensureInstalledPlugins({
+      awaitRevalidation: true,
+    });
+
+    server.stored = [];
+    await layer.mutations.setVerificationBadgesHidden(true);
+    pending.resolve(previous);
+    await refresh;
+    assert.deepEqual(await loading, []);
+    assert.deepEqual(layer.derived.$installedPlugins.get(), []);
+  });
+
+  it("loads installed plugins from preferences", async () => {
     const { provider } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(manager.$installedPlugins.get(), [
+    const dataLayer = makeDataLayer(provider);
+    assert.deepEqual(dataLayer.derived.$installedPlugins.get(), [
       { id: "a", enabled: true },
     ]);
   });
 
   it("updateInstalledPlugins persists via updatePreferences", async () => {
     const { provider, server } = await makeTestPluginPreferencesProvider();
-    const manager = new PluginPreferencesManager(provider);
-    await manager.updateInstalledPlugins(() => [{ id: "a", enabled: true }]);
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.updateInstalledPlugins(() => [
+      { id: "a", enabled: true },
+    ]);
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "a", enabled: true },
     ]);
     assert.deepEqual(server.putCalls, 1);
   });
 
-  it("$installedPlugin finds by id", async () => {
-    const { provider } = await makeTestPluginPreferencesProvider({
-      installedPlugins: [
-        { id: "a", enabled: true },
-        { id: "b", enabled: false },
-      ],
-    });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(manager.$installedPlugin.get("b"), {
-      id: "b",
-      enabled: false,
-    });
-    assert.deepEqual(manager.$installedPlugin.get("missing"), null);
-  });
-
-  it("$enabledPlugins filters to enabled entries", async () => {
-    const { provider } = await makeTestPluginPreferencesProvider({
-      installedPlugins: [
-        { id: "a", enabled: true },
-        { id: "b", enabled: false },
-        { id: "c", enabled: true },
-      ],
-    });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(manager.$enabledPlugins.get(), [
-      { id: "a", enabled: true },
-      { id: "c", enabled: true },
-    ]);
-  });
-
-  it("derived signals recompute after a mutation", async () => {
+  it("$installedPlugins updates after a mutation", async () => {
     const { provider } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(manager.$enabledPlugins.get(), [
-      { id: "a", enabled: true },
-    ]);
-    assert.deepEqual(manager.$installedPlugin.get("b"), null);
+    const dataLayer = makeDataLayer(provider);
 
-    await manager.addInstalledPlugin({ id: "b", enabled: false });
-    assert.deepEqual(manager.$installedPlugin.get("b"), {
-      id: "b",
-      enabled: false,
-    });
-    assert.deepEqual(manager.$enabledPlugins.get(), [
+    await dataLayer.mutations.addInstalledPlugin({ id: "b", enabled: false });
+    assert.deepEqual(dataLayer.derived.$installedPlugins.get(), [
       { id: "a", enabled: true },
+      { id: "b", enabled: false },
     ]);
 
-    await manager.setPluginEnabled("b");
-    assert.deepEqual(manager.$enabledPlugins.get(), [
+    await dataLayer.mutations.setPluginEnabled("b");
+    assert.deepEqual(dataLayer.derived.$installedPlugins.get(), [
       { id: "a", enabled: true },
       { id: "b", enabled: true },
     ]);
   });
-
   it("addInstalledPlugin appends and saves", async () => {
     const { provider, server } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.addInstalledPlugin({ id: "b", enabled: false });
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.addInstalledPlugin({ id: "b", enabled: false });
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "a", enabled: true },
       { id: "b", enabled: false },
@@ -104,8 +96,8 @@ describe("installed plugins", () => {
         { id: "b", enabled: false },
       ],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.removeInstalledPlugin("a");
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.removeInstalledPlugin("a");
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "b", enabled: false },
     ]);
@@ -116,8 +108,8 @@ describe("installed plugins", () => {
     const { provider, server } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.removeInstalledPlugin("missing");
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.removeInstalledPlugin("missing");
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "a", enabled: true },
     ]);
@@ -132,8 +124,8 @@ describe("updateInstalledPlugin", () => {
         { id: "b", enabled: false, version: "1.0.0" },
       ],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.updateInstalledPlugin("a", (entry) => ({
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.updateInstalledPlugin("a", (entry) => ({
       ...entry,
       version: "2.0.0",
     }));
@@ -147,10 +139,13 @@ describe("updateInstalledPlugin", () => {
     const { provider } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
+    const dataLayer = makeDataLayer(provider);
     let caught = null;
     try {
-      await manager.updateInstalledPlugin("missing", (entry) => entry);
+      await dataLayer.mutations.updateInstalledPlugin(
+        "missing",
+        (entry) => entry,
+      );
     } catch (error) {
       caught = error;
     }
@@ -162,8 +157,8 @@ describe("updateInstalledPlugin", () => {
     const { provider, server } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.setPluginDisabled("a");
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.setPluginDisabled("a");
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "a", enabled: false },
     ]);
@@ -173,8 +168,8 @@ describe("updateInstalledPlugin", () => {
     const { provider, server } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: false }],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.setPluginEnabled("a");
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.setPluginEnabled("a");
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "a", enabled: true },
     ]);
@@ -188,8 +183,8 @@ describe("updateInstalledPlugin", () => {
         { id: "c", enabled: true },
       ],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.setPluginsDisabled(["a", "c"]);
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.setPluginsDisabled(["a", "c"]);
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "a", enabled: false },
       { id: "b", enabled: true },
@@ -202,8 +197,8 @@ describe("updateInstalledPlugin", () => {
     const { provider, server } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.setPluginsDisabled([]);
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.setPluginsDisabled([]);
     assert.deepEqual(storedInstalledPlugins(server), [
       { id: "a", enabled: true },
     ]);
@@ -214,10 +209,10 @@ describe("updateInstalledPlugin", () => {
     const { provider, server } = await makeTestPluginPreferencesProvider({
       installedPlugins: [{ id: "a", enabled: true }],
     });
-    const manager = new PluginPreferencesManager(provider);
+    const dataLayer = makeDataLayer(provider);
     let caught = null;
     try {
-      await manager.setPluginsDisabled(["a", "missing"]);
+      await dataLayer.mutations.setPluginsDisabled(["a", "missing"]);
     } catch (error) {
       caught = error;
     }
@@ -230,39 +225,20 @@ describe("updateInstalledPlugin", () => {
   });
 });
 
-describe("reads before preferences load", () => {
-  it("getInstalledPlugins waits for the load instead of reading empty", async () => {
+describe("reads before installed plugins load", () => {
+  it("ensureInstalledPlugins waits for the load instead of reading empty", async () => {
     const { provider } = await makeTestPluginPreferencesProvider(
       {
         installedPlugins: [{ id: "a", enabled: true }],
       },
       { loaded: false },
     );
-    const manager = new PluginPreferencesManager(provider);
+    const dataLayer = makeDataLayer(provider);
 
-    assert.deepEqual(manager.$installedPlugins.get(), []);
-    assert.deepEqual(await manager.getInstalledPlugins(), [
+    assert.deepEqual(dataLayer.derived.$installedPlugins.get(), null);
+    assert.deepEqual(await dataLayer.declarative.ensureInstalledPlugins(), [
       { id: "a", enabled: true },
     ]);
-  });
-
-  it("getEnabledPlugins waits for the load instead of reading empty", async () => {
-    const { provider } = await makeTestPluginPreferencesProvider(
-      {
-        installedPlugins: [
-          { id: "a", enabled: true },
-          { id: "b", enabled: false },
-        ],
-      },
-      { loaded: false },
-    );
-    const manager = new PluginPreferencesManager(provider);
-
-    const enabled = await manager.getEnabledPlugins();
-    assert.deepEqual(
-      enabled.map((entry) => entry.id),
-      ["a"],
-    );
   });
 
   it("addInstalledPlugin keeps stored plugins it hasn't loaded yet", async () => {
@@ -272,9 +248,9 @@ describe("reads before preferences load", () => {
       },
       { loaded: false },
     );
-    const manager = new PluginPreferencesManager(provider);
+    const dataLayer = makeDataLayer(provider);
 
-    await manager.addInstalledPlugin({ id: "b", enabled: true });
+    await dataLayer.mutations.addInstalledPlugin({ id: "b", enabled: true });
 
     assert.deepEqual(
       storedInstalledPlugins(server).map((entry) => entry.id),
@@ -292,9 +268,9 @@ describe("reads before preferences load", () => {
       },
       { loaded: false },
     );
-    const manager = new PluginPreferencesManager(provider);
+    const dataLayer = makeDataLayer(provider);
 
-    await manager.removeInstalledPlugin("a");
+    await dataLayer.mutations.removeInstalledPlugin("a");
 
     assert.deepEqual(
       storedInstalledPlugins(server).map((entry) => entry.id),
@@ -304,21 +280,44 @@ describe("reads before preferences load", () => {
 });
 
 describe("plugin settings", () => {
+  it("keeps refreshed settings when a cached read overlaps revalidation", async () => {
+    const { provider, api } = await makeTestPluginPreferencesProvider({
+      pluginSettings: { a: { color: "red" } },
+    });
+    const layer = makeDataLayer(provider);
+    const refresh = Promise.withResolvers();
+    api.getPreferences = () => refresh.promise;
+    const revalidation = provider.revalidatePreferences();
+    const read = layer.declarative.ensurePluginSettings("a");
+    refresh.resolve([
+      {
+        $type: PLUGIN_SETTINGS_PREF_TYPE,
+        pluginId: "a",
+        data: { color: "blue" },
+      },
+    ]);
+    await Promise.all([read, revalidation]);
+    assert.deepEqual(layer.derived.$pluginSettings.get("a"), { color: "blue" });
+  });
+
   it("readSettingsForPlugin returns stored settings", async () => {
     const { provider } = await makeTestPluginPreferencesProvider({
       pluginSettings: { a: { color: "red" } },
     });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(await manager.readSettingsForPlugin("a"), {
+    const dataLayer = makeDataLayer(provider);
+    assert.deepEqual(await dataLayer.declarative.ensurePluginSettings("a"), {
       color: "red",
     });
-    assert.deepEqual(await manager.readSettingsForPlugin("missing"), null);
+    assert.deepEqual(
+      await dataLayer.declarative.ensurePluginSettings("missing"),
+      null,
+    );
   });
 
   it("writeSettingsForPlugin persists and saves", async () => {
     const { provider, server } = await makeTestPluginPreferencesProvider();
-    const manager = new PluginPreferencesManager(provider);
-    await manager.writeSettingsForPlugin("a", { color: "blue" });
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.writePluginSettings("a", { color: "blue" });
     assert.deepEqual(storedPluginSettings(server), { a: { color: "blue" } });
     assert.deepEqual(server.putCalls, 1);
   });
@@ -327,69 +326,9 @@ describe("plugin settings", () => {
     const { provider, server } = await makeTestPluginPreferencesProvider({
       pluginSettings: { a: { color: "blue" }, b: { count: 2 } },
     });
-    const manager = new PluginPreferencesManager(provider);
-    await manager.clearSettingsForPlugin("a");
+    const dataLayer = makeDataLayer(provider);
+    await dataLayer.mutations.clearPluginSettings("a");
     assert.deepEqual(storedPluginSettings(server), { b: { count: 2 } });
     assert.deepEqual(server.putCalls, 1);
-  });
-});
-
-describe("getUserGrantedFetchOrigins", () => {
-  it("normalizes and de-duplicates stored origins", async () => {
-    const { provider } = await makeTestPluginPreferencesProvider({
-      installedPlugins: [
-        {
-          id: "alpha",
-          enabled: true,
-          userGrantedFetchOrigins: [
-            "https://api.example.com/v1",
-            "https://api.example.com/v2",
-            "http://localhost:11434/api",
-          ],
-        },
-      ],
-    });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(manager.getUserGrantedFetchOrigins("alpha"), [
-      "https://api.example.com/*",
-      "http://localhost:11434/*",
-    ]);
-  });
-
-  // The preferences record is writable by anything holding the account's
-  // credentials, so stored values are untrusted input
-  it("drops anything that isn't a normalizable origin", async () => {
-    const { provider } = await makeTestPluginPreferencesProvider({
-      installedPlugins: [
-        {
-          id: "alpha",
-          enabled: true,
-          userGrantedFetchOrigins: [
-            "https://*/*",
-            "http://evil.example.com/*",
-            "not a url",
-            42,
-            null,
-          ],
-        },
-      ],
-    });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(manager.getUserGrantedFetchOrigins("alpha"), []);
-  });
-
-  it("returns an empty list for a missing entry or malformed field", async () => {
-    const { provider } = await makeTestPluginPreferencesProvider({
-      installedPlugins: [
-        {
-          id: "alpha",
-          enabled: true,
-          userGrantedFetchOrigins: "https://a.com/*",
-        },
-      ],
-    });
-    const manager = new PluginPreferencesManager(provider);
-    assert.deepEqual(manager.getUserGrantedFetchOrigins("alpha"), []);
-    assert.deepEqual(manager.getUserGrantedFetchOrigins("missing"), []);
   });
 });

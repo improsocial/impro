@@ -163,6 +163,23 @@ export function serializeSearchFiltersKey(query, filters) {
   return `${base}|${parts.join("&")}`;
 }
 
+function getRecentSearchEntryKey(entry) {
+  return serializeSearchFiltersKey(
+    entry?.q,
+    pickActiveSearchFilters(entry?.filters),
+  );
+}
+
+export function withoutRecentSearch(searches, q, filters = {}) {
+  const entryKey = serializeSearchFiltersKey(
+    q,
+    pickActiveSearchFilters(filters),
+  );
+  return searches.filter(
+    (entry) => getRecentSearchEntryKey(entry) !== entryKey,
+  );
+}
+
 function isSimpleNegatableWord(word) {
   return (
     Boolean(word) &&

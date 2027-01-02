@@ -49,7 +49,10 @@ export class PreferencesProvider {
       this._setPreferences(Preferences.createLoggedOutPreferences());
       return;
     }
+    const previous = this._preferences;
     const preferencesObj = await this.api.getPreferences();
+    // A write completed while this older request was in flight.
+    if (this._preferences !== previous) return;
     this._setPreferences(new Preferences(preferencesObj));
   }
 

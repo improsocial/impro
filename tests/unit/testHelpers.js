@@ -11,10 +11,10 @@ import { Constellation } from "/js/constellation.js";
 import { PluginComposerDispatcher } from "/js/plugins/pluginComposerDispatcher.js";
 import { Signal, SignalMap } from "/js/signals.js";
 import {
-  Preferences,
   INSTALLED_PLUGINS_PREF_TYPE,
   PLUGIN_SETTINGS_PREF_TYPE,
-} from "/js/preferences.js";
+  PreferencesPrivateDataSource,
+} from "/js/privateDataPreferences.js";
 
 const disposables = new Set();
 afterEach(() => {
@@ -34,6 +34,8 @@ export function makeTestDataStore() {
 
 export function makeTestDataLayer({
   api: apiOverrides = {},
+  preferencesProvider: providedPreferencesProvider,
+  privateData,
   identityResolver,
   draftMediaStore,
   hiddenFeedItemsStore,
@@ -48,10 +50,12 @@ export function makeTestDataLayer({
     ...apiOverrides,
   };
   const cachedState = createCachedState(null);
-  const preferencesProvider = new PreferencesProvider(api, cachedState);
+  const preferencesProvider =
+    providedPreferencesProvider ?? new PreferencesProvider(api, cachedState);
   const dataLayer = new DataLayer(
     api,
     preferencesProvider,
+    privateData ?? new PreferencesPrivateDataSource(preferencesProvider),
     new LabelerDefsProvider(api, preferencesProvider, cachedState),
     identityResolver ?? { resolveHandle: async () => null },
     draftMediaStore ?? new DraftMediaStore("test-media"),
@@ -118,7 +122,10 @@ export function makeTestPluginPreferencesProvider(
 }
 
 export function storedInstalledPlugins(server) {
-  return new Preferences(server.stored).getInstalledPlugins();
+  return (
+    server.stored.find((pref) => pref.$type === INSTALLED_PLUGINS_PREF_TYPE)
+      ?.plugins ?? []
+  );
 }
 
 export function storedPluginSettings(server) {

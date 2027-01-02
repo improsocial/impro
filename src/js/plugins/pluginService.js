@@ -19,7 +19,6 @@ import {
   PluginLocalDataStore,
   PluginMemoryDataStore,
 } from "/js/plugins/pluginLocalDataStore.js";
-import { PluginPreferencesManager } from "/js/plugins/pluginPreferencesManager.js";
 import { PluginRichTextDispatcher } from "/js/plugins/pluginRichTextDispatcher.js";
 import { PluginSlotDispatcher } from "/js/plugins/pluginSlotDispatcher.js";
 import { PluginComposerDispatcher } from "/js/plugins/pluginComposerDispatcher.js";
@@ -131,7 +130,6 @@ export class PermissionsDeclinedError extends Error {
 
 export class PluginService extends ReactiveStore {
   constructor(
-    preferencesProvider,
     session,
     dataLayer,
     hiddenFeedItemsStore,
@@ -159,7 +157,7 @@ export class PluginService extends ReactiveStore {
       const rawListings = this.$rawRegistryListings.get();
       if (!rawListings) return null;
       const installedIds = new Set(
-        this.prefManager.$installedPlugins.get().map((entry) => entry.id),
+        this.$installedPlugins.get().map((entry) => entry.id),
       );
       const sortedListings = sortBy(rawListings, (listing) =>
         listing.name.toLowerCase(),
@@ -170,7 +168,7 @@ export class PluginService extends ReactiveStore {
       }));
     });
     this.$pluginsInfo = new Signal.Computed(() => {
-      const installedPlugins = this.prefManager.$installedPlugins.get();
+      const installedPlugins = this.$installedPlugins.get();
       const visiblePlugins = this.localPluginsEnabled
         ? installedPlugins
         : installedPlugins.filter((entry) => !entry.id.endsWith("__LOCAL"));
@@ -221,12 +219,9 @@ export class PluginService extends ReactiveStore {
       this.sourceProvider,
       this.pluginStylesLoader,
     );
-    this.prefManager = new PluginPreferencesManager(preferencesProvider);
-    this.permissionsManager = new PluginPermissionsManager({
-      prefManager: this.prefManager,
-    });
-    this.$installedPlugins = new Signal.Computed(() =>
-      this.prefManager.$installedPlugins.get(),
+    this.permissionsManager = new PluginPermissionsManager({ dataLayer });
+    this.$installedPlugins = new Signal.Computed(
+      () => dataLayer.derived.$installedPlugins.get() ?? [],
     );
     this.session = session;
     this.localDataStore = session?.did
@@ -474,11 +469,14 @@ export class PluginService extends ReactiveStore {
     });
 
     this.pluginBridge.addHostMethod("loadData", (plugin) => {
-      return this.prefManager.readSettingsForPlugin(plugin.pluginId);
+      return this._dataLayer.declarative.ensurePluginSettings(plugin.pluginId);
     });
 
     this.pluginBridge.addHostMethod("saveData", async (plugin, { data }) => {
-      await this.prefManager.writeSettingsForPlugin(plugin.pluginId, data);
+      await this._dataLayer.mutations.writePluginSettings(
+        plugin.pluginId,
+        data,
+      );
     });
 
     this.pluginBridge.addHostMethod("loadLocalData", (plugin) => {
@@ -743,7 +741,7 @@ export class PluginService extends ReactiveStore {
     } finally {
       this._completeInitialLoad();
     }
-    await this._syncPluginsWithRevalidatedPreferences(initialPlugins);
+    await this._syncPluginsAfterRefresh(initialPlugins);
   }
 
   _completeInitialLoad() {
@@ -753,9 +751,12 @@ export class PluginService extends ReactiveStore {
 
   async _loadEnabledPlugins() {
     if (arePluginsDisabledByQueryParam()) {
-      const enabledPlugins = await this.prefManager.getEnabledPlugins();
-      const enabledPluginIds = enabledPlugins.map((entry) => entry.id);
-      await this.prefManager.setPluginsDisabled(enabledPluginIds);
+      const installedPlugins =
+        await this._dataLayer.declarative.ensureInstalledPlugins();
+      const enabledPluginIds = installedPlugins
+        .filter((entry) => entry.enabled)
+        .map((entry) => entry.id);
+      await this._dataLayer.mutations.setPluginsDisabled(enabledPluginIds);
       return [];
     }
     const previewPluginIds = getPluginPreviewIdsFromQueryParam();
@@ -777,15 +778,25 @@ export class PluginService extends ReactiveStore {
     await this._loadPlugins(enabledPlugins);
     // Reconcile against all installed plugins (not just enabled) so disabled
     // plugins keep their cached assets on re-enable
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     await this._reconcileCache(installedPlugins);
     return enabledPlugins;
   }
 
+  async _getInstalledPlugin(pluginId) {
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
+    return installedPlugins.find((entry) => entry.id === pluginId) ?? null;
+  }
+
   async _getLoadablePlugins(options) {
-    const allEnabledPlugins = await this.prefManager.getEnabledPlugins(options);
-    return allEnabledPlugins.filter(
-      (entry) => this.localPluginsEnabled || !entry.id.endsWith("__LOCAL"),
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins(options);
+    return installedPlugins.filter(
+      (entry) =>
+        entry.enabled &&
+        (this.localPluginsEnabled || !entry.id.endsWith("__LOCAL")),
     );
   }
 
@@ -806,7 +817,7 @@ export class PluginService extends ReactiveStore {
     }
   }
 
-  async _syncPluginsWithRevalidatedPreferences(initialPlugins) {
+  async _syncPluginsAfterRefresh(initialPlugins) {
     if (arePluginsDisabledByQueryParam()) return;
     const plugins = await this._getLoadablePlugins({ awaitRevalidation: true });
     const initialVersions = new Map(
@@ -836,7 +847,8 @@ export class PluginService extends ReactiveStore {
     }
     await this._loadPlugins([...addedPlugins, ...updatedPlugins]);
     await this.refreshFeedFilters();
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     await this._reconcileCache(installedPlugins);
   }
 
@@ -877,7 +889,7 @@ export class PluginService extends ReactiveStore {
       return;
     }
     const { name, version, author, description } = manifest;
-    await this.prefManager.addInstalledPlugin({
+    await this._dataLayer.mutations.addInstalledPlugin({
       id: pluginId,
       name,
       version,
@@ -890,7 +902,8 @@ export class PluginService extends ReactiveStore {
   }
 
   async checkForUpdatesIfStale() {
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     if (installedPlugins.length === 0) return;
     if (
       this._lastUpdateCheckAt !== null &&
@@ -907,7 +920,8 @@ export class PluginService extends ReactiveStore {
     try {
       // Load listings first to ensure we have the latest repo URLs for plugins
       await this.loadRegistryListings();
-      const installedPlugins = await this.prefManager.getInstalledPlugins();
+      const installedPlugins =
+        await this._dataLayer.declarative.ensureInstalledPlugins();
       const results = await Promise.allSettled(
         installedPlugins.map(async (entry) => {
           const liveManifest = await this.sourceProvider.getLiveManifest(
@@ -945,7 +959,8 @@ export class PluginService extends ReactiveStore {
   }
 
   async reloadPlugins() {
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     const results = await Promise.allSettled(
       installedPlugins
         .filter((entry) => entry.enabled === true)
@@ -957,7 +972,7 @@ export class PluginService extends ReactiveStore {
               entry.repo,
             );
           } catch (e) {
-            await this.prefManager.setPluginDisabled(entry.id);
+            await this._dataLayer.mutations.setPluginDisabled(entry.id);
             throw e;
           }
         }),
@@ -967,7 +982,7 @@ export class PluginService extends ReactiveStore {
   }
 
   async getManifest(pluginId) {
-    const installedPlugin = await this.prefManager.getInstalledPlugin(pluginId);
+    const installedPlugin = await this._getInstalledPlugin(pluginId);
     return this.sourceProvider
       .getManifest(pluginId, installedPlugin?.version, installedPlugin?.repo)
       .catch(() => null);
@@ -999,7 +1014,8 @@ export class PluginService extends ReactiveStore {
       }
       repo = listing.repo;
     }
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     if (installedPlugins.some((plugin) => plugin.id === pluginId)) {
       throw new Error(`Plugin ${pluginId} already installed`);
     }
@@ -1021,7 +1037,7 @@ export class PluginService extends ReactiveStore {
       throw new PermissionsDeclinedError();
     }
     const { name, version, author, description } = manifest;
-    await this.prefManager.addInstalledPlugin({
+    await this._dataLayer.mutations.addInstalledPlugin({
       id: pluginId,
       name,
       version,
@@ -1035,7 +1051,7 @@ export class PluginService extends ReactiveStore {
       await this.pluginBridge.loadPlugin(pluginId, version, repo);
     } catch (e) {
       console.error(e);
-      await this.prefManager.removeInstalledPlugin(pluginId);
+      await this._dataLayer.mutations.removeInstalledPlugin(pluginId);
       throw e;
     }
   }
@@ -1059,7 +1075,8 @@ export class PluginService extends ReactiveStore {
     if (this.localRegistry && (await this.localRegistry.getListing(id))) {
       throw new Error(`Plugin ${id} is in the registry; install it from there`);
     }
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     if (installedPlugins.some((plugin) => plugin.id === id)) {
       throw new Error(`Plugin ${id} already installed`);
     }
@@ -1073,7 +1090,7 @@ export class PluginService extends ReactiveStore {
     ) {
       throw new PermissionsDeclinedError();
     }
-    await this.prefManager.addInstalledPlugin({
+    await this._dataLayer.mutations.addInstalledPlugin({
       id,
       name,
       version,
@@ -1087,7 +1104,7 @@ export class PluginService extends ReactiveStore {
       await this.pluginBridge.loadPlugin(id, version, repo);
     } catch (e) {
       console.error(e);
-      await this.prefManager.removeInstalledPlugin(id);
+      await this._dataLayer.mutations.removeInstalledPlugin(id);
       throw e;
     }
     return { id, name };
@@ -1095,17 +1112,18 @@ export class PluginService extends ReactiveStore {
 
   async uninstallPlugin(pluginId) {
     this.pluginBridge.unloadPlugin(pluginId);
-    await this.prefManager.removeInstalledPlugin(pluginId);
-    await this.prefManager.clearSettingsForPlugin(pluginId);
+    await this._dataLayer.mutations.removeInstalledPlugin(pluginId);
+    await this._dataLayer.mutations.clearPluginSettings(pluginId);
     this.localDataStore.clear(pluginId);
     await this.binaryCache.clear(pluginId);
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     await this._reconcileCache(installedPlugins);
   }
 
   async enablePlugin(pluginId) {
-    await this.prefManager.setPluginEnabled(pluginId);
-    const installedPlugin = await this.prefManager.getInstalledPlugin(pluginId);
+    await this._dataLayer.mutations.setPluginEnabled(pluginId);
+    const installedPlugin = await this._getInstalledPlugin(pluginId);
     try {
       await this.pluginBridge.loadPlugin(
         pluginId,
@@ -1113,18 +1131,18 @@ export class PluginService extends ReactiveStore {
         installedPlugin.repo,
       );
     } catch (e) {
-      await this.prefManager.setPluginDisabled(pluginId);
+      await this._dataLayer.mutations.setPluginDisabled(pluginId);
       throw e;
     }
   }
 
   async disablePlugin(pluginId) {
     this.pluginBridge.unloadPlugin(pluginId);
-    await this.prefManager.setPluginDisabled(pluginId);
+    await this._dataLayer.mutations.setPluginDisabled(pluginId);
   }
 
   async updatePlugin(pluginId) {
-    const installedPlugin = await this.prefManager.getInstalledPlugin(pluginId);
+    const installedPlugin = await this._getInstalledPlugin(pluginId);
     if (!installedPlugin) return null;
     const liveManifest = await this.sourceProvider.getLiveManifest(
       pluginId,
@@ -1143,23 +1161,26 @@ export class PluginService extends ReactiveStore {
       }
       const { name, version, author, description } = liveManifest;
       const keepUserGrantedFetch = permissions.allowsUserFetch();
-      await this.prefManager.updateInstalledPlugin(pluginId, (entry) => {
-        const next = {
-          ...entry,
-          name,
-          version,
-          author,
-          description,
-          permissions: permissions.toJSON(),
-        };
-        // Drop stored grants when the new manifest no longer requests
-        // userFetch, so a later manifest that re-adds the scope starts fresh.
-        if (!keepUserGrantedFetch && next.userGrantedFetchOrigins) {
-          delete next.userGrantedFetchOrigins;
-        }
-        return next;
-      });
-      const updatedPlugin = await this.prefManager.getInstalledPlugin(pluginId);
+      await this._dataLayer.mutations.updateInstalledPlugin(
+        pluginId,
+        (entry) => {
+          const next = {
+            ...entry,
+            name,
+            version,
+            author,
+            description,
+            permissions: permissions.toJSON(),
+          };
+          // Drop stored grants when the new manifest no longer requests
+          // userFetch, so a later manifest that re-adds the scope starts fresh.
+          if (!keepUserGrantedFetch && next.userGrantedFetchOrigins) {
+            delete next.userGrantedFetchOrigins;
+          }
+          return next;
+        },
+      );
+      const updatedPlugin = await this._getInstalledPlugin(pluginId);
       if (updatedPlugin?.enabled) {
         await this.pluginBridge.reloadPlugin(
           pluginId,
@@ -1219,9 +1240,10 @@ export class PluginService extends ReactiveStore {
         ? listing.repo
         : null;
     };
-    const installedPlugins = await this.prefManager.getInstalledPlugins();
+    const installedPlugins =
+      await this._dataLayer.declarative.ensureInstalledPlugins();
     if (!installedPlugins.some(newRepoFor)) return;
-    await this.prefManager.updateInstalledPlugins((plugins) =>
+    await this._dataLayer.mutations.updateInstalledPlugins((plugins) =>
       plugins.map((plugin) => {
         const repo = newRepoFor(plugin);
         return repo ? { ...plugin, repo } : plugin;

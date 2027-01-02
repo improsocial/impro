@@ -3,6 +3,7 @@ export class Declarative {
     this.derived = derived;
     this.requests = requests;
   }
+
   async ensureCurrentUser() {
     let currentUser = this.derived.$currentUser.get();
     if (!currentUser || currentUser.isPartial) {
@@ -13,6 +14,36 @@ export class Declarative {
       throw new Error("Current user not found");
     }
     return currentUser;
+  }
+
+  async ensureInstalledPlugins({ awaitRevalidation = false } = {}) {
+    if (this.derived.$installedPlugins.get() === null) {
+      await this.requests.loadInstalledPlugins();
+    } else if (awaitRevalidation && !this.requests.installedPluginsRefreshed) {
+      await this.requests.loadInstalledPlugins().catch(() => {});
+    }
+    return this.derived.$installedPlugins.get();
+  }
+
+  async ensurePluginSettings(pluginId) {
+    if (!this.derived.$pluginSettingsLoaded.get(pluginId)) {
+      await this.requests.loadPluginSettings(pluginId);
+    }
+    return this.derived.$pluginSettings.get(pluginId);
+  }
+
+  async ensureSearchHistory() {
+    if (this.derived.$searchHistory.get() === null) {
+      await this.requests.loadSearchHistory();
+    }
+    return this.derived.$searchHistory.get();
+  }
+
+  async ensureGifHistory() {
+    if (this.derived.$gifHistory.get() === null) {
+      await this.requests.loadGifHistory();
+    }
+    return this.derived.$gifHistory.get();
   }
 
   async ensureProfile(profileDid) {

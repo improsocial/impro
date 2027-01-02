@@ -15,8 +15,6 @@ import {
   parseGifFromUrl,
   buildGifDraftUri,
   restoreGifFromDraftUri,
-  isValidGif,
-  createMinimalGifObject,
   fetchAndCompressLinkCardImage,
 } from "/js/embedHelpers.js";
 import { IN_APP_LINK_DOMAINS } from "/js/config.js";
@@ -479,52 +477,6 @@ describe("getGifFromPost", () => {
       authorHandle: "testuser.bsky.social",
     });
     assert.equal(getGifFromPost(post), null);
-  });
-});
-
-describe("createMinimalGifObject", () => {
-  it("keeps only the fields the app reads", () => {
-    const trimmed = createMinimalGifObject(createGif({ id: "dance" }));
-    assert.deepEqual(trimmed, {
-      id: "dance",
-      title: "dancing cat",
-      content_description: "a cat dancing",
-      media_formats: {
-        gif: {
-          url: "https://static.klipy.com/ii/abc/def/dance.gif",
-          dims: [498, 280],
-        },
-        tinygif: {
-          url: "https://static.klipy.com/ii/abc/def/dance-tiny.gif",
-          dims: [249, 140],
-        },
-        preview: {
-          url: "https://static.klipy.com/ii/abc/def/dance-preview.jpg",
-        },
-        mp4: { url: "https://static.klipy.com/ii/abc/def/dance-mp4.mp4" },
-        webm: { url: "https://static.klipy.com/ii/abc/def/dance-webm.webm" },
-      },
-    });
-    assert(isValidGif(trimmed));
-  });
-
-  it("omits formats the gif doesn't have", () => {
-    const trimmed = createMinimalGifObject(
-      createGif({ id: "g", mp4Slug: null, webmSlug: null }),
-    );
-    assert.deepEqual(Object.keys(trimmed.media_formats), [
-      "gif",
-      "tinygif",
-      "preview",
-    ]);
-  });
-
-  it("produces an object buildGifExternal accepts", () => {
-    const gif = createGif({ id: "dance" });
-    assert.deepEqual(
-      buildGifExternal({ gif: createMinimalGifObject(gif), alt: "" }),
-      buildGifExternal({ gif, alt: "" }),
-    );
   });
 });
 

@@ -4,14 +4,18 @@ import { PluginPermissionsManager } from "/js/plugins/pluginPermissionsManager.j
 
 describe("PluginPermissionsManager", () => {
   function makeManager(entry) {
-    const prefManager = {
-      $installedPlugin: { get: (pluginId) => entry?.[pluginId] ?? null },
-      // The real prefManager sanitizes stored origins (covered in its own
-      // spec); the stub hands back the stored patterns as-is.
-      getUserGrantedFetchOrigins: (pluginId) =>
-        entry?.[pluginId]?.userGrantedFetchOrigins ?? [],
+    const dataLayer = {
+      derived: {
+        $installedPlugins: {
+          get: () =>
+            Object.entries(entry ?? {}).map(([id, plugin]) => ({
+              id,
+              ...plugin,
+            })),
+        },
+      },
     };
-    return new PluginPermissionsManager({ prefManager });
+    return new PluginPermissionsManager({ dataLayer });
   }
 
   it("returns the parsed stored permissions", () => {
@@ -151,5 +155,46 @@ describe("PluginPermissionsManager", () => {
         manager.requireActionPermission({ pluginId: "alpha" }, "privateData"),
       /"alpha" does not have "privateData" action permission/,
     );
+  });
+
+  it("getUserGrantedFetchOrigins normalizes and de-duplicates stored origins", () => {
+    const manager = makeManager({
+      alpha: {
+        userGrantedFetchOrigins: [
+          "https://api.example.com/v1",
+          "https://api.example.com/v2",
+          "http://localhost:11434/api",
+        ],
+      },
+    });
+    assert.deepEqual(manager.getUserGrantedFetchOrigins("alpha"), [
+      "https://api.example.com/*",
+      "http://localhost:11434/*",
+    ]);
+  });
+
+  // The installed-plugins list is writable by anything holding the account's
+  // credentials, so stored values are untrusted input
+  it("getUserGrantedFetchOrigins drops anything that isn't a normalizable origin", () => {
+    const manager = makeManager({
+      alpha: {
+        userGrantedFetchOrigins: [
+          "https://*/*",
+          "http://evil.example.com/*",
+          "not a url",
+          42,
+          null,
+        ],
+      },
+    });
+    assert.deepEqual(manager.getUserGrantedFetchOrigins("alpha"), []);
+  });
+
+  it("getUserGrantedFetchOrigins returns an empty list for a missing entry or malformed field", () => {
+    const manager = makeManager({
+      alpha: { userGrantedFetchOrigins: "https://a.com/*" },
+    });
+    assert.deepEqual(manager.getUserGrantedFetchOrigins("alpha"), []);
+    assert.deepEqual(manager.getUserGrantedFetchOrigins("missing"), []);
   });
 });

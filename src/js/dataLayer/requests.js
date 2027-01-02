@@ -196,6 +196,7 @@ export class Requests {
     api,
     dataStore,
     preferencesProvider,
+    privateData,
     draftMediaStore,
     events,
     constellation,
@@ -204,9 +205,12 @@ export class Requests {
     this.events = events;
     this.dataStore = dataStore;
     this.preferencesProvider = preferencesProvider;
+    this.privateData = privateData;
     this.draftMediaStore = draftMediaStore;
     this.constellation = constellation;
     this.statusStore = new StatusStore();
+    this._pendingInstalledPluginsLoad = null;
+    this.installedPluginsRefreshed = false;
     // Enable status tracking
     this.enableStatus(
       this.loadPostThread,
@@ -322,6 +326,34 @@ export class Requests {
     );
     this.enableStatus(this.loadBlockedProfiles, "loadBlockedProfiles");
     this.enableStatus(this.loadMutedProfiles, "loadMutedProfiles");
+  }
+
+  loadInstalledPlugins() {
+    this._pendingInstalledPluginsLoad ??= this.privateData
+      .loadInstalledPlugins()
+      .then(() => {
+        this.installedPluginsRefreshed = true;
+      })
+      .finally(() => {
+        this._pendingInstalledPluginsLoad = null;
+      });
+    return this._pendingInstalledPluginsLoad;
+  }
+
+  loadPluginSettings(pluginId) {
+    return this.privateData.loadPluginSettings(pluginId);
+  }
+
+  loadHiddenPosts() {
+    return this.privateData.loadHiddenPosts();
+  }
+
+  loadSearchHistory() {
+    return this.privateData.loadSearchHistory();
+  }
+
+  loadGifHistory() {
+    return this.privateData.loadGifHistory();
   }
 
   async loadCurrentUser() {

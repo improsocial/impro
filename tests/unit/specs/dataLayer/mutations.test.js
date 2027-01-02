@@ -13,6 +13,10 @@ import { DraftMediaStore } from "/js/drafts.js";
 import { PatchStore } from "/js/dataLayer/patchStore.js";
 import { Derived } from "/js/dataLayer/derived.js";
 import { Preferences } from "/js/preferences.js";
+import {
+  HIDDEN_POSTS_PREF_TYPE,
+  PreferencesPrivateDataSource,
+} from "/js/privateDataPreferences.js";
 import { Signal } from "/js/signals.js";
 import { HiddenFeedItemsStore } from "/js/dataLayer/hiddenFeedItemsStore.js";
 import { CDN_URL } from "/js/config.js";
@@ -102,6 +106,7 @@ function makeMutations(
     dataStore.sessionState,
     patchStore,
     preferencesProvider,
+    new PreferencesPrivateDataSource(preferencesProvider),
     labelerDefsProvider,
     mockIdentityResolver,
     new DraftMediaStore("test-media"),
@@ -148,6 +153,7 @@ function makeDerived(
     dataStore.sessionState,
     patchStore,
     provider,
+    new PreferencesPrivateDataSource(provider),
     { $labelerDefs: new Signal.State([]) },
     new HiddenFeedItemsStore(),
     currentUserDid,
@@ -3226,7 +3232,10 @@ describe("hidePost", () => {
 
     await mutations.hidePost(testPost);
 
-    assert.deepEqual(savedPreferences(server).isPostHidden(testPost.uri), true);
+    assert.deepEqual(
+      server.stored.find((pref) => pref.$type === HIDDEN_POSTS_PREF_TYPE).items,
+      [testPost.uri],
+    );
   });
 
   it("should add an optimistic post patch and remove it on success", async () => {

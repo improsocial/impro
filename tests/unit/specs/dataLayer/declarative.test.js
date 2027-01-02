@@ -1,6 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Declarative } from "/js/dataLayer/declarative.js";
+import {
+  INSTALLED_PLUGINS_PREF_TYPE,
+  PLUGIN_SETTINGS_PREF_TYPE,
+} from "/js/privateDataPreferences.js";
+import {
+  makeTestDataLayer,
+  makeTestPreferencesProvider,
+} from "../../testHelpers.js";
 
 const sig = (getter) => ({ get: getter });
 // Stubs a ComputedMap: get(key) returns the derived value directly.
@@ -888,5 +896,157 @@ describe("searchMentions", () => {
     const declarative = new Declarative(derived, requests);
 
     assert.deepEqual(await declarative.searchMentions("ali"), []);
+  });
+});
+
+describe("ensureInstalledPlugins", () => {
+  it("loads installed plugins that are not loaded yet", async () => {
+    const { provider } = await makeTestPreferencesProvider({
+      preferences: [
+        { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [{ id: "a" }] },
+      ],
+      loaded: false,
+    });
+    const dataLayer = makeTestDataLayer({ preferencesProvider: provider });
+
+    assert.deepEqual(await dataLayer.declarative.ensureInstalledPlugins(), [
+      { id: "a" },
+    ]);
+  });
+
+  it("joins a load in flight only when asked to", async () => {
+    const { provider, api } = await makeTestPreferencesProvider({
+      preferences: [{ $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [] }],
+    });
+    const dataLayer = makeTestDataLayer({ preferencesProvider: provider });
+    const refetch = Promise.withResolvers();
+    api.getPreferences = () => refetch.promise;
+    const refresh = dataLayer.requests.loadInstalledPlugins();
+
+    const cached = await dataLayer.declarative.ensureInstalledPlugins();
+    const revalidating = dataLayer.declarative.ensureInstalledPlugins({
+      awaitRevalidation: true,
+    });
+    refetch.resolve([
+      { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [{ id: "b" }] },
+    ]);
+
+    await refresh;
+    assert.deepEqual(cached, []);
+    assert.deepEqual(await revalidating, [{ id: "b" }]);
+  });
+
+  it("starts a refresh when asked to await one and none has run", async () => {
+    const { provider, server } = await makeTestPreferencesProvider({
+      preferences: [
+        { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [{ id: "a" }] },
+      ],
+    });
+    const { declarative } = makeTestDataLayer({
+      preferencesProvider: provider,
+    });
+    server.stored = [
+      { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [{ id: "b" }] },
+    ];
+
+    assert.deepEqual(
+      await declarative.ensureInstalledPlugins({ awaitRevalidation: true }),
+      [{ id: "b" }],
+    );
+    assert.deepEqual(
+      await declarative.ensureInstalledPlugins({ awaitRevalidation: true }),
+      [{ id: "b" }],
+    );
+    assert.equal(server.getCalls, 1);
+  });
+
+  it("keeps cached plugins on refresh failure and allows a later refresh", async (t) => {
+    const { provider, server } = await makeTestPreferencesProvider({
+      preferences: [
+        { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [{ id: "a" }] },
+      ],
+    });
+    const { requests, declarative } = makeTestDataLayer({
+      preferencesProvider: provider,
+    });
+    t.mock.method(
+      provider,
+      "fetchPreferences",
+      async () => {
+        throw new Error("offline");
+      },
+      { times: 1 },
+    );
+    const refresh = requests.loadInstalledPlugins();
+    const plugins = declarative.ensureInstalledPlugins({
+      awaitRevalidation: true,
+    });
+    await assert.rejects(refresh, /offline/);
+    assert.deepEqual(await plugins, [{ id: "a" }]);
+
+    server.stored = [];
+    await requests.loadInstalledPlugins();
+    assert.deepEqual(
+      await declarative.ensureInstalledPlugins({ awaitRevalidation: true }),
+      [],
+    );
+    assert.equal(server.getCalls, 1);
+  });
+
+  it("retries a failed refresh when asked to await one", async (t) => {
+    const { provider, server } = await makeTestPreferencesProvider({
+      preferences: [
+        { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [{ id: "a" }] },
+      ],
+    });
+    const { requests, declarative } = makeTestDataLayer({
+      preferencesProvider: provider,
+    });
+    t.mock.method(
+      provider,
+      "fetchPreferences",
+      async () => {
+        throw new Error("offline");
+      },
+      { times: 1 },
+    );
+    await assert.rejects(requests.loadInstalledPlugins(), /offline/);
+    server.stored = [
+      { $type: INSTALLED_PLUGINS_PREF_TYPE, plugins: [{ id: "b" }] },
+    ];
+
+    assert.deepEqual(
+      await declarative.ensureInstalledPlugins({ awaitRevalidation: true }),
+      [{ id: "b" }],
+    );
+    assert.equal(server.getCalls, 1);
+  });
+});
+
+describe("ensurePluginSettings", () => {
+  it("loads missing settings once even when the plugin has no saved data", async () => {
+    const { provider, server } = await makeTestPreferencesProvider({
+      loaded: false,
+    });
+    const { declarative } = makeTestDataLayer({
+      preferencesProvider: provider,
+    });
+    assert.equal(await declarative.ensurePluginSettings("a"), null);
+    assert.equal(await declarative.ensurePluginSettings("a"), null);
+    assert.equal(server.getCalls, 1);
+  });
+
+  it("returns the plugin's settings, or null when it has none", async () => {
+    const { provider } = await makeTestPreferencesProvider({
+      preferences: [
+        { $type: PLUGIN_SETTINGS_PREF_TYPE, pluginId: "a", data: { x: 1 } },
+      ],
+    });
+    const dataLayer = makeTestDataLayer({ preferencesProvider: provider });
+
+    assert.deepEqual(await dataLayer.declarative.ensurePluginSettings("a"), {
+      x: 1,
+    });
+    assert.equal(await dataLayer.declarative.ensurePluginSettings("b"), null);
   });
 });

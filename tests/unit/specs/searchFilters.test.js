@@ -7,6 +7,7 @@ import {
   serializeAdvancedState,
   buildSearchPostsV2Params,
   describeActiveFilters,
+  withoutRecentSearch,
 } from "/js/searchFilters.js";
 
 describe("searchFilters", () => {
@@ -121,5 +122,20 @@ describe("searchFilters", () => {
       chips.map((c) => c.label),
       ["Has media", "No replies", "Lang: English"],
     );
+  });
+});
+
+describe("withoutRecentSearch", () => {
+  it("removes the entry with the same query and active filters", () => {
+    const searches = [
+      { q: "cats", ts: 1, filters: {} },
+      { q: "cats", ts: 2, filters: { lang: "en" } },
+      { q: "dogs", ts: 3, filters: {} },
+    ];
+
+    assert.deepEqual(withoutRecentSearch(searches, "cats", { lang: "en" }), [
+      { q: "cats", ts: 1, filters: {} },
+      { q: "dogs", ts: 3, filters: {} },
+    ]);
   });
 });

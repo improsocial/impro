@@ -1,10 +1,24 @@
 import { showPluginFetchPermissionModal } from "/js/plugins/pluginModal.js";
 import { Permissions } from "/js/plugins/pluginPermissions.js";
+import { unique } from "/js/utils.js";
+
+// Sanitizes stored user-granted origins into canonical fetch patterns. The
+// installed-plugins list is stored on the user's PDS, so we need to sanitize
+// before using it.
+function parseGrantedOrigins(origins) {
+  if (!Array.isArray(origins)) return [];
+  return unique(origins.map(Permissions.normalizeFetchOrigin).filter(Boolean));
+}
 
 export class PluginPermissionsManager {
-  constructor({ prefManager }) {
-    this.prefManager = prefManager;
+  constructor({ dataLayer }) {
+    this.dataLayer = dataLayer;
     this._pendingFetchPermissionRequests = new Set();
+  }
+
+  _getInstalledPlugin(pluginId) {
+    const installedPlugins = this.dataLayer.derived.$installedPlugins.get();
+    return installedPlugins?.find((entry) => entry.id === pluginId) ?? null;
   }
 
   getPermissionsForPlugin(pluginId) {
@@ -18,7 +32,7 @@ export class PluginPermissionsManager {
   // The manifest-declared grant as stored on the preferences entry, WITHOUT
   // user-granted fetch origins.
   getStoredPermissions(pluginId) {
-    const entry = this.prefManager.$installedPlugin.get(pluginId);
+    const entry = this._getInstalledPlugin(pluginId);
     return Permissions.parse(entry?.permissions ?? {});
   }
 
@@ -39,8 +53,10 @@ export class PluginPermissionsManager {
     return { permissions, permissionsDiff };
   }
 
+  // User-granted fetch origins are kept apart from the manifest permissions.
   getUserGrantedFetchOrigins(pluginId) {
-    return this.prefManager.getUserGrantedFetchOrigins(pluginId);
+    const entry = this._getInstalledPlugin(pluginId);
+    return parseGrantedOrigins(entry?.userGrantedFetchOrigins);
   }
 
   hasUserGrantedFetchOrigins(pluginId) {
@@ -57,7 +73,7 @@ export class PluginPermissionsManager {
   }
 
   async requestFetchPermission(pluginId, url) {
-    const entry = this.prefManager.$installedPlugin.get(pluginId);
+    const entry = this._getInstalledPlugin(pluginId);
     if (!this.getStoredPermissions(pluginId).allowsUserFetch()) {
       throw new Error(`"${pluginId}" does not have the "userFetch" permission`);
     }
@@ -78,11 +94,22 @@ export class PluginPermissionsManager {
       this._pendingFetchPermissionRequests.delete(pluginId);
     }
     if (!granted) return false;
-    await this.prefManager.addUserGrantedFetchOrigin(pluginId, origin);
+    await this.dataLayer.mutations.updateInstalledPlugin(pluginId, (entry) => {
+      const granted = parseGrantedOrigins(entry.userGrantedFetchOrigins);
+      if (granted.includes(origin)) {
+        return { ...entry, userGrantedFetchOrigins: granted };
+      }
+      return { ...entry, userGrantedFetchOrigins: [...granted, origin] };
+    });
     return true;
   }
 
   async revokeUserGrantedFetchOrigin(pluginId, origin) {
-    await this.prefManager.removeUserGrantedFetchOrigin(pluginId, origin);
+    await this.dataLayer.mutations.updateInstalledPlugin(pluginId, (entry) => ({
+      ...entry,
+      userGrantedFetchOrigins: parseGrantedOrigins(
+        entry.userGrantedFetchOrigins,
+      ).filter((granted) => granted !== origin),
+    }));
   }
 }

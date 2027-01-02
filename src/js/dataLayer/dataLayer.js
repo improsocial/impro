@@ -11,6 +11,7 @@ export class DataLayer extends EventEmitter {
   constructor(
     api,
     preferencesProvider,
+    privateData,
     labelerDefsProvider,
     identityResolver,
     draftMediaStore,
@@ -31,10 +32,12 @@ export class DataLayer extends EventEmitter {
     this.preferencesProvider = preferencesProvider;
     this.labelerDefsProvider = labelerDefsProvider;
     this.hiddenFeedItemsStore = hiddenFeedItemsStore;
+    this.privateData = privateData;
     this.requests = new Requests(
       this.api,
       this.dataStore,
       this.preferencesProvider,
+      this.privateData,
       this.draftMediaStore,
       this,
       constellation,
@@ -45,6 +48,7 @@ export class DataLayer extends EventEmitter {
       this.sessionState,
       this.patchStore,
       this.preferencesProvider,
+      this.privateData,
       this.labelerDefsProvider,
       this.identityResolver,
       this.draftMediaStore,
@@ -54,6 +58,7 @@ export class DataLayer extends EventEmitter {
       this.sessionState,
       this.patchStore,
       this.preferencesProvider,
+      this.privateData,
       this.labelerDefsProvider,
       this.hiddenFeedItemsStore,
       api.isAuthenticated ? api.session.did : null,
