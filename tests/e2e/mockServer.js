@@ -8,6 +8,25 @@ import {
   getTestPluginSource,
 } from "./testPlugins.js";
 
+const PRIVATE_SPACE_MIGRATED_AT = "2027-01-01T00:00:00.000Z";
+const PRIVATE_SPACE_STATE_COLLECTIONS = [
+  "social.impro.installedPlugin",
+  "social.impro.pluginSettings",
+  "social.impro.hiddenPost",
+  "social.impro.searchHistory",
+];
+
+function encodeRecordKey(value) {
+  const encoded = value.replace(/[^A-Za-z0-9._:-]/gu, (char) =>
+    [...new TextEncoder().encode(char)]
+      .map((byte) => `~${byte.toString(16).toUpperCase().padStart(2, "0")}`)
+      .join(""),
+  );
+  return encoded === "." || encoded === ".."
+    ? encoded.replaceAll(".", "~2E")
+    : encoded;
+}
+
 export class MockServer {
   constructor() {
     this.authorFeeds = new Map();
@@ -993,30 +1012,44 @@ export class MockServer {
     });
   }
 
-  _seedMigratedPrivateSpace() {
-    const migratedAt = "2027-01-01T00:00:00.000Z";
+  _seedPrivateSpaceMigration() {
     this._putPrivateSpaceRecord("social.impro.migration", "self", {
       version: 1,
-      migratedAt,
+      migratedAt: PRIVATE_SPACE_MIGRATED_AT,
     });
+  }
+
+  _refreshPrivateSpaceFromState() {
+    if (!this.getPrivateSpaceRecord("social.impro.migration", "self")) return;
+    for (const key of [...this.privateSpaceRecords.keys()]) {
+      if (
+        PRIVATE_SPACE_STATE_COLLECTIONS.some((collection) =>
+          key.startsWith(`${collection}/`),
+        )
+      ) {
+        this.privateSpaceRecords.delete(key);
+      }
+    }
     for (const plugin of this.installedPlugins) {
       this._putPrivateSpaceRecord(
         "social.impro.installedPlugin",
-        plugin.id,
+        encodeRecordKey(plugin.id),
         plugin,
       );
     }
     for (const [pluginId, data] of this.pluginSettings) {
-      this._putPrivateSpaceRecord("social.impro.pluginSettings", pluginId, {
-        pluginId,
-        data,
-      });
+      this._putPrivateSpaceRecord(
+        "social.impro.pluginSettings",
+        encodeRecordKey(pluginId),
+        { pluginId, data },
+      );
     }
     for (const uri of this.hiddenPostUris) {
-      this._putPrivateSpaceRecord("social.impro.hiddenPost", uri, {
-        subject: uri,
-        createdAt: migratedAt,
-      });
+      this._putPrivateSpaceRecord(
+        "social.impro.hiddenPost",
+        encodeRecordKey(uri),
+        { subject: uri, createdAt: PRIVATE_SPACE_MIGRATED_AT },
+      );
     }
     if (this.searchHistory) {
       this._putPrivateSpaceRecord("social.impro.searchHistory", "self", {
@@ -1043,19 +1076,22 @@ export class MockServer {
         data,
       ]),
     );
+    this.hiddenPostUris = records("social.impro.hiddenPost").map(
+      ({ subject }) => subject,
+    );
     const searchHistory = this.getPrivateSpaceRecord(
       "social.impro.searchHistory",
       "self",
     );
-    if (searchHistory) {
-      this.searchHistory = {
-        searches: searchHistory.searches.map(({ searchedAt, ...search }) => ({
-          ...search,
-          ts: Date.parse(searchedAt),
-        })),
-        profiles: searchHistory.profiles,
-      };
-    }
+    this.searchHistory = searchHistory
+      ? {
+          searches: searchHistory.searches.map(({ searchedAt, ...search }) => ({
+            ...search,
+            ts: Date.parse(searchedAt),
+          })),
+          profiles: searchHistory.profiles,
+        }
+      : null;
   }
 
   async _setupPrivateSpaceRoutes(page) {
@@ -1076,6 +1112,7 @@ export class MockServer {
       json(route, { uri: spaceUri }),
     );
     await page.route("**/xrpc/com.atproto.space.getRecord*", (route) => {
+      this._refreshPrivateSpaceFromState();
       const url = new URL(route.request().url());
       const collection = url.searchParams.get("collection");
       const rkey = url.searchParams.get("rkey");
@@ -1088,6 +1125,7 @@ export class MockServer {
       });
     });
     await page.route("**/xrpc/com.atproto.space.listRecords*", (route) => {
+      this._refreshPrivateSpaceFromState();
       const url = new URL(route.request().url());
       const collection = url.searchParams.get("collection");
       const records = [...this.privateSpaceRecords.entries()]
@@ -1102,6 +1140,7 @@ export class MockServer {
     });
     await page.route("**/xrpc/com.atproto.space.putRecord*", async (route) => {
       await delayWrite();
+      this._refreshPrivateSpaceFromState();
       const { collection, rkey, record } = route.request().postDataJSON();
       put(collection, rkey, record);
       this._syncFromPrivateSpace();
@@ -1111,12 +1150,14 @@ export class MockServer {
       });
     });
     await page.route("**/xrpc/com.atproto.space.deleteRecord*", (route) => {
+      this._refreshPrivateSpaceFromState();
       const { collection, rkey } = route.request().postDataJSON();
       this.privateSpaceRecords.delete(`${collection}/${rkey}`);
       this._syncFromPrivateSpace();
       return json(route, {});
     });
     await page.route("**/xrpc/com.atproto.space.applyWrites*", (route) => {
+      this._refreshPrivateSpaceFromState();
       const { writes } = route.request().postDataJSON();
       for (const write of writes) {
         if (write.$type.endsWith("#delete")) {
@@ -1132,7 +1173,7 @@ export class MockServer {
 
   async setup(page) {
     if (this.privateSpaceMigrated) {
-      this._seedMigratedPrivateSpace();
+      this._seedPrivateSpaceMigration();
     }
     await this._setupPrivateSpaceRoutes(page);
     if (this.notificationServiceDid) {
