@@ -1,0 +1,19 @@
+{
+  "lexicon": 1,
+  "id": "social.impro.pluginSettings",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "Plugin-defined data synced across devices and stored unencrypted on the user's PDS. The record key is the plugin ID.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["pluginId", "data"],
+        "properties": {
+          "pluginId": { "type": "string", "maxLength": 512 },
+          "data": { "type": "unknown" }
+        }
+      }
+    }
+  }
+}

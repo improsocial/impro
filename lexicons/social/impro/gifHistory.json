@@ -1,0 +1,25 @@
+{
+  "lexicon": 1,
+  "id": "social.impro.gifHistory",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "Recently used GIFs, newest first.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["gifs"],
+        "properties": {
+          "gifs": {
+            "type": "array",
+            "maxLength": 100,
+            "items": {
+              "type": "unknown",
+              "description": "GIF metadata from the provider."
+            }
+          }
+        }
+      }
+    }
+  }
+}

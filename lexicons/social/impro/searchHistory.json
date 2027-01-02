@@ -1,0 +1,40 @@
+{
+  "lexicon": 1,
+  "id": "social.impro.searchHistory",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "Search history, newest first.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["searches", "profiles"],
+        "properties": {
+          "searches": {
+            "type": "array",
+            "maxLength": 50,
+            "items": { "type": "ref", "ref": "#search" }
+          },
+          "profiles": {
+            "type": "array",
+            "description": "Profiles opened from search.",
+            "maxLength": 50,
+            "items": { "type": "string", "format": "did" }
+          }
+        }
+      }
+    },
+    "search": {
+      "type": "object",
+      "required": ["q", "searchedAt"],
+      "properties": {
+        "q": { "type": "string", "maxLength": 3000 },
+        "filters": {
+          "type": "unknown",
+          "description": "Active filter names mapped to string values."
+        },
+        "searchedAt": { "type": "string", "format": "datetime" }
+      }
+    }
+  }
+}

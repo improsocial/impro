@@ -1,0 +1,19 @@
+{
+  "lexicon": 1,
+  "id": "social.impro.migration",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "Last migration from Impro preferences to this space.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["version", "migratedAt"],
+        "properties": {
+          "version": { "type": "integer", "minimum": 1 },
+          "migratedAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

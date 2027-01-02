@@ -199,6 +199,10 @@ const OPTIONAL_OAUTH_REPO_SCOPES = [
   "repo:app.bsky.graph.verification",
 ];
 
+const OPTIONAL_OAUTH_SPACE_SCOPES = [
+  "space:social.impro.private?skey=self&manage=create",
+];
+
 function expandScope(scope) {
   if (scope.startsWith("rpc:")) {
     return [scope + "?aud=*"];
@@ -226,6 +230,7 @@ function buildOauthScopesString() {
     ...expandScopes(CHAT_OAUTH_REPO_SCOPES),
     ...expandScopes(OPTIONAL_OAUTH_RPC_SCOPES),
     ...expandScopes(OPTIONAL_OAUTH_REPO_SCOPES),
+    ...expandScopes(OPTIONAL_OAUTH_SPACE_SCOPES),
   ];
   return scopes.join(" ");
 }
@@ -234,4 +239,5 @@ export const OAUTH_SCOPES = buildOauthScopesString();
 export const OPTIONAL_OAUTH_SCOPES = expandScopes([
   ...OPTIONAL_OAUTH_RPC_SCOPES,
   ...OPTIONAL_OAUTH_REPO_SCOPES,
+  ...OPTIONAL_OAUTH_SPACE_SCOPES,
 ]).join(" ");

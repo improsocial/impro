@@ -1,0 +1,20 @@
+{
+  "lexicon": 1,
+  "id": "social.impro.private",
+  "defs": {
+    "main": {
+      "type": "space",
+      "key": "literal:self",
+      "title": "Impro private data",
+      "description": "Impro uses this space to sync your data across devices.",
+      "collections": [
+        "social.impro.installedPlugin",
+        "social.impro.pluginSettings",
+        "social.impro.hiddenPost",
+        "social.impro.searchHistory",
+        "social.impro.gifHistory",
+        "social.impro.migration"
+      ]
+    }
+  }
+}

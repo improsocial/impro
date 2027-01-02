@@ -17,6 +17,7 @@
     "test:e2e": "npx playwright test",
     "test:visual": "VISUAL_CAPTURE_DIR=tests/.artifacts/visual npx playwright test tests/e2e/specs/views",
     "serve:static": "node scripts/serve-static.js",
+    "publish:lexicons": "node scripts/publish-lexicons.js",
     "prepare": "husky"
   },
   "workspaces": [

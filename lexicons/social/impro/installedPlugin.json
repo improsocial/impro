@@ -1,0 +1,37 @@
+{
+  "lexicon": 1,
+  "id": "social.impro.installedPlugin",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "An installed plugin, keyed by its ID from the registry or manifest.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["id", "name", "version", "repo", "enabled", "order"],
+        "properties": {
+          "id": { "type": "string", "maxLength": 512 },
+          "name": { "type": "string", "maxLength": 640 },
+          "version": { "type": "string", "maxLength": 128 },
+          "author": { "type": "string", "maxLength": 640 },
+          "description": { "type": "string", "maxLength": 3000 },
+          "repo": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "owner/repo or host:owner/repo"
+          },
+          "enabled": { "type": "boolean" },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Lower numbers appear first."
+          },
+          "permissions": {
+            "type": "unknown",
+            "description": "Permissions approved at install or update."
+          }
+        }
+      }
+    }
+  }
+}
