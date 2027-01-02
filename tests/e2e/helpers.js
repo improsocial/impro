@@ -1,7 +1,26 @@
 import { OAUTH_SCOPES } from "../../src/oauthScopes.js";
 import { userProfile } from "./testData.js";
 
-export async function login(page, { scope = OAUTH_SCOPES } = {}) {
+const PRIVATE_SPACE_COLLECTIONS = [
+  "social.impro.gifHistory",
+  "social.impro.hiddenPost",
+  "social.impro.installedPlugin",
+  "social.impro.migration",
+  "social.impro.pluginSettings",
+  "social.impro.searchHistory",
+];
+
+function grantedScope(did) {
+  const collections = PRIVATE_SPACE_COLLECTIONS.map(
+    (collection) => `collection=${collection}`,
+  ).join("&");
+  return OAUTH_SCOPES.replace(
+    "include:social.impro.authPrivateData",
+    `space:social.impro.private?authority=${did}&skey=self&${collections}&manage=create`,
+  );
+}
+
+export async function login(page) {
   const oauthSession = {
     did: userProfile.did,
     serviceEndpoint: "https://fake.bsky.social",
@@ -12,7 +31,8 @@ export async function login(page, { scope = OAUTH_SCOPES } = {}) {
     authServerMetadata: {
       token_endpoint: `https://fake.bsky.social/oauth/token`,
     },
-    scope,
+    scope: grantedScope(userProfile.did),
+    requestedScope: OAUTH_SCOPES,
   };
   await page.addInitScript((session) => {
     if (localStorage.getItem("oauth_accounts") !== null) return;
@@ -38,7 +58,7 @@ export async function login(page, { scope = OAUTH_SCOPES } = {}) {
 // is already past its expiry so the first request triggers a refresh.
 export async function loginWithAccounts(page, accounts) {
   await page.addInitScript(
-    ({ accountsArg, scopeArg }) => {
+    ({ accountsArg, requestedScopeArg }) => {
       if (sessionStorage.getItem("test-accounts-seeded") === "true") return;
       sessionStorage.setItem("test-accounts-seeded", "true");
       const accountEntries = [];
@@ -56,7 +76,8 @@ export async function loginWithAccounts(page, accounts) {
             authServerMetadata: {
               token_endpoint: "https://fake.bsky.social/oauth/token",
             },
-            scope: scopeArg,
+            scope: account.grantedScope,
+            requestedScope: requestedScopeArg,
           };
           localStorage.setItem(
             "oauth_session:" + account.did,
@@ -72,7 +93,13 @@ export async function loginWithAccounts(page, accounts) {
       localStorage.setItem("oauth_accounts", JSON.stringify(accountEntries));
       localStorage.setItem("oauth_current_did", accountsArg[0].did);
     },
-    { accountsArg: accounts, scopeArg: OAUTH_SCOPES },
+    {
+      accountsArg: accounts.map((account) => ({
+        ...account,
+        grantedScope: grantedScope(account.did),
+      })),
+      requestedScopeArg: OAUTH_SCOPES,
+    },
   );
 }
 

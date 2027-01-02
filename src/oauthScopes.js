@@ -197,9 +197,7 @@ const OPTIONAL_OAUTH_RPC_SCOPES = [];
 
 const OPTIONAL_OAUTH_REPO_SCOPES = [];
 
-const OAUTH_SPACE_SCOPES = [
-  "space:social.impro.private?skey=self&manage=create",
-];
+const OAUTH_SPACE_SCOPES = ["include:social.impro.authPrivateData"];
 
 function expandScope(scope) {
   if (scope.startsWith("rpc:")) {

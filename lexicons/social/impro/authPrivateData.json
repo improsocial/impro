@@ -1,0 +1,20 @@
+{
+  "lexicon": 1,
+  "id": "social.impro.authPrivateData",
+  "defs": {
+    "main": {
+      "type": "permission-set",
+      "title": "Impro private data",
+      "detail": "Sync your Impro private data across devices.",
+      "permissions": [
+        {
+          "type": "permission",
+          "resource": "space",
+          "spaceType": "social.impro.private",
+          "skey": "self",
+          "manage": ["create"]
+        }
+      ]
+    }
+  }
+}

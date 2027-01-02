@@ -985,6 +985,14 @@ export class MockServer {
     return this.privateSpaceRecords.get(`${collection}/${rkey}`) ?? null;
   }
 
+  setPrivateSpaceMigrated() {
+    this.privateSpaceRecords.set("social.impro.migration/self", {
+      $type: "social.impro.migration",
+      version: 1,
+      migratedAt: "2027-01-01T00:00:00.000Z",
+    });
+  }
+
   _syncFromPrivateSpace() {
     const records = (collection) =>
       [...this.privateSpaceRecords.entries()]
