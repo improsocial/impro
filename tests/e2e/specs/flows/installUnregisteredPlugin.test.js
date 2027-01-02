@@ -42,7 +42,9 @@ test.describe("Unregistered plugin install flow", () => {
     await urlInput.fill(REPO_URL);
 
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await page
       .locator('[data-testid="install-unregistered-plugin-submit"]')

@@ -6,6 +6,7 @@ import {
   INSTALLED_PLUGINS_PREF_TYPE,
   PLUGIN_SETTINGS_PREF_TYPE,
   SEARCH_HISTORY_PREF_TYPE,
+  SPACE_MIGRATION_PREF_TYPE,
   PreferencesPrivateDataSource,
 } from "/js/privateDataPreferences.js";
 import {
@@ -139,10 +140,10 @@ describe("PreferencesPrivateDataSource", () => {
         plugins: [{ id: "alpha", enabled: true }],
       },
     ]);
-    const result = await source.updateInstalledPlugins((plugins) => [
-      ...plugins,
-      { id: "beta", enabled: false },
-    ]);
+    const result = await source.addInstalledPlugin({
+      id: "beta",
+      enabled: false,
+    });
     const expected = [
       { id: "alpha", enabled: true },
       { id: "beta", enabled: false },
@@ -169,6 +170,17 @@ describe("PreferencesPrivateDataSource", () => {
     assert.deepEqual(storedOfType(server, SEARCH_HISTORY_PREF_TYPE).length, 1);
     assert.deepEqual(storedOfType(server, GIF_HISTORY_PREF_TYPE), [
       { $type: GIF_HISTORY_PREF_TYPE, gifs: [] },
+    ]);
+  });
+
+  it("reads and records the space migration", async () => {
+    const { source, server } = await makeSource();
+    assert.equal(source.$spaceMigration.get(), null);
+    const migration = { version: 1, migratedAt: "2027-01-02T00:00:00.000Z" };
+    await source.setSpaceMigration(migration);
+    assert.deepEqual(source.$spaceMigration.get(), migration);
+    assert.deepEqual(storedOfType(server, SPACE_MIGRATION_PREF_TYPE), [
+      { $type: SPACE_MIGRATION_PREF_TYPE, ...migration },
     ]);
   });
 

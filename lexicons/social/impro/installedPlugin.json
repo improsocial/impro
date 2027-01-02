@@ -8,7 +8,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": ["id", "name", "version", "repo", "enabled", "order"],
+        "required": ["id", "name", "version", "repo", "enabled"],
         "properties": {
           "id": { "type": "string", "maxLength": 512 },
           "name": { "type": "string", "maxLength": 640 },
@@ -21,11 +21,6 @@
             "description": "owner/repo or host:owner/repo"
           },
           "enabled": { "type": "boolean" },
-          "order": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Lower numbers appear first."
-          },
           "permissions": {
             "type": "unknown",
             "description": "Permissions approved at install or update."

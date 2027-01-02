@@ -123,7 +123,9 @@ test.describe("Plugin settings view", () => {
       .locator("input[type=text]");
 
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await greetingInput.fill("Howdy");
     await greetingInput.dispatchEvent("change");
@@ -147,7 +149,9 @@ test.describe("Plugin settings view", () => {
       .locator("toggle-switch");
 
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await toggle.click();
     await putPrefs;
@@ -170,7 +174,9 @@ test.describe("Plugin settings view", () => {
       .locator("select");
 
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await dropdown.selectOption("dark");
     await putPrefs;
@@ -207,7 +213,9 @@ test.describe("Plugin settings view", () => {
       .locator("button");
 
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await resetButton.click();
     await putPrefs;

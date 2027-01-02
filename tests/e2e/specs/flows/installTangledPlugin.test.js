@@ -40,7 +40,7 @@ async function installFromUrl(page, url, pluginName) {
   await urlInput.fill(url);
 
   const putPrefs = page.waitForResponse((res) =>
-    res.url().includes("app.bsky.actor.putPreferences"),
+    /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(res.url()),
   );
   await page
     .locator('[data-testid="install-unregistered-plugin-submit"]')
@@ -177,7 +177,9 @@ test.describe("Tangled plugin install (offline mock)", () => {
       { timeout: 10000 },
     );
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await installButton.click();
     await page.locator('[data-testid="modal-confirm-button"]').click();

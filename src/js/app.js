@@ -44,6 +44,7 @@ import { DataLayer } from "/js/dataLayer/dataLayer.js";
 import { DraftMediaStore } from "/js/drafts.js";
 import { PreferencesProvider } from "/js/dataLayer/preferencesProvider.js";
 import { PreferencesPrivateDataSource } from "/js/privateDataPreferences.js";
+import { SpacePrivateDataSource } from "/js/privateData.js";
 import { LabelerDefsProvider } from "/js/dataLayer/labelerDefsProvider.js";
 import { IdentityResolver, HandleNotFoundError } from "/js/atproto.js";
 import { Router } from "/js/router.js";
@@ -64,7 +65,7 @@ import { ProfileHoverCardService } from "/js/profileHoverCardService.js";
 import { InteractionHandlers } from "/js/interactionHandlers.js";
 import { getStoredAuthKeys, logAuthEvent } from "/js/errorLogs.js";
 import { effect, untrack } from "/js/signals.js";
-import { NOTIFICATIONS_PAGE_SIZE } from "/js/config.js";
+import { NOTIFICATIONS_PAGE_SIZE, PRIVATE_SPACE_TYPE } from "/js/config.js";
 import { isInAppLinkHostname } from "/js/dataHelpers.js";
 import { linkToProfile } from "/js/navigation.js";
 import { setUpIdentityPrecaching } from "/js/identityPrecaching.js";
@@ -107,16 +108,12 @@ export async function main() {
     fetch("/loaded.txt", { cache: "no-store" }).catch(() => {});
   }
   const appViewConfig = getAppViewConfig();
-  const searchPostsV2Enabled = await auth.hasScope(
-    "rpc:app.bsky.feed.searchPostsV2",
-  );
 
   function createApi(opts = {}) {
     return new Api(session ?? null, {
       onTokenRefreshError: (did) => auth.logout(did),
       bskyAppViewServiceDid: appViewConfig.appViewServiceDid,
       chatAppViewServiceDid: appViewConfig.chatServiceDid,
-      searchPostsV2Enabled,
       ...opts,
     });
   }
@@ -141,7 +138,40 @@ export async function main() {
     preferencesApi,
     cachedState,
   );
-  const privateData = new PreferencesPrivateDataSource(preferencesProvider);
+  const preferencesPrivateData = new PreferencesPrivateDataSource(
+    preferencesProvider,
+  );
+  let privateData = preferencesPrivateData;
+  if (await auth.hasGrantedScope(`space:${PRIVATE_SPACE_TYPE}`)) {
+    const spacePrivateData = new SpacePrivateDataSource(
+      preferencesApi,
+      cachedState,
+    );
+    try {
+      await spacePrivateData.importFrom(preferencesPrivateData);
+      privateData = spacePrivateData;
+      spacePrivateData.refreshPluginSettings().catch((error) => {
+        console.warn("Error refreshing plugin settings:", error);
+      });
+    } catch (error) {
+      console.error(
+        "Error importing private data into the space, using preferences:",
+        error,
+      );
+    }
+  } else if (session) {
+    preferencesProvider
+      .revalidatePreferences()
+      .then(() => {
+        const migration = preferencesPrivateData.$spaceMigration.get();
+        if (migration) {
+          return auth.reauthForSpaceMigration(migration.migratedAt);
+        }
+      })
+      .catch((error) => {
+        console.warn("Error checking for a private data migration:", error);
+      });
+  }
   const labelerDefsProvider = new LabelerDefsProvider(
     preferencesApi,
     preferencesProvider,

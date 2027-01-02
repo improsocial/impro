@@ -46,16 +46,24 @@ describe("installed plugins", () => {
     ]);
   });
 
-  it("updateInstalledPlugins persists via updatePreferences", async () => {
-    const { provider, server } = await makeTestPluginPreferencesProvider();
+  it("updates just the requested plugins in one preferences write", async () => {
+    const { provider, server } = await makeTestPluginPreferencesProvider({
+      installedPlugins: [{ id: "a" }, { id: "b" }, { id: "c" }],
+    });
     const dataLayer = makeDataLayer(provider);
-    await dataLayer.mutations.updateInstalledPlugins(() => [
-      { id: "a", enabled: true },
-    ]);
+    await dataLayer.mutations.updateInstalledPluginRepos(
+      new Map([
+        ["a", "owner/a"],
+        ["c", "owner/c"],
+        ["removed", "owner/removed"],
+      ]),
+    );
     assert.deepEqual(storedInstalledPlugins(server), [
-      { id: "a", enabled: true },
+      { id: "a", repo: "owner/a" },
+      { id: "b" },
+      { id: "c", repo: "owner/c" },
     ]);
-    assert.deepEqual(server.putCalls, 1);
+    assert.equal(server.putCalls, 1);
   });
 
   it("$installedPlugins updates after a mutation", async () => {

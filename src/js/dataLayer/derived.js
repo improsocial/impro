@@ -352,9 +352,10 @@ export class Derived extends ReactiveStore {
     this.$pluginSettings = privateData.$pluginSettings;
     this.$pluginSettingsLoaded = privateData.$pluginSettingsLoaded;
     this.$gifHistory = privateData.$gifHistory;
-    this.$hiddenPostUris = new Signal.Computed(
-      () => new Set(privateData.$hiddenPostUris.get() ?? []),
-    );
+    this.$hiddenPostUris = new Signal.Computed(() => {
+      const uris = privateData.$hiddenPostUris.get();
+      return uris ? new Set(uris) : null;
+    });
     this.$searchHistory = new Signal.Computed(() => {
       const history = privateData.$searchHistory.get();
       if (!history) return null;
@@ -372,6 +373,13 @@ export class Derived extends ReactiveStore {
       const labelerDefs = this.$labelerDefs.get();
       if (!preferences || !labelerDefs) return null;
       return new Labeling(preferences, labelerDefs);
+    });
+    this.$postModeration = new Signal.Computed(() => {
+      const preferences = this.$preferences.get();
+      const labeling = this.$labeling.get();
+      const hiddenPostUris = this.$hiddenPostUris.get();
+      if (!preferences || !labeling || !hiddenPostUris) return null;
+      return { preferences, labeling, hiddenPostUris };
     });
     this.$notifications = new Signal.Computed(() => {
       const data = this.dataStore.$notifications.get();
@@ -435,7 +443,7 @@ export class Derived extends ReactiveStore {
     });
     this.$hydratedHashtagFeeds = new ComputedMap((hashtagKey) => {
       const data = this.dataStore.$hashtagFeeds.get(hashtagKey);
-      if (!data || !this.$labeling.get()) {
+      if (!data || !this.$postModeration.get()) {
         return null;
       }
       const hydratedFeedItems = [];
@@ -587,12 +595,12 @@ export class Derived extends ReactiveStore {
     );
     this.$postSearchResultsTop = new Signal.Computed(() => {
       const data = this.dataStore.$postSearchResultsTop.get();
-      if (!data || !this.$labeling.get()) return null;
+      if (!data || !this.$postModeration.get()) return null;
       return this.hydratePostSearchResults(data);
     });
     this.$postSearchResultsLatest = new Signal.Computed(() => {
       const data = this.dataStore.$postSearchResultsLatest.get();
-      if (!data || !this.$labeling.get()) return null;
+      if (!data || !this.$postModeration.get()) return null;
       return this.hydratePostSearchResults(data);
     });
     this.$postSearchCursorTop = new Signal.Computed(
@@ -603,7 +611,7 @@ export class Derived extends ReactiveStore {
     );
     this.$hydratedPostQuotes = new ComputedMap((postUri) => {
       const quotes = this.dataStore.$postQuotes.get(postUri);
-      if (!quotes || !this.$labeling.get()) {
+      if (!quotes || !this.$postModeration.get()) {
         return null;
       }
       const hydratedPosts = [];
@@ -663,7 +671,7 @@ export class Derived extends ReactiveStore {
     });
     this.$hydratedAuthorFeeds = new ComputedMap((feedURI) => {
       const rawFeed = this.dataStore.$authorFeeds.get(feedURI);
-      if (!rawFeed || !this.$labeling.get()) {
+      if (!rawFeed || !this.$postModeration.get()) {
         return null;
       }
       const patches = this.patchStore.$authorFeedPatches.get(feedURI) || [];
@@ -786,7 +794,7 @@ export class Derived extends ReactiveStore {
     );
     this.$hydratedBookmarks = new Signal.Computed(() => {
       const data = this.dataStore.$bookmarks.get();
-      if (!data || !this.$labeling.get()) {
+      if (!data || !this.$postModeration.get()) {
         return null;
       }
       const hydratedFeed = [];
@@ -1120,9 +1128,9 @@ export class Derived extends ReactiveStore {
   }
 
   hydratePost(post) {
-    const preferences = this.$preferences.get();
-    const labeling = this.$labeling.get();
-    if (!post || !preferences || !labeling) return null;
+    const moderation = this.$postModeration.get();
+    if (!post || !moderation) return null;
+    const { preferences, labeling, hiddenPostUris } = moderation;
     const storedAuthor = post.author?.did
       ? this.$hydratedProfiles.get(post.author.did)
       : null;
@@ -1140,7 +1148,7 @@ export class Derived extends ReactiveStore {
     result = this.attachJoinLinkPreview(result);
     result = this.hydrateQuotedAuthors(result);
     result = applyMutedWords(result, preferences);
-    result = applyIsHidden(result, this.$hiddenPostUris.get());
+    result = applyIsHidden(result, hiddenPostUris);
     const hasEdited = this.dataStore.$editedPosts.has(result.uri);
     const hasUnconfirmedEdit =
       !result.editedAt && this.dataStore.$unconfirmedEdits.has(result.uri);
@@ -1294,19 +1302,17 @@ export class Derived extends ReactiveStore {
   }
 
   _hydrateFeed(feedURI, feed, pluginFilteredFeedItems) {
-    if (!feed || !this.$labeling.get()) {
-      return null;
-    }
+    const moderation = this.$postModeration.get();
+    if (!feed || !moderation) return null;
     const hydratedFeed = {
       feed: feed.feed.map((feedItem) => this.hydrateFeedItem(feedItem)),
       cursor: feed.cursor,
     };
     if (isFollowingFeedUri(feedURI)) {
-      const preferences = this.$preferences.get();
       return filterFollowingFeed(
         hydratedFeed,
         this.currentUserDid,
-        preferences,
+        moderation.preferences,
         pluginFilteredFeedItems,
       );
     }

@@ -101,6 +101,22 @@ const BSKY_OAUTH_RPC_SCOPES = [
   "rpc:app.bsky.draft.updateDraft",
   "rpc:app.bsky.draft.deleteDraft",
   "rpc:app.bsky.graph.searchStarterPacksV2",
+  "rpc:app.bsky.feed.getPostVersions",
+  "rpc:app.bsky.feed.searchPostsV2",
+  "rpc:app.bsky.ageassurance.begin",
+  "rpc:app.bsky.ageassurance.getConfig",
+  "rpc:app.bsky.ageassurance.getState",
+  "rpc:app.bsky.embed.getEmbedExternalView",
+  "rpc:app.bsky.notification.getGroupedNotifications",
+  "rpc:app.bsky.unspecced.getSuggestedOnboardingUsers",
+  "rpc:app.bsky.unspecced.getSuggestedUsersForDiscover",
+  "rpc:app.bsky.unspecced.getSuggestedUsersForExplore",
+  "rpc:app.bsky.unspecced.getSuggestedUsersForSeeMore",
+  "rpc:app.bsky.video.startUpload",
+  "rpc:app.bsky.video.uploadPart",
+  "rpc:app.bsky.video.finishUpload",
+  "rpc:app.bsky.video.abortUpload",
+  "rpc:app.bsky.video.getUploadStatus",
 ];
 
 const BSKY_OAUTH_REPO_SCOPES = [
@@ -119,6 +135,9 @@ const BSKY_OAUTH_REPO_SCOPES = [
   "repo:app.bsky.graph.starterpack",
   "repo:app.bsky.notification.declaration",
   "repo:app.bsky.graph.referencelistoptout",
+  "repo:app.bsky.actor.link",
+  "repo:app.bsky.actor.contentVisibilityDeclaration",
+  "repo:app.bsky.graph.verification",
 ];
 
 const CHAT_OAUTH_RPC_SCOPES = [
@@ -145,32 +164,6 @@ const CHAT_OAUTH_RPC_SCOPES = [
   "rpc:chat.bsky.group.requestJoin",
   "rpc:chat.bsky.convo.getConvoMembers",
   "rpc:chat.bsky.group.createGroup",
-];
-
-const CHAT_OAUTH_REPO_SCOPES = ["repo:chat.bsky.actor.declaration"];
-
-const ATPROTO_OAUTH_RPC_SCOPES = [
-  "rpc:com.atproto.moderation.createReport",
-  "rpc:com.atproto.repo.uploadBlob",
-];
-
-const OPTIONAL_OAUTH_RPC_SCOPES = [
-  "rpc:app.bsky.feed.getPostVersions",
-  "rpc:app.bsky.feed.searchPostsV2",
-  "rpc:app.bsky.ageassurance.begin",
-  "rpc:app.bsky.ageassurance.getConfig",
-  "rpc:app.bsky.ageassurance.getState",
-  "rpc:app.bsky.embed.getEmbedExternalView",
-  "rpc:app.bsky.notification.getGroupedNotifications",
-  "rpc:app.bsky.unspecced.getSuggestedOnboardingUsers",
-  "rpc:app.bsky.unspecced.getSuggestedUsersForDiscover",
-  "rpc:app.bsky.unspecced.getSuggestedUsersForExplore",
-  "rpc:app.bsky.unspecced.getSuggestedUsersForSeeMore",
-  "rpc:app.bsky.video.startUpload",
-  "rpc:app.bsky.video.uploadPart",
-  "rpc:app.bsky.video.finishUpload",
-  "rpc:app.bsky.video.abortUpload",
-  "rpc:app.bsky.video.getUploadStatus",
   "rpc:chat.bsky.actor.exportAccountData",
   "rpc:chat.bsky.actor.getStatus",
   "rpc:chat.bsky.convo.listConvoRequests",
@@ -193,13 +186,18 @@ const OPTIONAL_OAUTH_RPC_SCOPES = [
   "rpc:chat.bsky.notification.putPreferences",
 ];
 
-const OPTIONAL_OAUTH_REPO_SCOPES = [
-  "repo:app.bsky.actor.link",
-  "repo:app.bsky.actor.contentVisibilityDeclaration",
-  "repo:app.bsky.graph.verification",
+const CHAT_OAUTH_REPO_SCOPES = ["repo:chat.bsky.actor.declaration"];
+
+const ATPROTO_OAUTH_RPC_SCOPES = [
+  "rpc:com.atproto.moderation.createReport",
+  "rpc:com.atproto.repo.uploadBlob",
 ];
 
-const OPTIONAL_OAUTH_SPACE_SCOPES = [
+const OPTIONAL_OAUTH_RPC_SCOPES = [];
+
+const OPTIONAL_OAUTH_REPO_SCOPES = [];
+
+const OAUTH_SPACE_SCOPES = [
   "space:social.impro.private?skey=self&manage=create",
 ];
 
@@ -228,9 +226,9 @@ function buildOauthScopesString() {
     ...expandScopes(ATPROTO_OAUTH_RPC_SCOPES),
     ...expandScopes(BSKY_OAUTH_REPO_SCOPES),
     ...expandScopes(CHAT_OAUTH_REPO_SCOPES),
+    ...expandScopes(OAUTH_SPACE_SCOPES),
     ...expandScopes(OPTIONAL_OAUTH_RPC_SCOPES),
     ...expandScopes(OPTIONAL_OAUTH_REPO_SCOPES),
-    ...expandScopes(OPTIONAL_OAUTH_SPACE_SCOPES),
   ];
   return scopes.join(" ");
 }
@@ -239,5 +237,4 @@ export const OAUTH_SCOPES = buildOauthScopesString();
 export const OPTIONAL_OAUTH_SCOPES = expandScopes([
   ...OPTIONAL_OAUTH_RPC_SCOPES,
   ...OPTIONAL_OAUTH_REPO_SCOPES,
-  ...OPTIONAL_OAUTH_SPACE_SCOPES,
 ]).join(" ");

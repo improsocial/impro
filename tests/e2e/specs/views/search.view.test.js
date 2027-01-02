@@ -1,7 +1,6 @@
 import { test, expect } from "../../base.js";
 import { login } from "../../helpers.js";
 import { MockServer } from "../../mockServer.js";
-import { OAUTH_SCOPES } from "../../../../src/oauthScopes.js";
 import {
   createPost,
   createProfile,
@@ -172,35 +171,6 @@ test.describe("Search view", () => {
     ).toHaveCount(1, { timeout: 10000 });
     expect(mockServer.searchPostsEndpoints).toEqual([
       "app.bsky.feed.searchPostsV2",
-    ]);
-  });
-
-  test("should fall back to v1 post search without the v2 scope", async ({
-    page,
-  }) => {
-    const mockServer = new MockServer();
-    mockServer.addSearchPosts([
-      createPost({
-        uri: "at://did:plc:author1/app.bsky.feed.post/post1",
-        text: "Hello world from search",
-      }),
-    ]);
-    await mockServer.setup(page);
-
-    const scope = OAUTH_SCOPES.split(" ")
-      .filter(
-        (granted) => !granted.startsWith("rpc:app.bsky.feed.searchPostsV2"),
-      )
-      .join(" ");
-    await login(page, { scope });
-    await page.goto("/search?q=hello");
-
-    const view = page.locator("#search-view");
-    await expect(
-      view.locator(".search-post-results-top [data-post-uri]"),
-    ).toHaveCount(1, { timeout: 10000 });
-    expect(mockServer.searchPostsEndpoints).toEqual([
-      "app.bsky.feed.searchPosts",
     ]);
   });
 
@@ -1970,7 +1940,7 @@ test.describe("Search view", () => {
           { q: "dogs", ts: 1 },
         ],
       });
-      mockServer.putPreferencesDelayMs = 2000;
+      mockServer.privateSpaceWriteDelayMs = 2000;
       await mockServer.setup(page);
 
       await login(page);
@@ -1986,7 +1956,7 @@ test.describe("Search view", () => {
         .click();
 
       // The row disappears immediately, long before the delayed
-      // putPreferences settles
+      // space write settles
       await expect(rows).toHaveCount(1, { timeout: 500 });
       await expect(rows.nth(0)).toContainText("dogs");
       expect(mockServer.searchHistory.searches.length).toBe(2);

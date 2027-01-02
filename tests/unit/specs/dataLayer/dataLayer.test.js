@@ -105,7 +105,7 @@ describe("private data loading", () => {
     assert.equal(getPreferences.mock.callCount(), 1);
   });
 
-  it("stores posts immediately and filters them when the hidden list arrives", async () => {
+  it("stores posts immediately and renders them once the hidden list arrives", async () => {
     const post = createPost({ uri: "at://did:plc:a/app.bsky.feed.post/1" });
     const privateData = privateDataSignals();
     const layer = makeTestDataLayer({
@@ -123,10 +123,32 @@ describe("private data loading", () => {
     const feed = dataStore.$homeFeeds.get("following");
     assert.equal(feed.feed[0].post.uri, post.uri);
     assert.equal(dataStore.$posts.get(post.uri).uri, post.uri);
+    dataStore.$feeds.set("custom", feed);
     dataStore.$authorFeeds.set("author-posts", feed);
     dataStore.$bookmarks.set({ bookmarks: [{ item: post }] });
+    dataStore.$hashtagFeeds.set("cats", { posts: [post] });
+    dataStore.$postSearchResultsTop.set({ posts: [post] });
+    dataStore.$postSearchResultsLatest.set({ posts: [post] });
+    dataStore.$postQuotes.set("original", { posts: [post] });
+
+    assert.equal(derived.$hydratedPosts.get(post.uri), null);
+    assert.equal(derived.$hydratedHomeFeeds.get("following"), null);
+    assert.equal(derived.$hydratedFeeds.get("custom"), null);
+    assert.equal(derived.$hydratedAuthorFeeds.get("author-posts"), null);
+    assert.equal(derived.$hydratedBookmarks.get(), null);
+    assert.equal(derived.$hydratedHashtagFeeds.get("cats"), null);
+    assert.equal(derived.$postSearchResultsTop.get(), null);
+    assert.equal(derived.$postSearchResultsLatest.get(), null);
+    assert.equal(derived.$hydratedPostQuotes.get("original"), null);
+
+    privateData.$hiddenPostUris.set([]);
     assert.equal(derived.$hydratedPosts.get(post.uri).uri, post.uri);
     assert.equal(derived.$hydratedHomeFeeds.get("following").feed.length, 1);
+    assert.equal(derived.$hydratedFeeds.get("custom").feed.length, 1);
+    assert.equal(derived.$hydratedHashtagFeeds.get("cats").feed.length, 1);
+    assert.equal(derived.$postSearchResultsTop.get().length, 1);
+    assert.equal(derived.$postSearchResultsLatest.get().length, 1);
+    assert.equal(derived.$hydratedPostQuotes.get("original").posts.length, 1);
     assert.equal(
       derived.$hydratedAuthorFeeds.get("author-posts").feed.length,
       1,
@@ -148,7 +170,9 @@ describe("private data loading", () => {
 
   it("loads posts and threads after a failed hidden posts preload", async (t) => {
     const post = createPost({ uri: "at://did:plc:a/app.bsky.feed.post/1" });
+    const privateData = privateDataSignals();
     const loadHiddenPosts = t.mock.fn(async () => {
+      privateData.$hiddenPostUris.set([]);
       throw new Error("offline");
     });
     const layer = makeTestDataLayer({
@@ -157,7 +181,7 @@ describe("private data loading", () => {
         getPostThread: async () => createThreadViewPost({ post }),
         getPostThreadOther: async () => [],
       },
-      privateData: { ...privateDataSignals(), loadHiddenPosts },
+      privateData: Object.assign(privateData, { loadHiddenPosts }),
     });
     await layer.preferencesProvider.requirePreferences();
     await layer.labelerDefsProvider.requireLabelerDefs();
@@ -169,6 +193,27 @@ describe("private data loading", () => {
     const thread = await layer.declarative.ensurePostThread(post.uri);
     assert.equal(thread.post.uri, post.uri);
     assert.equal(loadHiddenPosts.mock.callCount(), 1);
+  });
+
+  it("waits for a pending hidden posts load before returning a post", async () => {
+    const post = createPost({ uri: "at://did:plc:a/app.bsky.feed.post/1" });
+    const privateData = privateDataSignals();
+    const hiddenPosts = Promise.withResolvers();
+    privateData.loadHiddenPosts = async () => {
+      await hiddenPosts.promise;
+      privateData.$hiddenPostUris.set([post.uri]);
+    };
+    const layer = makeTestDataLayer({
+      api: { getPost: async () => post },
+      privateData,
+    });
+    await layer.preferencesProvider.requirePreferences();
+    await layer.labelerDefsProvider.requireLabelerDefs();
+    layer.requests.loadHiddenPosts();
+
+    const result = layer.declarative.ensurePost(post.uri);
+    hiddenPosts.resolve();
+    assert.equal((await result).viewer.isHidden, true);
   });
 
   it("loads missing private data once and returns the derived values", async () => {

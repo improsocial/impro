@@ -110,7 +110,7 @@ test("a menu action calls the provider and disappears when it is disabled", asyn
   await page.goto("/plugins/installed");
   const row = page.locator(".plugin-list-item", { hasText: provider.name });
   const saved = page.waitForResponse((res) =>
-    res.url().includes("app.bsky.actor.putPreferences"),
+    /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(res.url()),
   );
   await row.locator(".plugin-toggle").click();
   await saved;

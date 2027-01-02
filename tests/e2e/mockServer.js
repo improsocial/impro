@@ -171,6 +171,9 @@ export class MockServer {
     // Remaining InvalidSwap failures the next putStatusRecord calls will emit
     this.invalidSwapRemaining = 0;
     this.statusCounter = 0;
+    // "collection/rkey" -> record value in the private space
+    this.privateSpaceRecords = new Map();
+    this.privateSpaceWriteDelayMs = 0;
   }
 
   // Make slingshot fail to resolve identities, so the app falls back to
@@ -978,7 +981,117 @@ export class MockServer {
     );
   }
 
+  getPrivateSpaceRecord(collection, rkey) {
+    return this.privateSpaceRecords.get(`${collection}/${rkey}`) ?? null;
+  }
+
+  _syncFromPrivateSpace() {
+    const records = (collection) =>
+      [...this.privateSpaceRecords.entries()]
+        .filter(([key]) => key.startsWith(`${collection}/`))
+        .map(([, value]) => value);
+    this.installedPlugins = records("social.impro.installedPlugin")
+      .sort((a, b) => a.order - b.order)
+      .map(({ $type, order, ...plugin }) => plugin);
+    this.pluginSettings = new Map(
+      records("social.impro.pluginSettings").map(({ pluginId, data }) => [
+        pluginId,
+        data,
+      ]),
+    );
+    const searchHistory = this.getPrivateSpaceRecord(
+      "social.impro.searchHistory",
+      "self",
+    );
+    if (searchHistory) {
+      this.searchHistory = {
+        searches: searchHistory.searches.map(({ searchedAt, ...search }) => ({
+          ...search,
+          ts: Date.parse(searchedAt),
+        })),
+        profiles: searchHistory.profiles,
+      };
+    }
+  }
+
+  async _setupPrivateSpaceRoutes(page) {
+    const spaceUri = `at:space/${userProfile.did}/social.impro.private/self`;
+    const json = (route, body, status = 200) =>
+      route.fulfill({
+        status,
+        contentType: "application/json",
+        body: JSON.stringify(body),
+      });
+    const delayWrite = () =>
+      new Promise((resolve) =>
+        setTimeout(resolve, this.privateSpaceWriteDelayMs),
+      );
+    const put = (collection, rkey, value) => {
+      this.privateSpaceRecords.set(`${collection}/${rkey}`, {
+        $type: collection,
+        ...value,
+      });
+    };
+    await page.route("**/xrpc/com.atproto.space.createSpace*", (route) =>
+      json(route, { uri: spaceUri }),
+    );
+    await page.route("**/xrpc/com.atproto.space.getRecord*", (route) => {
+      const url = new URL(route.request().url());
+      const collection = url.searchParams.get("collection");
+      const rkey = url.searchParams.get("rkey");
+      const value = this.getPrivateSpaceRecord(collection, rkey);
+      if (!value) return json(route, { error: "RecordNotFound" }, 400);
+      return json(route, {
+        uri: `${spaceUri}/${collection}/${rkey}`,
+        cid: "bafyspacerecord",
+        value,
+      });
+    });
+    await page.route("**/xrpc/com.atproto.space.listRecords*", (route) => {
+      const url = new URL(route.request().url());
+      const collection = url.searchParams.get("collection");
+      const records = [...this.privateSpaceRecords.entries()]
+        .filter(([key]) => key.startsWith(`${collection}/`))
+        .map(([key, value]) => ({
+          collection,
+          rkey: key.slice(collection.length + 1),
+          cid: "bafyspacerecord",
+          value,
+        }));
+      return json(route, { records });
+    });
+    await page.route("**/xrpc/com.atproto.space.putRecord*", async (route) => {
+      await delayWrite();
+      const { collection, rkey, record } = route.request().postDataJSON();
+      put(collection, rkey, record);
+      this._syncFromPrivateSpace();
+      return json(route, {
+        uri: `${spaceUri}/${collection}/${rkey}`,
+        cid: "bafyspacerecord",
+      });
+    });
+    await page.route("**/xrpc/com.atproto.space.deleteRecord*", (route) => {
+      const { collection, rkey } = route.request().postDataJSON();
+      this.privateSpaceRecords.delete(`${collection}/${rkey}`);
+      this._syncFromPrivateSpace();
+      return json(route, {});
+    });
+    await page.route("**/xrpc/com.atproto.space.applyWrites*", (route) => {
+      const { writes } = route.request().postDataJSON();
+      for (const write of writes) {
+        if (write.$type.endsWith("#delete")) {
+          this.privateSpaceRecords.delete(`${write.collection}/${write.rkey}`);
+        } else {
+          put(write.collection, write.rkey, write.value);
+        }
+      }
+      this._syncFromPrivateSpace();
+      return json(route, { results: [] });
+    });
+  }
+
   async setup(page) {
+    await this._setupPrivateSpaceRoutes(page);
     if (this.notificationServiceDid) {
       await page.addInitScript((did) => {
         localStorage.setItem("push-notification-service", did);

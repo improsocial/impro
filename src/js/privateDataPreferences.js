@@ -11,6 +11,8 @@ export const INSTALLED_PLUGINS_PREF_TYPE =
 export const SEARCH_HISTORY_PREF_TYPE =
   "app.bsky.actor.defs#improSearchHistoryPref";
 export const GIF_HISTORY_PREF_TYPE = "app.bsky.actor.defs#improGifHistoryPref";
+export const SPACE_MIGRATION_PREF_TYPE =
+  "app.bsky.actor.defs#improSpaceMigrationPref";
 
 function getPreference(preferences, type) {
   return preferences.obj.find((preference) => preference.$type === type);
@@ -72,6 +74,19 @@ const gifHistoryEntry = {
     withPreferenceFields(preferences, GIF_HISTORY_PREF_TYPE, { gifs }),
 };
 
+const spaceMigrationEntry = {
+  read: (preferences) => {
+    const preference = getPreference(preferences, SPACE_MIGRATION_PREF_TYPE);
+    if (!preference) return null;
+    return { version: preference.version, migratedAt: preference.migratedAt };
+  },
+  write: (preferences, { version, migratedAt }) =>
+    withPreferenceFields(preferences, SPACE_MIGRATION_PREF_TYPE, {
+      version,
+      migratedAt,
+    }),
+};
+
 function pluginSettingsEntry(pluginId) {
   return {
     read: (preferences) =>
@@ -112,6 +127,7 @@ export class PreferencesPrivateDataSource {
     this.$hiddenPostUris = new Signal.Computed(() => read(hiddenPostsEntry));
     this.$searchHistory = new Signal.Computed(() => read(searchHistoryEntry));
     this.$gifHistory = new Signal.Computed(() => read(gifHistoryEntry));
+    this.$spaceMigration = new Signal.Computed(() => read(spaceMigrationEntry));
   }
 
   async loadInstalledPlugins() {
@@ -134,8 +150,34 @@ export class PreferencesPrivateDataSource {
     await this.preferencesProvider.revalidatePreferences();
   }
 
-  updateInstalledPlugins(update) {
-    return this._update(installedPluginsEntry, update);
+  addInstalledPlugin(plugin) {
+    return this._update(installedPluginsEntry, (plugins) => [
+      ...plugins,
+      plugin,
+    ]);
+  }
+
+  removeInstalledPlugin(pluginId) {
+    return this._update(installedPluginsEntry, (plugins) =>
+      plugins.filter((plugin) => plugin.id !== pluginId),
+    );
+  }
+
+  updateInstalledPlugins(pluginIds, update, { skipMissing = false } = {}) {
+    const ids = new Set(pluginIds);
+    return this._update(installedPluginsEntry, (plugins) => {
+      if (!skipMissing) {
+        const installed = new Set(plugins.map((plugin) => plugin.id));
+        for (const id of ids) {
+          if (!installed.has(id)) {
+            throw new Error(`Plugin not installed: ${id}`);
+          }
+        }
+      }
+      return plugins.map((plugin) =>
+        ids.has(plugin.id) ? update(plugin) : plugin,
+      );
+    });
   }
 
   setPluginSettings(pluginId, data) {
@@ -162,6 +204,10 @@ export class PreferencesPrivateDataSource {
 
   updateGifHistory(update) {
     return this._update(gifHistoryEntry, update);
+  }
+
+  setSpaceMigration(migration) {
+    return this._update(spaceMigrationEntry, () => migration);
   }
 
   async _update(entry, update) {

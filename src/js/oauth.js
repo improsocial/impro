@@ -540,6 +540,10 @@ export class Session {
   get scope() {
     return this.sessionData.scope ?? null;
   }
+
+  get requestedScope() {
+    return this.sessionData.requestedScope ?? null;
+  }
 }
 
 class AuthServer {
@@ -686,6 +690,7 @@ export class OauthClient {
       authServerMetadata,
       redirectUri: this.redirectUri,
       assertionUrl: this.assertionUrl,
+      requestedScope: scope,
       createdAt: Date.now(),
     };
     localStorage.setItem(
@@ -757,6 +762,7 @@ export class OauthClient {
       expiresAt: Date.now() + tokenResponse.expires_in * 1000,
       did: tokenResponse.sub,
       scope: tokenResponse.scope,
+      requestedScope: inFlightData.requestedScope,
       serviceEndpoint: inFlightData.serviceEndpoint,
       authServerUrl: inFlightData.authServerUrl,
       authServerMetadata: inFlightData.authServerMetadata,
@@ -797,15 +803,23 @@ export class OauthClient {
         SESSION_KEY_PREFIX + account.did,
       );
       if (sessionDataStr === null) {
-        return { ...account, scope: null, needsReauth: true };
+        return {
+          ...account,
+          scope: null,
+          requestedScope: null,
+          needsReauth: true,
+        };
       }
       let scope = null;
+      let requestedScope = null;
       try {
-        scope = JSON.parse(sessionDataStr)?.scope ?? null;
+        const sessionData = JSON.parse(sessionDataStr);
+        scope = sessionData?.scope ?? null;
+        requestedScope = sessionData?.requestedScope ?? null;
       } catch {
         // pass
       }
-      return { ...account, scope, needsReauth: false };
+      return { ...account, scope, requestedScope, needsReauth: false };
     });
   }
 

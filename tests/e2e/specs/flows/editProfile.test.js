@@ -3,7 +3,6 @@ import { test, expect } from "../../base.js";
 import { login } from "../../helpers.js";
 import { userProfile } from "../../testData.js";
 import { MockServer } from "../../mockServer.js";
-import { OAUTH_SCOPES } from "../../../../src/oauthScopes.js";
 import {
   createProfile,
   createProfileLinkView,
@@ -692,33 +691,6 @@ test.describe("Edit profile flow", () => {
       expect(mockServer.deletedProfileLinkUris).toEqual([
         `at://${userProfile.did}/app.bsky.actor.link/link1`,
       ]);
-    });
-
-    test("should hide the links editor when the session lacks the link scope", async ({
-      page,
-    }) => {
-      const mockServer = new MockServer();
-      mockServer.addProfile(createUserWithLinks());
-      await mockServer.setup(page);
-      await login(page, {
-        scope: OAUTH_SCOPES.split(" ")
-          .filter((scope) => !scope.startsWith("repo:app.bsky.actor.link"))
-          .join(" "),
-      });
-      await page.goto(`/profile/${userProfile.did}`);
-
-      const profileView = page.locator("#profile-view");
-      await expect(
-        profileView.locator('[data-testid="profile-link"]'),
-      ).toHaveCount(2, { timeout: 10000 });
-      await profileView.locator('[data-testid="edit-profile-button"]').click();
-      const dialog = page.locator("edit-profile-dialog");
-      await expect(
-        dialog.locator('[data-testid="edit-profile-display-name"]'),
-      ).toBeVisible({ timeout: 5000 });
-      await expect(
-        dialog.locator('[data-testid="edit-profile-links"]'),
-      ).toHaveCount(0);
     });
 
     test("should reorder links by dragging", async ({ page }) => {

@@ -906,6 +906,38 @@ describe("getMissingScopes", () => {
   });
 });
 
+describe("getMissingScopes with requested and space scopes", () => {
+  const spaceScope = "space:social.impro.private?skey=self&manage=create";
+
+  it("does not report scopes the login requested but the server declined", () => {
+    const result = getMissingScopes(
+      "atproto rpc:a",
+      `atproto rpc:a ${spaceScope}`,
+      "",
+      `atproto rpc:a ${spaceScope}`,
+    );
+    assert.deepEqual(result, []);
+  });
+
+  it("reports required scopes added after the login", () => {
+    const result = getMissingScopes(
+      "atproto rpc:a",
+      `atproto rpc:a ${spaceScope}`,
+      "",
+      "atproto rpc:a",
+    );
+    assert.deepEqual(result, [spaceScope]);
+  });
+
+  it("matches a granted space scope by its resource", () => {
+    const result = getMissingScopes(
+      "atproto space:social.impro.private?authority=did:plc:a&skey=self&collection=social.impro.hiddenPost&manage=create",
+      `atproto ${spaceScope}`,
+    );
+    assert.deepEqual(result, []);
+  });
+});
+
 describe("Auth.hasScope", () => {
   it("returns false when there is no session", async () => {
     const manager = new Auth(makeMockProvider());
@@ -1083,5 +1115,53 @@ describe("Auth.ensureCurrentScopes", () => {
       "expected a redirect despite logout error",
     );
     assert(capturedHrefs[0].includes("/login"));
+  });
+});
+
+describe("Auth.reauthForSpaceMigration", () => {
+  const migratedAt = "2027-01-02T00:00:00.000Z";
+
+  afterEach(() => {
+    globalThis.window = originalWindow;
+    localStorage.removeItem("space-reauth:did:plc:me");
+  });
+
+  function makeProvider() {
+    const provider = makeMockProvider();
+    provider.getSession = mock.fn(() =>
+      Promise.resolve({ did: "did:plc:me", scope: "atproto" }),
+    );
+    return provider;
+  }
+
+  it("does nothing when there is no session", async () => {
+    const capturedHrefs = mockWindowLocation();
+    const provider = makeMockProvider();
+    await new Auth(provider).reauthForSpaceMigration(migratedAt);
+    assert.equal(capturedHrefs.length, 0);
+    assert.equal(provider.logout.mock.callCount(), 0);
+  });
+
+  it("logs out and redirects to login once per migration", async () => {
+    const capturedHrefs = mockWindowLocation();
+    const provider = makeProvider();
+    new Auth(provider).reauthForSpaceMigration(migratedAt);
+    await waitFor(() => capturedHrefs.length > 0);
+    assert.equal(provider.logout.mock.callCount(), 1);
+    assert(capturedHrefs[0].includes("/login"));
+
+    await new Auth(provider).reauthForSpaceMigration(migratedAt);
+    assert.equal(provider.logout.mock.callCount(), 1);
+    assert.equal(capturedHrefs.length, 1);
+  });
+
+  it("forces another re-login for a later migration", async () => {
+    const capturedHrefs = mockWindowLocation();
+    const provider = makeProvider();
+    new Auth(provider).reauthForSpaceMigration(migratedAt);
+    await waitFor(() => capturedHrefs.length === 1);
+    new Auth(provider).reauthForSpaceMigration("2027-02-01T00:00:00.000Z");
+    await waitFor(() => capturedHrefs.length === 2);
+    assert.equal(provider.logout.mock.callCount(), 2);
   });
 });

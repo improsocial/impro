@@ -300,17 +300,31 @@ function scopeListIncludes(scopeList, scope) {
     .some((granted) => granted === scope || granted.startsWith(scope + "?"));
 }
 
+function splitScopes(scope) {
+  return (scope ?? "").split(/\s+/).filter(Boolean);
+}
+
+function scopeGrantKey(scope) {
+  return scope.startsWith("space:") ? scope.split("?")[0] : scope;
+}
+
+const SPACE_REAUTH_KEY_PREFIX = "space-reauth:";
+
 export function getMissingScopes(
   grantedScope,
   requiredScope,
   optionalScope = "",
+  requestedScope = "",
 ) {
-  const granted = new Set(grantedScope.split(/\s+/).filter(Boolean));
-  const optional = new Set(optionalScope.split(/\s+/).filter(Boolean));
-  return requiredScope
-    .split(/\s+/)
-    .filter(Boolean)
-    .filter((scope) => !granted.has(scope) && !optional.has(scope));
+  const granted = new Set(splitScopes(grantedScope).map(scopeGrantKey));
+  const optional = new Set(splitScopes(optionalScope));
+  const requested = new Set(splitScopes(requestedScope));
+  return splitScopes(requiredScope).filter(
+    (scope) =>
+      !granted.has(scopeGrantKey(scope)) &&
+      !optional.has(scope) &&
+      !requested.has(scope),
+  );
 }
 
 export class Auth {
@@ -357,8 +371,12 @@ export class Auth {
     return accounts.map((account) => {
       const scopesOutOfDate =
         account.scope != null &&
-        getMissingScopes(account.scope, requiredScope, optionalScope).length >
-          0;
+        getMissingScopes(
+          account.scope,
+          requiredScope,
+          optionalScope,
+          account.requestedScope,
+        ).length > 0;
       return {
         ...account,
         needsReauth: account.needsReauth || scopesOutOfDate,
@@ -455,10 +473,26 @@ export class Auth {
       session.scope,
       window.env.oauthScopes,
       window.env.oauthOptionalScopes ?? "",
+      session.requestedScope,
     );
     if (missing.length === 0) return;
     console.warn("OAuth scopes are out of date, forcing re-auth:", missing);
     logAuthEvent("scopes-out-of-date", { did: session.did, missing });
+    return this._forceReauth();
+  }
+
+  async reauthForSpaceMigration(migratedAt) {
+    const session = await this.provider.getSession();
+    if (!session) return;
+    const key = SPACE_REAUTH_KEY_PREFIX + session.did;
+    if (localStorage.getItem(key) === migratedAt) return;
+    localStorage.setItem(key, migratedAt);
+    console.warn("Private data moved to the space, forcing re-auth");
+    logAuthEvent("private-data-moved-to-space", { did: session.did });
+    return this._forceReauth();
+  }
+
+  async _forceReauth() {
     try {
       await this.logout();
     } catch (error) {

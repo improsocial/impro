@@ -1217,7 +1217,7 @@ describe("searchPosts", () => {
       posts: [{ uri: "post1" }],
       cursor: "next",
     });
-    const api = new Api(session, { searchPostsV2Enabled: true });
+    const api = new Api(session);
 
     const result = await api.searchPosts("hello");
 
@@ -1232,7 +1232,7 @@ describe("searchPosts", () => {
 
   it("should map the latest sort to recent", async () => {
     const session = createMockSession({ posts: [] });
-    const api = new Api(session, { searchPostsV2Enabled: true });
+    const api = new Api(session);
 
     await api.searchPosts("hello", { sort: "latest" });
 
@@ -1240,24 +1240,9 @@ describe("searchPosts", () => {
     assert.equal(new URL(url).searchParams.get("sort"), "recent");
   });
 
-  it("should fall back to v1 search when v2 is not enabled", async () => {
-    const session = createMockSession({ posts: [], cursor: "next" });
-    const api = new Api(session);
-
-    const result = await api.searchPosts("hello", { sort: "latest" });
-
-    const { url } = session.getLastFetchOptions();
-    const parsed = new URL(url);
-    assert(parsed.pathname.endsWith("/app.bsky.feed.searchPosts"));
-    assert.equal(parsed.searchParams.get("q"), "hello");
-    assert.equal(parsed.searchParams.get("sort"), "latest");
-    assert.equal(parsed.searchParams.get("allTime"), null);
-    assert.deepEqual(result.cursor, "next");
-  });
-
   it("should pass structured searchPostsV2 filter params", async () => {
     const session = createMockSession({ posts: [] });
-    const api = new Api(session, { searchPostsV2Enabled: true });
+    const api = new Api(session);
 
     await api.searchPosts("cats", {
       filters: {

@@ -1450,6 +1450,7 @@ describe("oauth", () => {
       refreshToken = "rt-" + sub,
       expiresIn = 3600,
       createdAt = Date.now(),
+      requestedScope = "atproto",
     } = {},
   ) {
     const inFlightData = {
@@ -1461,6 +1462,7 @@ describe("oauth", () => {
       authServerMetadata: { token_endpoint: tokenUrl },
       redirectUri: "https://app.example.com/callback",
       assertionUrl: null,
+      requestedScope,
       createdAt,
     };
     localStorage.setItem(
@@ -1483,6 +1485,18 @@ describe("oauth", () => {
   }
 
   describe("multi-account storage and indexing", () => {
+    it("records the requested scope on the session and the account", async () => {
+      const client = await buildClient();
+      await runCallback(client, {
+        requestId: "r1",
+        sub: "did:plc:alice",
+        requestedScope: "atproto rpc:a",
+      });
+      const session = await client.getSession("did:plc:alice");
+      assert.equal(session.requestedScope, "atproto rpc:a");
+      assert.equal(client.listAccounts()[0].requestedScope, "atproto rpc:a");
+    });
+
     it("two callbacks for different subs produce two retrievable sessions", async () => {
       const client = await buildClient();
       await runCallback(client, { requestId: "r1", sub: "did:plc:alice" });

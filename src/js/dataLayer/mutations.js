@@ -912,34 +912,25 @@ export class Mutations {
     );
   }
 
-  async updateInstalledPlugins(update) {
-    await this.privateData.updateInstalledPlugins(update);
-  }
-
   async addInstalledPlugin(plugin) {
-    await this.updateInstalledPlugins((installedPlugins) => [
-      ...installedPlugins,
-      plugin,
-    ]);
+    await this.privateData.addInstalledPlugin(plugin);
   }
 
   async removeInstalledPlugin(pluginId) {
-    await this.updateInstalledPlugins((installedPlugins) =>
-      installedPlugins.filter((plugin) => plugin.id !== pluginId),
-    );
+    await this.privateData.removeInstalledPlugin(pluginId);
   }
 
   async updateInstalledPlugin(pluginId, update) {
-    await this.updateInstalledPlugins((installedPlugins) => {
-      if (!installedPlugins.some((plugin) => plugin.id === pluginId)) {
-        throw new Error(
-          `Tried to update preference for uninstalled plugin: ${pluginId}`,
-        );
-      }
-      return installedPlugins.map((plugin) =>
-        plugin.id === pluginId ? update(plugin) : plugin,
-      );
-    });
+    await this.privateData.updateInstalledPlugins([pluginId], update);
+  }
+
+  async updateInstalledPluginRepos(reposById) {
+    if (reposById.size === 0) return;
+    await this.privateData.updateInstalledPlugins(
+      [...reposById.keys()],
+      (plugin) => ({ ...plugin, repo: reposById.get(plugin.id) }),
+      { skipMissing: true },
+    );
   }
 
   async setPluginEnabled(pluginId) {
@@ -957,20 +948,11 @@ export class Mutations {
   }
 
   async setPluginsDisabled(pluginIds) {
-    const ids = new Set(pluginIds);
-    if (ids.size === 0) return;
-    await this.updateInstalledPlugins((installedPlugins) => {
-      for (const pluginId of ids) {
-        if (!installedPlugins.some((plugin) => plugin.id === pluginId)) {
-          throw new Error(
-            `Tried to update preference for uninstalled plugin: ${pluginId}`,
-          );
-        }
-      }
-      return installedPlugins.map((plugin) =>
-        ids.has(plugin.id) ? { ...plugin, enabled: false } : plugin,
-      );
-    });
+    if (pluginIds.length === 0) return;
+    await this.privateData.updateInstalledPlugins(pluginIds, (entry) => ({
+      ...entry,
+      enabled: false,
+    }));
   }
 
   async writePluginSettings(pluginId, data) {

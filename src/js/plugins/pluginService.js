@@ -1230,25 +1230,15 @@ export class PluginService extends ReactiveStore {
   }
 
   async _reconcileInstalledPluginRepos(listings) {
-    // If a plugin is installed but its repo URL has changed, update it in preferences
-    const listingById = new Map(
-      listings.map((listing) => [listing.id, listing]),
-    );
-    const newRepoFor = (plugin) => {
-      const listing = listingById.get(plugin.id);
-      return listing?.repo && listing.repo !== plugin.repo
-        ? listing.repo
-        : null;
-    };
+    const repos = new Map(listings.map(({ id, repo }) => [id, repo]));
     const installedPlugins =
       await this._dataLayer.declarative.ensureInstalledPlugins();
-    if (!installedPlugins.some(newRepoFor)) return;
-    await this._dataLayer.mutations.updateInstalledPlugins((plugins) =>
-      plugins.map((plugin) => {
-        const repo = newRepoFor(plugin);
-        return repo ? { ...plugin, repo } : plugin;
-      }),
-    );
+    const changedRepos = new Map();
+    for (const plugin of installedPlugins) {
+      const repo = repos.get(plugin.id);
+      if (repo && repo !== plugin.repo) changedRepos.set(plugin.id, repo);
+    }
+    await this._dataLayer.mutations.updateInstalledPluginRepos(changedRepos);
   }
 
   // Registry convenience methods

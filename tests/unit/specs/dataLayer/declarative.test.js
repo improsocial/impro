@@ -17,6 +17,7 @@ const mapSig = (getter) => ({ get: (key) => getter(key) });
 function createMockDerived(data = {}) {
   return {
     $currentUser: sig(() => data.currentUser ?? null),
+    $hiddenPostUris: sig(() => new Set()),
     $hydratedDetailedProfiles: mapSig((did) => data.profiles?.[did] ?? null),
     $hydratedProfiles: mapSig((did) => data.basicProfiles?.[did] ?? null),
     $knownFollowers: mapSig((did) => data.knownFollowers?.[did] ?? null),
@@ -423,6 +424,7 @@ describe("ensurePostThread", () => {
     let callCount = 0;
 
     const derived = {
+      $hiddenPostUris: sig(() => new Set()),
       $hydratedPostThreads: mapSig(() => {
         callCount++;
         return callCount > 1 ? postThread : null;
@@ -482,6 +484,7 @@ describe("ensurePost", () => {
     let callCount = 0;
 
     const derived = {
+      $hiddenPostUris: sig(() => new Set()),
       $hydratedPosts: mapSig(() => {
         callCount++;
         return callCount > 1 ? post : null;
@@ -544,6 +547,7 @@ describe("ensurePosts", () => {
     let loadedWith = null;
 
     const derived = {
+      $hiddenPostUris: sig(() => new Set()),
       $hydratedPosts: mapSig((uri) => store[uri] ?? null),
     };
     const requests = {
@@ -562,6 +566,7 @@ describe("ensurePosts", () => {
 
   it("returns null entries for posts still missing after load", async () => {
     const derived = {
+      $hiddenPostUris: sig(() => new Set()),
       $hydratedPosts: mapSig(() => null),
     };
     const requests = { loadPosts: async () => {} };

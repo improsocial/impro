@@ -39,7 +39,9 @@ test.describe("Remote plugin install flow", () => {
       { timeout: 10000 },
     );
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await installButton.click();
     await page.locator('[data-testid="modal-confirm-button"]').click();

@@ -85,7 +85,9 @@ test.describe("Community plugin listing view", () => {
     });
 
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await button.click();
     await expect(
@@ -126,7 +128,9 @@ test.describe("Community plugin listing view", () => {
     const confirmButton = page.locator("button.confirm-button");
     await expect(confirmButton).toBeVisible({ timeout: 5000 });
     const putPrefs = page.waitForResponse((res) =>
-      res.url().includes("app.bsky.actor.putPreferences"),
+      /com\.atproto\.space\.(putRecord|applyWrites|deleteRecord)/.test(
+        res.url(),
+      ),
     );
     await confirmButton.click();
     await putPrefs;

@@ -10,10 +10,7 @@ import {
 } from "/js/utils.js";
 import { logAuthEvent } from "/js/errorLogs.js";
 import { linkToLogin } from "/js/navigation.js";
-import {
-  buildSearchPostsV2Params,
-  buildSearchPostsV1Params,
-} from "/js/searchFilters.js";
+import { buildSearchPostsV2Params } from "/js/searchFilters.js";
 import {
   PUBLIC_SERVICE_ENDPOINT_URL,
   BSKY_APPVIEW_SERVICE_DID,
@@ -134,7 +131,6 @@ export class Api {
       chatAppViewServiceDid = BSKY_CHAT_SERVICE_DID,
       getLabelerDids = null,
       waitForLabelerDefs = null,
-      searchPostsV2Enabled = false,
     } = {},
   ) {
     this.isAuthenticated = !!session;
@@ -144,7 +140,6 @@ export class Api {
     this.chatAppViewServiceDid = chatAppViewServiceDid;
     this.getLabelerDids = getLabelerDids;
     this.waitForLabelerDefs = waitForLabelerDefs;
-    this.searchPostsV2Enabled = searchPostsV2Enabled;
   }
 
   async appViewRequest(path, options = {}) {
@@ -824,9 +819,6 @@ export class Api {
     query,
     { limit = 25, sort = "top", cursor = "", filters = null } = {},
   ) {
-    if (!this.searchPostsV2Enabled) {
-      return this._searchPostsV1(query, { limit, sort, cursor, filters });
-    }
     const queryParams = {
       ...buildSearchPostsV2Params(query, filters),
       limit,
@@ -837,21 +829,6 @@ export class Api {
       queryParams.cursor = cursor;
     }
     const res = await this.appViewRequest(`app.bsky.feed.searchPostsV2`, {
-      query: queryParams,
-    });
-    return res.data;
-  }
-
-  async _searchPostsV1(query, { limit, sort, cursor, filters = null }) {
-    const queryParams = {
-      ...buildSearchPostsV1Params(query, filters),
-      limit,
-      sort,
-    };
-    if (cursor) {
-      queryParams.cursor = cursor;
-    }
-    const res = await this.appViewRequest(`app.bsky.feed.searchPosts`, {
       query: queryParams,
     });
     return res.data;

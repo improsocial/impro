@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A hidden post, keyed by a hash of its URI.",
+      "description": "A hidden post, keyed by its encoded URI.",
       "key": "any",
       "record": {
         "type": "object",

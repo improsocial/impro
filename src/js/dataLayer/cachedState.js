@@ -23,6 +23,10 @@ export function createCachedState(session) {
   cachedState.$labelerDefs = new Signal.State(null);
   cachedState.$currentUser = new Signal.State(null);
   cachedState.$pinnedItems = new Signal.State(null);
+  cachedState.$privateInstalledPlugins = new Signal.State(null);
+  cachedState.$privateHiddenPostUris = new Signal.State(null);
+  cachedState.$privatePluginSettings = new Signal.State(null);
+  cachedState.$privateDataMigrationVersion = new Signal.State(null);
   return cachedState;
 }
 

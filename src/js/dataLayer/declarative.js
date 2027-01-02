@@ -120,7 +120,14 @@ export class Declarative {
     return profileDids.map((did) => getProfile(did) ?? null);
   }
 
+  async ensureHiddenPosts() {
+    if (this.derived.$hiddenPostUris.get() === null) {
+      await this.requests.loadHiddenPosts().catch(() => {});
+    }
+  }
+
   async ensurePostThread(postURI) {
+    await this.ensureHiddenPosts();
     let postThread = this.derived.$hydratedPostThreads.get(postURI);
     if (!postThread) {
       await this.requests.loadPostThread(postURI);
@@ -133,6 +140,7 @@ export class Declarative {
   }
 
   async ensurePost(postURI) {
+    await this.ensureHiddenPosts();
     let post = this.derived.$hydratedPosts.get(postURI);
     if (!post) {
       await this.requests.loadPost(postURI);
@@ -145,6 +153,7 @@ export class Declarative {
   }
 
   async ensurePosts(postURIs) {
+    await this.ensureHiddenPosts();
     const getPost = (uri) => this.derived.$hydratedPosts.get(uri);
     const missing = postURIs.filter((uri) => !getPost(uri));
     if (missing.length > 0) {

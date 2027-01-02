@@ -1212,9 +1212,12 @@ describe("registry listings loader/selector", () => {
     });
     await service.loadRegistryListings();
     assert.deepEqual(service.$registryListings.get()[0].installed, false);
-    await service._dataLayer.mutations.updateInstalledPlugins(() => [
-      { id: "alpha", version: "1.0.0", repo: "ow/alpha", enabled: true },
-    ]);
+    await service._dataLayer.mutations.addInstalledPlugin({
+      id: "alpha",
+      version: "1.0.0",
+      repo: "ow/alpha",
+      enabled: true,
+    });
     assert.deepEqual(service.$registryListings.get()[0].installed, true);
   });
 

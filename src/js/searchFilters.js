@@ -341,29 +341,6 @@ export function buildSearchPostsV2Params(query = "", filters = null) {
   return params;
 }
 
-export function buildSearchPostsV1Params(query = "", filters = null) {
-  const params = {};
-  const f = filters || {};
-
-  let finalQuery = (query || "").trim();
-  if (f.from === "me" && !tokenizeSearchQuery(finalQuery).includes("from:me")) {
-    finalQuery = finalQuery ? `${finalQuery} from:me` : "from:me";
-  }
-  if (finalQuery) params.q = finalQuery;
-
-  const first = (val) => val?.split(/\s+/).filter(Boolean)[0];
-  if (f.author) params.author = first(f.author);
-  if (f.mentions) params.mentions = first(f.mentions);
-  if (f.domain) params.domain = first(f.domain);
-  if (f.url) params.url = first(f.url);
-  if (f.tag) params.tag = f.tag.split(/\s+/).filter(Boolean);
-  if (f.lang) params.lang = f.lang;
-  if (f.since) params.since = f.since;
-  if (f.until) params.until = f.until;
-
-  return params;
-}
-
 export function describeActiveFilters(filters = {}) {
   const chips = [];
   if (filters.media === "true") {
