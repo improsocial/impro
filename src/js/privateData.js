@@ -14,6 +14,7 @@ export const MIGRATION_COLLECTION = "social.impro.migration";
 const SELF_KEY = "self";
 const APPLY_WRITES = "com.atproto.space.applyWrites";
 const MAX_WRITES_PER_REQUEST = 200;
+const LIST_PAGE_SIZE = 1000;
 const MIGRATION_VERSION = 1;
 
 function withoutEmptyFields(object) {
@@ -357,20 +358,27 @@ export class SpacePrivateDataSource {
       return;
     }
 
-    await preferencesSource.loadInstalledPlugins();
-    const installedPlugins = preferencesSource.$installedPlugins.get();
-    const hiddenPostUris = preferencesSource.$hiddenPostUris.get();
-    const now = new Date().toISOString();
-
-    const [pluginRecords, settingsRecords, hiddenRecords] = await Promise.all([
+    const [
+      ,
+      pluginRecords,
+      settingsRecords,
+      hiddenRecords,
+      searchRecord,
+      gifRecord,
+    ] = await Promise.all([
+      preferencesSource.loadInstalledPlugins(),
       this._listInstalledPluginRecords(),
       this._listRecords(PLUGIN_SETTINGS_COLLECTION),
       this._listRecords(HIDDEN_POST_COLLECTION),
-    ]);
-    const [searchRecord, gifRecord] = await Promise.all([
       this._getRecord(SEARCH_HISTORY_COLLECTION, SELF_KEY),
       this._getRecord(GIF_HISTORY_COLLECTION, SELF_KEY),
     ]);
+    const installedPlugins = preferencesSource.$installedPlugins.get();
+    const hiddenPostUris = preferencesSource.$hiddenPostUris.get();
+    const migration = {
+      version: MIGRATION_VERSION,
+      migratedAt: new Date().toISOString(),
+    };
     const existingHiddenKeys = new Set(
       hiddenRecords.map((record) => record.rkey),
     );
@@ -381,7 +389,7 @@ export class SpacePrivateDataSource {
       }))
       .filter(({ data }) => !isNil(data));
 
-    await this._applyWrites([
+    const dataWrites = this._applyWrites([
       ...collectionWrites(
         INSTALLED_PLUGIN_COLLECTION,
         pluginRecords,
@@ -401,7 +409,7 @@ export class SpacePrivateDataSource {
         hiddenPostUris
           .map((uri) => ({
             rkey: encodeRecordKey(uri),
-            value: { subject: uri, createdAt: now },
+            value: { subject: uri, createdAt: migration.migratedAt },
           }))
           .filter(({ rkey }) => !existingHiddenKeys.has(rkey)),
       ),
@@ -428,14 +436,15 @@ export class SpacePrivateDataSource {
         ],
       ),
     ]);
-    await preferencesSource.setSpaceMigration({
-      version: MIGRATION_VERSION,
-      migratedAt: now,
-    });
-    await this.api.putPrivateSpaceRecord(MIGRATION_COLLECTION, SELF_KEY, {
-      version: MIGRATION_VERSION,
-      migratedAt: now,
-    });
+    await Promise.all([
+      dataWrites,
+      preferencesSource.setSpaceMigration(migration),
+    ]);
+    await this.api.putPrivateSpaceRecord(
+      MIGRATION_COLLECTION,
+      SELF_KEY,
+      migration,
+    );
     this._$migrationVersion.set(MIGRATION_VERSION);
   }
 
@@ -470,6 +479,7 @@ export class SpacePrivateDataSource {
     try {
       do {
         const page = await this.api.listPrivateSpaceRecords(collection, {
+          limit: LIST_PAGE_SIZE,
           cursor,
         });
         records.push(...page.records);

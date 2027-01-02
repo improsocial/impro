@@ -772,6 +772,47 @@ describe("SpacePrivateDataSource", () => {
       assert.deepEqual(space.writeCalls, []);
     });
 
+    it("reads the space while refreshing preferences", async () => {
+      const space = makeFakeSpace();
+      const preferences = makePreferencesSource();
+      const gate = Promise.withResolvers();
+      const load = preferences.loadInstalledPlugins;
+      preferences.loadInstalledPlugins = async function () {
+        await gate.promise;
+        await load.call(this);
+      };
+      const importing = makeSource(space).importFrom(preferences);
+      await new Promise(setImmediate);
+      assert.deepEqual(space.readCalls.map((call) => call.collection).sort(), [
+        GIF_HISTORY_COLLECTION,
+        HIDDEN_POST_COLLECTION,
+        INSTALLED_PLUGIN_COLLECTION,
+        MIGRATION_COLLECTION,
+        PLUGIN_SETTINGS_COLLECTION,
+        SEARCH_HISTORY_COLLECTION,
+      ]);
+      gate.resolve();
+      await importing;
+    });
+
+    it("sets the preferences flag without waiting for the data writes", async () => {
+      const space = makeFakeSpace();
+      const preferences = makePreferencesSource();
+      const gate = Promise.withResolvers();
+      const applyWrites = space.api.applyPrivateSpaceWrites;
+      space.api.applyPrivateSpaceWrites = async (writes) => {
+        await gate.promise;
+        await applyWrites(writes);
+      };
+      const importing = makeSource(space).importFrom(preferences);
+      await new Promise(setImmediate);
+      assert.equal(preferences.spaceMigration.version, 1);
+      assert.equal(space.get(MIGRATION_COLLECTION, "self"), null);
+      gate.resolve();
+      await importing;
+      assert.equal(space.get(MIGRATION_COLLECTION, "self").version, 1);
+    });
+
     it("records the migration in preferences before writing the marker", async () => {
       const space = makeFakeSpace();
       const preferences = makePreferencesSource();
